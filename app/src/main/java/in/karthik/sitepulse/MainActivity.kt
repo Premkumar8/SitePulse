@@ -1,0 +1,318 @@
+package `in`.karthik.sitepulse
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import `in`.karthik.sitepulse.data.CheckResult
+import `in`.karthik.sitepulse.data.Site
+import `in`.karthik.sitepulse.data.SiteChecker
+import `in`.karthik.sitepulse.data.SiteStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val Navy = Color(0xFF11283E)
+private val Mint = Color(0xFF7AF1D1)
+private val Emerald = Color(0xFF00A67E)
+private val Red = Color(0xFFD9473F)
+private val Amber = Color(0xFFE08A1E)
+
+class MainActivity : ComponentActivity() {
+    private val store by lazy { SiteStore(this) }
+    private val checker = SiteChecker()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Mint, background = Navy, surface = Color(0xFF1A3450))) {
+                SitePulseApp()
+            }
+        }
+    }
+
+    @Composable
+    private fun SitePulseApp() {
+        var tab by remember { mutableIntStateOf(0) }
+        var sites by remember { mutableStateOf(store.sites()) }
+        var results by remember { mutableStateOf(sites.associate { it.url to store.latest(it.url) }) }
+        var checking by remember { mutableStateOf(false) }
+
+        fun runChecks() {
+            if (checking) return
+            checking = true
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) { sites.forEach { store.addResult(checker.check(it.url)) } }
+                results = sites.associate { it.url to store.latest(it.url) }
+                checking = false
+            }
+        }
+
+        Scaffold(
+            containerColor = Navy,
+            bottomBar = {
+                NavigationBar(containerColor = Color(0xFF0E2236)) {
+                    listOf(
+                        "Dashboard" to Icons.Filled.Dashboard,
+                        "Websites" to Icons.Filled.Language,
+                        "Cloud" to Icons.Filled.Cloud,
+                        "AI Agent" to Icons.Filled.AutoAwesome,
+                        "Settings" to Icons.Filled.Settings,
+                    ).forEachIndexed { index, (label, icon) ->
+                        NavigationBarItem(
+                            selected = tab == index,
+                            onClick = { tab = index },
+                            icon = { Icon(icon, contentDescription = label) },
+                            label = { Text(label, fontSize = 11.sp) },
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            Box(Modifier.padding(padding).fillMaxSize()) {
+                when (tab) {
+                    0 -> DashboardScreen(sites, results, checking, ::runChecks)
+                    1 -> WebsitesScreen(
+                        sites = sites,
+                        results = results,
+                        onAdd = { site ->
+                            store.saveSites(sites + site)
+                            sites = store.sites()
+                            results = sites.associate { it.url to store.latest(it.url) }
+                        },
+                        onRemove = { site ->
+                            store.saveSites(sites.filter { it.url != site.url })
+                            sites = store.sites()
+                            results = sites.associate { it.url to store.latest(it.url) }
+                        },
+                        onCheck = { site ->
+                            lifecycleScope.launch {
+                                withContext(Dispatchers.IO) { store.addResult(checker.check(site.url)) }
+                                results = sites.associate { it.url to store.latest(it.url) }
+                            }
+                        },
+                        onOpen = { url -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                    )
+                    2 -> NotConnectedScreen("Cloud", "Oracle Cloud and Vercel details appear here once their accounts are connected.")
+                    3 -> NotConnectedScreen("AI Agent", "The AI assistant needs an AI provider. Connect one to start asking questions.")
+                    else -> SettingsScreen(
+                        onOpenGithub = { url -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun DashboardScreen(sites: List<Site>, results: Map<String, CheckResult?>, checking: Boolean, onCheck: () -> Unit) {
+        val seen = results.values.filterNotNull()
+        val down = seen.count { !it.ok }
+        val up = seen.count { it.ok }
+        LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                Text("Site Pulse", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                        Text(
+                            when {
+                                seen.isEmpty() -> "No results yet"
+                                down > 0 -> "$down site${if (down == 1) "" else "s"} need attention"
+                                else -> "All checks passed"
+                            },
+                            fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text("$up passed  ·  $down failed  ·  ${sites.size} sites", color = Color(0xFFB0C4D6))
+                        Spacer(Modifier.height(14.dp))
+                        Button(onClick = onCheck, enabled = !checking) {
+                            Text(if (checking) "Checking…" else "Check now")
+                        }
+                    }
+                }
+            }
+            items(sites, key = { it.url }) { site ->
+                val r = results[site.url]
+                StatusRow(site.name, site.url, r)
+            }
+        }
+    }
+
+    @Composable
+    private fun StatusRow(name: String, url: String, result: CheckResult?) {
+        val color = when {
+            result == null -> Color(0xFF7D93A8)
+            result.ok -> Emerald
+            else -> Red
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).then(Modifier)) {
+                    Surface(color = color, shape = RoundedCornerShape(6.dp), modifier = Modifier.fillMaxSize()) {}
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text(url, fontSize = 12.sp, color = Color(0xFF9FB3C6))
+                }
+                Text(
+                    when {
+                        result == null -> "Pending"
+                        result.ok -> "${result.responseMs} ms"
+                        else -> result.message
+                    },
+                    color = color, fontSize = 13.sp,
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun WebsitesScreen(
+        sites: List<Site>,
+        results: Map<String, CheckResult?>,
+        onAdd: (Site) -> Unit,
+        onRemove: (Site) -> Unit,
+        onCheck: (Site) -> Unit,
+        onOpen: (String) -> Unit,
+    ) {
+        var adding by remember { mutableStateOf(false) }
+        var selected by remember { mutableStateOf<Site?>(null) }
+
+        LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Websites", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+                    Button(onClick = { adding = true }) { Text("Add site") }
+                }
+            }
+            items(sites, key = { it.url }) { site ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { selected = site },
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(site.name, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        Text(site.url, fontSize = 12.sp, color = Color(0xFF9FB3C6))
+                        val last = results[site.url]
+                        if (last != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                if (last.ok) "Passed · ${last.responseMs} ms" else "Failed · ${last.message}",
+                                color = if (last.ok) Emerald else Red, fontSize = 13.sp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (adding) AddSiteDialog(
+            onDismiss = { adding = false },
+            onAdd = { site -> onAdd(site); adding = false },
+        )
+
+        selected?.let { site ->
+            AlertDialog(
+                onDismissRequest = { selected = null },
+                title = { Text(site.name) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(site.url, fontSize = 13.sp)
+                        val history = remember(site.url, results[site.url]) { store.history(site.url) }
+                        Text("Last ${history.size} checks: " + history.joinToString("") { if (it.ok) "●" else "○" }, fontSize = 13.sp)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { onCheck(site); selected = null }) { Text("Check now") }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = { onOpen(site.url) }) { Text("Open") }
+                        site.workflowUrl?.let { wf ->
+                            TextButton(onClick = { onOpen(wf) }) { Text("Run on GitHub") }
+                        }
+                        TextButton(onClick = { onRemove(site); selected = null }) { Text("Remove", color = Red) }
+                    }
+                },
+            )
+        }
+    }
+
+    @Composable
+    private fun AddSiteDialog(onDismiss: () -> Unit, onAdd: (Site) -> Unit) {
+        var name by remember { mutableStateOf("") }
+        var url by remember { mutableStateOf("https://") }
+        var error by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("Add website") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
+                    OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("HTTPS address") }, singleLine = true)
+                    error?.let { Text(it, color = Red, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val clean = url.trim()
+                    if (!clean.startsWith("https://") || clean.length <= "https://".length) {
+                        error = "Enter a valid https:// address"
+                    } else {
+                        onAdd(Site(url = clean, name = name.ifBlank { clean.removePrefix("https://") }))
+                    }
+                }) { Text("Add") }
+            },
+            dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        )
+    }
+
+    @Composable
+    private fun NotConnectedScreen(title: String, message: String) {
+        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Not connected", fontWeight = FontWeight.SemiBold, color = Amber)
+                    Text(message, color = Color(0xFFB0C4D6))
+                    Button(onClick = {}, enabled = false) { Text("Set up (coming in a later phase)") }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun SettingsScreen(onOpenGithub: (String) -> Unit) {
+        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("GitHub workflows", fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text("Open the Actions pages for the AM, LeadAI and Eagle workflows.", color = Color(0xFFB0C4D6))
+                    TextButton(onClick = { onOpenGithub("https://github.com/eaglegroupit-lgtm/AM/actions") }) { Text("AM workflows") }
+                    TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/LeadAI/actions") }) { Text("LeadAI workflows") }
+                    TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/Eagle/actions") }) { Text("Eagle workflows") }
+                }
+            }
+        }
+    }
+}
