@@ -6,6 +6,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -88,7 +97,7 @@ class MainActivity : ComponentActivity() {
         ) { padding ->
             Box(Modifier.padding(padding).fillMaxSize()) {
                 when (tab) {
-                    0 -> DashboardScreen(sites, results, checking, ::runChecks)
+                    0 -> DashboardScreen(sites, results, checking, ::runChecks, onOpen = { url -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) })
                     1 -> WebsitesScreen(
                         sites = sites,
                         results = results,
@@ -120,40 +129,170 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    private fun DashboardScreen(sites: List<Site>, results: Map<String, CheckResult?>, checking: Boolean, onCheck: () -> Unit) {
+    private fun DashboardScreen(
+        sites: List<Site>,
+        results: Map<String, CheckResult?>,
+        checking: Boolean,
+        onCheck: () -> Unit,
+        onOpen: (String) -> Unit,
+    ) {
+        val pageCount = sites.size + 1
+        val pagerState = rememberPagerState(pageCount = { pageCount })
+        Column(Modifier.fillMaxSize()) {
+            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+                if (page == 0) {
+                    SnapshotPage(sites, results, checking, onCheck)
+                } else {
+                    val site = sites[page - 1]
+                    SiteStatusPage(site, results[site.url], onOpen)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(pageCount) { i ->
+                    val active = pagerState.currentPage == i
+                    Box(
+                        Modifier
+                            .padding(horizontal = 4.dp)
+                            .size(if (active) 10.dp else 7.dp)
+                            .clip(CircleShape)
+                            .background(if (active) Mint else Color(0xFF3F5A73))
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun SnapshotPage(
+        sites: List<Site>,
+        results: Map<String, CheckResult?>,
+        checking: Boolean,
+        onCheck: () -> Unit,
+    ) {
         val seen = results.values.filterNotNull()
         val down = seen.count { !it.ok }
         val up = seen.count { it.ok }
-        LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item {
-                Text("Site Pulse", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            }
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(20.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text(
-                            when {
-                                seen.isEmpty() -> "No results yet"
-                                down > 0 -> "$down site${if (down == 1) "" else "s"} need attention"
-                                else -> "All checks passed"
-                            },
-                            fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text("$up passed  ·  $down failed  ·  ${sites.size} sites", color = Color(0xFFB0C4D6))
-                        Spacer(Modifier.height(14.dp))
-                        Button(onClick = onCheck, enabled = !checking) {
-                            Text(if (checking) "Checking…" else "Check now")
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Text("Site Pulse", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Spacer(Modifier.height(12.dp))
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                            Text(
+                                when {
+                                    seen.isEmpty() -> "No results yet"
+                                    down > 0 -> "$down site${if (down == 1) "" else "s"} need attention"
+                                    else -> "All checks passed"
+                                },
+                                fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text("$up passed  ·  $down failed  ·  ${sites.size} sites", color = Color(0xFFB0C4D6), fontSize = 13.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Button(onClick = onCheck, enabled = !checking) {
+                                Text(if (checking) "Checking…" else "Check all now")
+                            }
                         }
                     }
+                    Spacer(Modifier.height(4.dp))
+                    Text("All sites", fontSize = 13.sp, color = Color(0xFF9FB3C6))
                 }
             }
             items(sites, key = { it.url }) { site ->
                 val r = results[site.url]
-                StatusRow(site.name, site.url, r)
+                val color = statusColor(r)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(12.dp).clip(CircleShape).background(color))
+                        Text(site.name, fontWeight = FontWeight.SemiBold, color = Color.White, fontSize = 15.sp, maxLines = 2)
+                        Text(
+                            when {
+                                r == null -> "Not checked yet"
+                                r.ok -> "Up · ${r.responseMs} ms"
+                                else -> "Down · ${r.message}"
+                            },
+                            color = color, fontSize = 12.sp, maxLines = 2,
+                        )
+                    }
+                }
             }
         }
+    }
+
+    @Composable
+    private fun SiteStatusPage(site: Site, result: CheckResult?, onOpen: (String) -> Unit) {
+        val history = remember(site.url, result) { store.history(site.url) }
+        val color = statusColor(result)
+        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(site.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(site.url, fontSize = 12.sp, color = Color(0xFF9FB3C6))
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(14.dp).clip(CircleShape).background(color))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            when {
+                                result == null -> "Not checked yet"
+                                result.ok -> "Online"
+                                else -> "Offline"
+                            },
+                            fontSize = 20.sp, fontWeight = FontWeight.Bold, color = color,
+                        )
+                    }
+                    Text(
+                        when {
+                            result == null -> "Press Check on the Websites screen to start."
+                            result.ok -> "HTTP ${result.httpCode ?: "200"} · ${result.responseMs} ms"
+                            else -> result.message
+                        },
+                        color = Color(0xFFB0C4D6), fontSize = 13.sp,
+                    )
+                    result?.let {
+                        Text("Last checked " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.ENGLISH).format(java.util.Date(it.checkedAt)), color = Color(0xFF9FB3C6), fontSize = 12.sp)
+                    }
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Last ${history.size} checks", fontSize = 13.sp, color = Color(0xFF9FB3C6))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        history.forEach { h ->
+                            Box(Modifier.size(12.dp).clip(CircleShape).background(statusColor(h)))
+                        }
+                        if (history.isEmpty()) Text("No history yet", color = Color(0xFF9FB3C6), fontSize = 13.sp)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onOpen(site.url) }) { Text("Open site") }
+                site.workflowUrl?.let { wf ->
+                    OutlinedButton(onClick = { onOpen(wf) }) { Text("Run on GitHub") }
+                }
+            }
+        }
+    }
+
+    private fun statusColor(r: CheckResult?): Color = when {
+        r == null -> Color(0xFF7D93A8)
+        r.ok -> Emerald
+        else -> Red
     }
 
     @Composable
