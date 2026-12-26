@@ -60,6 +60,10 @@ class SiteStore(context: Context) {
                 workflowUrl = "https://github.com/eaglegroupit-lgtm/AM/actions/workflows/ams-watch.yml",
             ),
             Site(url = "https://eagle-hub-alpha.vercel.app/", name = "Eagle Hub"),
+            Site(url = "https://ams-eight-topaz.vercel.app/", name = "AMS"),
+            Site(url = "https://elt-nu.vercel.app/", name = "ELT"),
+            Site(url = "https://kovai-erp.vercel.app/", name = "Kovai ERP"),
+            Site(url = "https://renovate-ai-india.vercel.app/", name = "Renovate AI India"),
             Site(
                 url = "https://eagleweb-1.onrender.com/",
                 name = "Eagle Innovations",
