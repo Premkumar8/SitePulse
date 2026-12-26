@@ -70,6 +70,7 @@ class SiteStore(context: Context) {
                 name = "Swamy Jewellery CRM (LeadAI)",
                 workflowUrl = "https://github.com/Premkumar8/LeadAI/actions/workflows/site-status.yml",
             ),
+            Site(url = "https://eagle-distribution.vercel.app/", name = "Eagle Distribution"),
             Site(url = "https://tn-election.vercel.app/", name = "TN Election"),
             Site(url = "https://cr-alpha-neon.vercel.app/", name = "CR"),
             Site(url = "https://lakshmi-jewelery1.vercel.app/", name = "Lakshmi Jewellery"),
