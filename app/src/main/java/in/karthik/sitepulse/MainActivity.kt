@@ -3,6 +3,7 @@ package `in`.karthik.sitepulse
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
