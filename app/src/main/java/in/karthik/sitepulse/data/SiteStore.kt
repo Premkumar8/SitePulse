@@ -65,6 +65,11 @@ class SiteStore(context: Context) {
                 name = "Eagle Innovations",
                 workflowUrl = "https://github.com/Premkumar8/Eagle/actions/workflows/site-status.yml",
             ),
+            Site(
+                url = "https://lead-ai-frontend-premkumarsuresh-7981s-projects.vercel.app/",
+                name = "Swamy Jewellery CRM (LeadAI)",
+                workflowUrl = "https://github.com/Premkumar8/LeadAI/actions/workflows/site-status.yml",
+            ),
         )
     }
 }
