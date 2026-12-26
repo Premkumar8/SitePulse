@@ -4,6 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -48,10 +52,48 @@ private val Emerald = Color(0xFF00A67E)
 private val Red = Color(0xFFD9473F)
 private val Amber = Color(0xFFE08A1E)
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val store by lazy { SiteStore(this) }
     private val checker = SiteChecker()
     private val vault by lazy { VaultStore(this) }
+    private val settingsPrefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
+
+    private fun vaultLockMode(): String = settingsPrefs.getString("vault_lock", "off") ?: "off"
+
+    private fun setVaultLockMode(mode: String) {
+        settingsPrefs.edit().putString("vault_lock", mode).apply()
+    }
+
+    /** Runs onSuccess straight away when the lock is off, otherwise asks for fingerprint or phone PIN. */
+    private fun unlockVault(onSuccess: () -> Unit, onError: (String) -> Unit) {
+        val mode = vaultLockMode()
+        if (mode == "off") {
+            onSuccess()
+            return
+        }
+        val authenticators = if (mode == "pin") {
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG
+        }
+        if (BiometricManager.from(this).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            onError(if (mode == "pin") "Set a screen lock PIN on this phone first." else "Add a fingerprint on this phone first.")
+            return
+        }
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onError(errString.toString())
+            },
+        )
+        val builder = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock login vault")
+            .setAllowedAuthenticators(authenticators)
+        if (mode != "pin") builder.setNegativeButtonText("Cancel")
+        prompt.authenticate(builder.build())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -246,6 +288,7 @@ class MainActivity : ComponentActivity() {
         val entry = remember(siteUrl, tick) { runCatching { vault.get(siteUrl) }.getOrNull() }
         var editing by remember { mutableStateOf(false) }
         var revealed by remember { mutableStateOf(false) }
+        var vaultError by remember { mutableStateOf<String?>(null) }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Login vault", fontSize = 13.sp, color = Color(0xFF9FB3C6))
@@ -257,10 +300,16 @@ class MainActivity : ComponentActivity() {
                     Text("Password: " + if (revealed) entry.password else "••••••••", color = Color.White, fontSize = 14.sp)
                     if (entry.note.isNotBlank()) Text(entry.note, color = Color(0xFFB0C4D6), fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { revealed = !revealed }) { Text(if (revealed) "Hide" else "Reveal") }
-                        OutlinedButton(onClick = { editing = true }) { Text("Edit") }
+                        OutlinedButton(onClick = {
+                            if (revealed) revealed = false
+                            else unlockVault({ revealed = true; vaultError = null }, { vaultError = it })
+                        }) { Text(if (revealed) "Hide" else "Reveal") }
+                        OutlinedButton(onClick = {
+                            unlockVault({ editing = true; vaultError = null }, { vaultError = it })
+                        }) { Text("Edit") }
                         TextButton(onClick = { vault.delete(siteUrl); revealed = false; tick++ }) { Text("Delete", color = Red) }
                     }
+                    vaultError?.let { Text(it, color = Red, fontSize = 12.sp) }
                 }
             }
         }
@@ -505,6 +554,28 @@ class MainActivity : ComponentActivity() {
     private fun SettingsScreen(onOpenGithub: (String) -> Unit) {
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            var lockMode by remember { mutableStateOf(vaultLockMode()) }
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Login vault lock", fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text("Ask before showing or editing a saved password.", color = Color(0xFFB0C4D6), fontSize = 13.sp)
+                    listOf("off" to "Off", "fingerprint" to "Fingerprint", "pin" to "Phone PIN").forEach { (value, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                setVaultLockMode(value)
+                                lockMode = value
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = lockMode == value, onClick = {
+                                setVaultLockMode(value)
+                                lockMode = value
+                            })
+                            Text(label, color = Color.White)
+                        }
+                    }
+                }
+            }
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("GitHub workflows", fontWeight = FontWeight.SemiBold, color = Color.White)
