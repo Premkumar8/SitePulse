@@ -208,6 +208,11 @@ class MainActivity : FragmentActivity() {
             return
         }
 
+        BackHandler(enabled = tab != 0 || pager.currentPage != 0) {
+            tab = 0
+            scope.launch { pager.scrollToPage(0) }
+        }
+
         Scaffold(
             containerColor = Navy,
             bottomBar = {

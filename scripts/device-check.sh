@@ -31,19 +31,21 @@ sees "Amutha Surabi"
 tap "Amutha Surabi"; shot 03-site
 tap "Visual inspection"; sees "Connect the backend"; shot 04-visual
 adb shell input keyevent BACK; sleep 2
-adb shell input swipe 540 1600 540 400; sleep 1; shot 05-site-more
+for _ in 1 2 3; do adb shell input swipe 540 1600 540 400 300; sleep 1; done; shot 05-site-more
 tap "Edit checks"; sees "Text that must be on the page"; shot 06-edit
 adb shell input keyevent BACK; sleep 2
 tap "Incidents"; shot 07-incidents
+say "incidents seen: $(dump | tr '>' '\n' | sed -nE 's/.* text="([^"]+)".*/\1/p' | head -12 | tr '\n' '|')"
 tap "Websites"; shot 08-websites
 tap "More"; sees "Background checks"; shot 09-more
 sees "Schedule: active"
+adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"
 tap "Cloud backend"; sees "Pairing code"; shot 10-cloud
 adb shell input keyevent BACK; sleep 2
 tap "Run a background check"; sleep 100
 if adb shell dumpsys jobscheduler | grep -q "$APP"; then pass "a background job is registered with Android"; else fail "a background job is registered with Android"; fi
 shot 11-background
-if dump | grep -q "Last background check: none yet"; then fail "background check ran"; else pass "background check ran"; fi
+if dump | grep -qE "Last background check: [0-9]"; then pass "background check ran"; else fail "background check ran"; fi
 adb shell am force-stop $APP; start 4; alive "opens again after being closed"
 CRASH=$(adb logcat -b crash -d | grep -A12 "$APP" | head -40)
 if [ -z "$CRASH" ]; then pass "no crash in the system log"; else fail "no crash in the system log"; say "$CRASH"; fi

@@ -1,3 +1,5 @@
+> Earlier plan, kept for its detailed requirements. Current status is in [MILESTONES.md](../MILESTONES.md), which uses the newer 20-milestone numbering.
+
 # Site Pulse — milestone plan and requirements
 
 Status as of 2026-12-27. Source: the Site Pulse specification (Sections 1–34) and the milestone list in its Section 26.

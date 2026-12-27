@@ -17,8 +17,6 @@ Signing uses four repository secrets (never commit the keystore):
 
 Keep every update signed with the same key, or Android will refuse to install it over the old app.
 
-## Status
-
-- Phase 1 (done in this repo): dashboard, websites list, add/remove, 24-check history, GitHub run links.
-- Phase 3 (partly): Supabase and GitHub workflow views — shown as "Not connected" until credentials are added.
-- Phases 2, 4, 5, 6: cloud backend, notifications, Vercel/Oracle, AI agent — "Not connected" placeholders.
+## Documents
+[Milestones](MILESTONES.md), [status](DEVELOPMENT_STATUS.md), [architecture](ARCHITECTURE.md), [testing](TESTING.md),
+[setup](SETUP.md), [changelog](CHANGELOG.md)
