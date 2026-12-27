@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-27. Branch `feature/milestones-core`, based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
+Updated 2026-12-28. Branch `feature/milestones-core`, based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
 
 ## Audit of the starting point
 - Newest release was build 24. `main`, not the default branch `phase-1`, had the newest merged code.
@@ -10,8 +10,8 @@ Updated 2026-12-27. Branch `feature/milestones-core`, based on `main` + `feature
 - Placeholder: AI Agents. It says "Not connected" and is not counted as a feature.
 
 ## Waiting for you
-1. Vercel project `sitepulse-backend`: connect a database, add `PAIRING_KEY` and `INSPECTOR_TOKEN`, redeploy (backend/README.md).
-2. Oracle VM: run visual-inspector/update-server.sh (visual-inspector/README.md).
-3. App: More > Cloud backend, connect with the `PAIRING_KEY`.
-4. Later: `GITHUB_TOKEN` and `SUPABASE_TOKEN` for recovery, and a Firebase project for instant push.
+1. Decide about the watchdog: it runs every 4 to 8 hours instead of hourly (MILESTONES.md, milestone 3).
+2. Marketing: enter your business name and phone, and the real features of the Jewellery CRM, ERP and AI products.
+3. Firebase project, for instant push.
+4. Optional: an AI provider key, and read-only tokens for Vercel, Supabase and private GitHub repositories, entered in Vercel.
 5. Merge `feature/milestones-core` into `main`.

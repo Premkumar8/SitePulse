@@ -16,6 +16,7 @@
 | Folder | Content |
 |---|---|
 | `app/.../data` | Checks, incidents, uptime, storage, backend client. No Compose code |
+| `app/.../creative` | Ad and PDF drawing, sharing |
 | `app/.../ui` | Compose screens |
 | `app/.../work` | WorkManager and notifications |
 | `backend/sitepulse` | `monitor` (scheduler), `recovery` (policy), `visual`, `notify`, `api` |

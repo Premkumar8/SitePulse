@@ -6,11 +6,25 @@
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Website Doctor | [x] |
-| 2 | Visual inspector | [~] code tested, server update needed for images |
-| 3 | Self-healing recovery | [!] code tested, needs a deployed backend and tokens |
-| 4 | Cloud backend | [!] deployed on Vercel, needs its database and keys |
-| 5 | Push notifications | [~] local alerts and backend polling work, Firebase project needed |
-| 6–20 | AI agents, cloud providers, developer agent, guardians, BI, marketing, social, CRM, voice, premium, quality | [ ] |
+| 2 | Visual inspector | [~] live with screenshots, two checks open |
+| 3 | Self-healing recovery | [x] through `ams-watch.yml`. Direct recovery by the backend stays off on purpose |
+| 4 | Cloud backend | [x] live on Vercel with Neon, phone paired (reported by the owner, 2026-12-27) |
+| 5 | Notifications | [~] complete except instant push, which needs a Firebase project |
+| 6 | AI agent control center | [x] AI provider optional and not connected |
+| 7 | Cloud provider management | [~] GitHub works. Vercel, Supabase and Oracle need tokens on the backend |
+| 8 | AI developer agent | [ ] |
+| 9 | Performance and deployment guardians | [ ] |
+| 10 | Security, backup and cost guardians | [~] certificate expiry only |
+| 11 | Business intelligence | [~] own leads and sales only |
+| 12 | Marketing studio | [~] no social accounts or analytics |
+| 13 | Advertisement generator | [~] everything except video |
+| 14 | Social media | [!] needs developer apps and reviews at Meta and LinkedIn. Sharing by hand works |
+| 15 | One-tap campaign | [x] English and Tamil |
+| 16 | Leads and quotations | [x] |
+| 17 | Business opportunity agent | [ ] |
+| 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
+| 19 | Premium features | [ ] |
+| 20 | Production quality | [ ] |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
@@ -35,30 +49,56 @@
 - [x] Inspector: broken images, stuck loading, layout wider than the screen, error pages, blank screens (tested in Chromium)
 - [x] Personal data masked before the screenshot (tested in Chromium)
 - [x] Inspections after incidents, resolved incidents and recoveries, one at a time (backend tests)
-- [!] Seeing images in the app: run visual-inspector/update-server.sh on the Oracle VM (tested against a simulated server) and connect the backend
+- [x] The live server returns real screenshots, with Tamil and emoji (owner's report). The font fix is now in the Dockerfile too, so a rebuild keeps it
 - [ ] Inspection after a deployment (needs milestone 7)
 - [ ] Missing product cards as a visual check. Today covered by the menu API checks and required text
 
 ## 3. Self-healing recovery
 - [x] Uses the existing `ams-watch.yml`. No second workflow was created
 - [x] Confirms the exact paused project, or asks you. Cooldown, daily limit, one attempt per incident, no duplicate runs, emergency stop, approvals, audit log, verification by API and page (backend tests with simulated Supabase and GitHub)
-- [!] Real run: needs the backend deployed with `GITHUB_TOKEN` and `SUPABASE_TOKEN`. Production is never paused for a test, so use a separate test project
+- [x] Decision: `ams-watch.yml` is the only automatic recovery. The backend's own recovery stays off, so nothing is resumed twice
 
-Note: `ams-watch.yml` already runs hourly by itself. The backend's value is reacting within minutes, asking for approval, and verifying the page.
+Known limit: `ams-watch.yml` is planned hourly, but GitHub really started it every 4 to 8 hours (8 scheduled runs, 26 and 27 December). A paused database can
+stay paused that long. Every one of those runs succeeded.
 
 ## 4. Cloud backend
 - [x] FastAPI service, persistent scheduler, incidents, retention, pairing, audit, quiet hours (66 tests, plus a real process started and paired locally)
 - [x] Docker files and setup guide (the image itself has not been built: no Docker in the development environment)
 - [x] Runs on Vercel with PostgreSQL and a 15-minute schedule (66 tests on both databases). Deployed: sitepulse-backend-alpha.vercel.app
-- [!] First real run: needs a database connected in Vercel, `PAIRING_KEY` and `INSPECTOR_TOKEN`
+- [x] Live with Neon, pairing and 13 websites (owner's report)
+- [ ] Independent proof that Vercel's own schedule fires, not only manual runs
+- [ ] The AI endpoint added for milestone 6 is not deployed yet. It is needed only with an AI provider
 
 ## 5. Push notifications
 - [x] Phone alerts for its own incidents, with a link to the incident, and a test button
 - [x] Backend queue with severity, duplicate suppression and quiet hours. The phone collects it with each background check
 - [x] Firebase sender on the backend (signature and message tested against a simulated Google server)
 - [!] Real push: needs a Firebase project, `google-services.json` in the app build, and a test on your phone
-- [ ] Notification centre and settings per website in the app
+- [x] Notification centre: history with read state, quiet hours, settings per website, one sound when phone and backend report the same outage (unit tests, emulator)
+
+## 6. AI agent control center
+- [x] Assistant that understands the requested English and Tamil commands without any AI provider, and answers from real checks (unit tests, emulator)
+- [x] It can only choose from 11 fixed tools, and names the tool it ran. Unknown sentences do nothing
+- [x] Five agents with switch, status, last and next run, success count, permissions, activity log and a pause for all
+- [x] Optional AI provider on the backend: OpenAI-compatible (OpenAI, Gemini, Groq, Ollama) or Anthropic. It gets the sentence and website names only, with a daily limit (backend tests with simulated providers)
+- [!] Ollama on the laptop cannot be reached from Vercel. It works only with a backend that runs where it can reach the laptop privately
+
+## 7. Cloud providers
+- [x] GitHub: runs, commits, releases, app update check, for public repositories and without a token (tests with real answers downloaded in CI)
+- [!] Private repositories, Vercel, Supabase and Oracle data: need read-only tokens on the backend, and their screens are not built
+
+## 12, 13 and 15. Marketing
+- [x] Software catalogue. Campaigns state only features you confirmed
+- [x] "Market this software": strategy, personas, 25 dated posts, 3 video scripts, brochure text, landing page, pitch, follow-ups, WhatsApp and UTM links. Edit, approve, reject, another version, share (unit tests, emulator)
+- [x] Ad designer: 15 templates on 8 backgrounds, 5 sizes, colours, fonts, logo, picture, price, QR code, PNG, JPG and PDF. Free and offline (drawn with Android's graphics code in CI and looked at, QR code read back)
+- [ ] Languages: Italian, Hindi and Tanglish. The Tamil texts should be read by a native speaker before use
+- [ ] Finished posters and brochure as part of the campaign, device mockups, carousels, video export, campaign analytics
+
+## 16. Leads and quotations
+- [x] Pipeline, notes, score with reasons, follow-up reminders, demo in the calendar, won and lost numbers, success rate only after 5 closed leads (unit tests)
+- [x] PDF quotations in INR, EUR, USD and GBP with 7 types, exact sums, several pages (unit tests, pages looked at)
+- [ ] Backup: leads are stored only on the phone and are lost with it. Export comes with milestone 20
 
 ## Next task
-Milestone 5: notification centre screen and per-website notification settings. Then milestone 6, starting with the rule-based assistant
-that answers from real check results, before any AI provider is added.
+Milestone 10 without tokens: domain registration expiry through the public RDAP service, with reminders at 30, 14, 7, 3 and 1 day. Then milestone 9
+with PageSpeed Insights, and the data export from milestone 20, because leads now need a backup.

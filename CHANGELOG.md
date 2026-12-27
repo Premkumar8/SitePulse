@@ -2,6 +2,11 @@
 
 ## Unreleased (feature/milestones-core)
 ### Added
+- Marketing: software catalogue, one-tap campaigns in English and Tamil, ad designer with 15 templates, leads, PDF quotations
+- AI Agents: assistant with voice input, five agents, activity log, pause for all, morning briefing
+- Notification centre with quiet hours and settings per website
+- GitHub screen with app update check
+- Tamil, Hindi and emoji fonts in the inspector image
 - Health score, diagnosis, incidents with timeline, uptime history, maintenance mode, more health states
 - Checks editable per website; every website is now checked for DNS, HTTPS, certificate, redirects and error pages
 - Phone notifications, adjustable check interval, live status of the background job
@@ -10,6 +15,7 @@
 - `amuthasurabirestaurant.in` in the default list, for installations that never edited their list
 
 ### Changed
+- Bottom bar: Home, Websites, AI Agents, Marketing, More. Incidents moved to Home
 - "AI Agent" is now "AI Agents", "Dashboard" is "Home", and Cloud moved from the bottom bar to More
 - Tapping a website opens its page. Removing one asks first
 - A slow but correct API is "slow", not "unavailable"
