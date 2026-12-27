@@ -73,7 +73,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/report" && cd "$RUNNER_TEMP/report"
           { echo "commit: ${{ github.sha }}"; echo "run: ${{ github.run_number }}"; echo "status: ${{ job.status }}"; echo
-            grep -E '^(e|w): |FAILED|error:|Exception|^\* What|^> |BUILD' "$GITHUB_WORKSPACE/build.log" | head -120 || true; } > report.txt
+            grep -E '^(e|w): |FAILED|error:|Exception|^\* What|^> |BUILD' "$GITHUB_WORKSPACE/build.log" | grep -v '^> Task .*[a-zA-Z]$' | head -120 || true; } > report.txt
           git init -q -b ci-report
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

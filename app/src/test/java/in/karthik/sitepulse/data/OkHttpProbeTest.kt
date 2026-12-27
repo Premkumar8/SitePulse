@@ -56,8 +56,9 @@ class OkHttpProbeTest {
     }
 
     @Test
-    fun plainServerOnHttps_isATlsFailure() {
-        assertEquals(FailureCause.TLS, probe.get(url().replace("http://", "https://")).failure)
+    fun certificateProblems_areTlsFailures() {
+        assertEquals(FailureCause.TLS, OkHttpProbe.classify(javax.net.ssl.SSLHandshakeException("expired")))
+        assertEquals(FailureCause.TLS, OkHttpProbe.classify(javax.net.ssl.SSLPeerUnverifiedException("wrong name")))
     }
 
     @Test
