@@ -82,7 +82,7 @@ data class DoctorReport(
             return when (state) {
                 HealthState.HEALTHY -> if (warning == null) "HEALTHY — All checks passed" else "HEALTHY — $warning"
                 HealthState.SLOW -> "SLOW — ${warning ?: "Responses are slow"}"
-                HealthState.AUTH_REQUIRED -> "AUTHENTICATION REQUIRED — Login page returned"
+                HealthState.AUTH_REQUIRED -> "AUTHENTICATION REQUIRED — ${failure ?: "Login page returned"}"
                 HealthState.DOWN -> "DOWN — ${failure ?: "Website unavailable"}"
                 HealthState.DEGRADED -> "DEGRADED — ${failure ?: "Checks failing"}"
                 HealthState.RECOVERING -> "RECOVERING — Checks pass again, verifying"

@@ -41,6 +41,10 @@ object CheckScheduler {
         )
     }
 
-    fun status(context: Context): Flow<WorkInfo?> =
-        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(UNIQUE_NAME).map { it.firstOrNull() }
+    fun status(context: Context): Flow<WorkInfo?> = follow(context, UNIQUE_NAME)
+
+    fun runNowStatus(context: Context): Flow<WorkInfo?> = follow(context, RUN_NOW_NAME)
+
+    private fun follow(context: Context, name: String): Flow<WorkInfo?> =
+        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(name).map { it.firstOrNull() }
 }

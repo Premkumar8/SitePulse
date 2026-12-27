@@ -130,6 +130,8 @@ class WebsiteDoctorTest {
         probe.routes[""] = page("Sign in to Amutha", finalUrl = "https://restaurant.example/login")
         assertEquals(HealthState.AUTH_REQUIRED, diagnose().state)
         assertEquals(HealthState.HEALTHY, diagnose(probe.profile().copy(loginPageExpected = true)).state)
+        probe.routes[""] = page("", 401)
+        assertEquals("AUTHENTICATION REQUIRED — Access refused", diagnose(probe.profile().copy(loginPageExpected = true)).headline)
     }
 
     @Test

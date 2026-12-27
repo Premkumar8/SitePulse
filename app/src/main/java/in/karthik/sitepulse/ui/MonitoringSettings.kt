@@ -27,8 +27,10 @@ fun MonitoringSettings(store: SiteStore) {
     var interval by remember { mutableStateOf(store.intervalMinutes) }
     var message by remember { mutableStateOf<String?>(null) }
     val status by remember { CheckScheduler.status(context) }.collectAsState(initial = null)
-    // Reading it with the status means a finished background run refreshes the time shown.
-    val lastRun = remember(status) { store.lastBackgroundRun }
+    val manual by remember { CheckScheduler.runNowStatus(context) }.collectAsState(initial = null)
+    val manualActive = manual?.state?.isFinished == false
+    // Read again whenever either job changes, so a finished run updates the time shown.
+    val lastRun = remember(status, manual) { store.lastBackgroundRun }
 
     Panel {
         PanelTitle("Background checks")
@@ -56,10 +58,9 @@ fun MonitoringSettings(store: SiteStore) {
             }
         )
         BodyText("Last background check: " + (lastRun?.let { formatTime(it) } ?: "none yet"))
-        OutlinedButton(onClick = {
-            CheckScheduler.runNow(context)
-            message = "Background check requested."
-        }) { Text("Run a background check") }
+        OutlinedButton(onClick = { CheckScheduler.runNow(context) }, enabled = !manualActive) {
+            Text(if (manualActive) "Checking in the background…" else "Run a background check")
+        }
     }
     Panel {
         PanelTitle("Notifications on this phone")
