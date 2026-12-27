@@ -58,6 +58,7 @@ say "Available memory: $FREE MB"
 restaurant_ok() { curl -fsS -m 20 "$RESTAURANT/api/items" 2>/dev/null | grep -q '"name"'; }
 umask 077
 tr '\0' '\n' < "/proc/$PID/environ" | sed -n 's/^INSPECTOR_TOKEN=\(.*\)$/header = "Authorization: Bearer \1"/p' > "$WORK/auth"
+HOST=$(tr '\0' '\n' < "/proc/$PID/environ" | sed -n 's/^INSPECTOR_ALLOWED_HOSTS=//p' | cut -d, -f1 | tr -d ' ')
 connector_ok() {
   curl -fsS -m 20 -K "$WORK/auth" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' "$PUBLIC/mcp" \
     -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"update","version":"1"}}}' \
@@ -110,8 +111,6 @@ restart || undo "The restart failed"
 wait_for connector_ok || undo "The connector does not answer after the update"
 say "Connector for Claude: working"
 
-HOST=$(tr '\0' '\n' < "/proc/$PID/environ" 2>/dev/null | sed -n 's/^INSPECTOR_ALLOWED_HOSTS=//p' | cut -d, -f1 | tr -d ' ')
-HOST=${HOST:-${RESTAURANT#https://}}
 FOUND=no
 for path in /api/inspect /mcp/api/inspect; do
   if curl -fsS -m 100 -K "$WORK/auth" -H 'Content-Type: application/json' "$PUBLIC$path" \
