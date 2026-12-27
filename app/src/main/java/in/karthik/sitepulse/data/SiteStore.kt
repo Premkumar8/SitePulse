@@ -48,10 +48,18 @@ class SiteStore(context: Context) {
 
     fun latest(url: String): CheckResult? = history(url).lastOrNull()
 
+    fun saveDoctorReport(url: String, report: DoctorReport) {
+        prefs.edit().putString(KEY_DOCTOR_PREFIX + url, report.toJson().toString()).apply()
+    }
+
+    fun latestDoctorReport(url: String): DoctorReport? =
+        prefs.getString(KEY_DOCTOR_PREFIX + url, null)?.let { JSONObject(it).toDoctorReport() }
+
     companion object {
         const val MAX_HISTORY = 24
         private const val KEY_SITES = "sites"
         private const val KEY_HISTORY_PREFIX = "history:"
+        private const val KEY_DOCTOR_PREFIX = "doctor:"
 
         val DEFAULT_SITES = listOf(
             Site(
@@ -60,11 +68,24 @@ class SiteStore(context: Context) {
                 workflowUrl = "https://github.com/eaglegroupit-lgtm/AM/actions/workflows/ams-watch.yml",
             ),
             Site(url = "https://eagle-hub-alpha.vercel.app/", name = "Eagle Hub"),
+            Site(url = "https://ams-eight-topaz.vercel.app/", name = "AMS"),
+            Site(url = "https://elt-nu.vercel.app/", name = "ELT"),
+            Site(url = "https://kovai-erp.vercel.app/", name = "Kovai ERP"),
+            Site(url = "https://renovate-ai-india.vercel.app/", name = "Renovate AI India"),
             Site(
                 url = "https://eagleweb-1.onrender.com/",
                 name = "Eagle Innovations",
                 workflowUrl = "https://github.com/Premkumar8/Eagle/actions/workflows/site-status.yml",
             ),
+            Site(
+                url = "https://lead-ai-frontend-premkumarsuresh-7981s-projects.vercel.app/",
+                name = "Swamy Jewellery CRM (LeadAI)",
+                workflowUrl = "https://github.com/Premkumar8/LeadAI/actions/workflows/site-status.yml",
+            ),
+            Site(url = "https://eagle-distribution.vercel.app/", name = "Eagle Distribution"),
+            Site(url = "https://tn-election.vercel.app/", name = "TN Election"),
+            Site(url = "https://cr-alpha-neon.vercel.app/", name = "CR"),
+            Site(url = "https://lakshmi-jewelery1.vercel.app/", name = "Lakshmi Jewellery"),
         )
     }
 }
