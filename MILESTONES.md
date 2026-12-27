@@ -24,7 +24,8 @@
 - [x] All health states, including recovering, maintenance, stale data and monitoring unavailable
 - [x] Checks editable per website, with a restaurant preset
 - [x] Certificate expiry warning from 14 days before
-- [~] WorkManager: see the device check in TESTING.md. Long-term timing on a OnePlus 7 still needs watching, because OxygenOS limits background work
+- [x] Update from build 24, main screens, and a background check run by WorkManager on an Android 12 emulator (build 31)
+- [~] Hourly timing on a real OnePlus 7 still needs watching, because OxygenOS limits background work
 - [ ] Domain registration expiry (moved to milestone 10)
 
 ## 2. Visual inspector
