@@ -40,6 +40,7 @@ import androidx.lifecycle.lifecycleScope
 import `in`.karthik.sitepulse.data.CheckResult
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteChecker
+import `in`.karthik.sitepulse.work.CheckScheduler
 import `in`.karthik.sitepulse.data.SiteStore
 import `in`.karthik.sitepulse.data.VaultEntry
 import `in`.karthik.sitepulse.data.VaultStore
@@ -98,6 +99,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CheckScheduler.schedule(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Mint, background = Navy, surface = Color(0xFF1A3450))) {
                 SitePulseApp()
