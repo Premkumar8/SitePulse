@@ -81,13 +81,16 @@ class BearerAuth:
 
 
 class RestUnderApi:
-    """Serves the screenshot API at /api and everything else, including startup, from the MCP app."""
+    """Serves the screenshot API at /api and everything else, including startup, from the MCP app.
+
+    /mcp/api works too, for proxies that forward only /mcp.
+    """
 
     def __init__(self, mcp_app):
         self.mcp_app = mcp_app
 
     async def __call__(self, scope, receive, send):
-        path = scope.get("path", "")
+        path = scope.get("path", "").removeprefix("/mcp")
         if scope["type"] == "http" and path.startswith("/api/"):
             await rest_app(scope | {"path": path[4:], "raw_path": path[4:].encode()}, receive, send)
         else:

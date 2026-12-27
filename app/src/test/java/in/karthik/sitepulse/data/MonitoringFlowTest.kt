@@ -155,6 +155,29 @@ class MonitoringFlowTest {
     }
 
     @Test
+    fun correctedAddress_keepsSettings_andClosesTheFalseIncident() {
+        val new = "https://right.example/"
+        breakMenu()
+        store.saveSites(listOf(site, Site("https://other.example/", "Other")))
+        runner.run(store, site)
+        assertTrue(store.correctAddress(site.url, new))
+        assertEquals(listOf(new, "https://other.example/"), store.sites().map { it.url })
+        assertEquals(3, store.profile(Site(new, "Restaurant")).apis.size)
+        assertNull(store.activeIncident(site.url))
+        assertTrue(store.history(new).isEmpty())
+        assertEquals(false, store.correctAddress(site.url, new))
+    }
+
+    @Test
+    fun correctedAddress_worksWhenTheListWasNeverEdited() {
+        assertEquals(false, store.correctAddress(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL))
+        runner.run(store, Site(SiteStore.OLD_LEADAI_URL, "LeadAI"))
+        assertTrue(store.correctAddress(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL))
+        assertTrue(store.incidents().none { it.active })
+        assertEquals(1, store.sites().count { it.url == SiteStore.LEADAI_URL })
+    }
+
+    @Test
     fun report_survivesJsonRoundTrip() {
         breakMenu()
         val report = probe.doctor().diagnose(probe.profile())

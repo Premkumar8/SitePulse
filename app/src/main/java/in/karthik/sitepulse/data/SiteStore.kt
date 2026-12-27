@@ -31,6 +31,34 @@ class SiteStore(private val kv: KeyValueStore) {
         kv.put(KEY_SITES, array.toString())
     }
 
+    /**
+     * Replaces an address that was wrong in the default list. Settings move to the new address. Results do not,
+     * because they describe the old one, and its open incident is closed.
+     */
+    fun correctAddress(old: String, new: String): Boolean {
+        val sites = sites()
+        val saved = kv.get(KEY_SITES) != null
+        if (saved && sites.none { it.url == old }) return false
+        if (!saved && listOf(KEY_HISTORY_PREFIX, KEY_DOCTOR_PREFIX, KEY_PROFILE_PREFIX).all { kv.get(it + old) == null }) return false
+        if (saved) saveSites(sites.map { if (it.url == old) it.copy(url = new) else it }.distinctBy { it.url })
+        kv.get(KEY_PROFILE_PREFIX + old)?.let { if (kv.get(KEY_PROFILE_PREFIX + new) == null) kv.put(KEY_PROFILE_PREFIX + new, it) }
+        listOf(KEY_PROFILE_PREFIX, KEY_HISTORY_PREFIX, KEY_DOCTOR_PREFIX, KEY_UPTIME_PREFIX).forEach { kv.put(it + old, null) }
+        synchronized(LOCK) {
+            val now = System.currentTimeMillis()
+            val array = JSONArray()
+            incidents().forEach {
+                val closed = if (it.siteUrl == old && it.active) it.copy(
+                    status = IncidentStatus.RESOLVED,
+                    resolvedAt = now,
+                    timeline = it.timeline + IncidentEvent(now, "Closed: the app was checking the wrong address"),
+                ) else it
+                array.put(closed.toJson())
+            }
+            kv.put(KEY_INCIDENTS, array.toString())
+        }
+        return true
+    }
+
     fun profile(site: Site): SiteProfile =
         kv.get(KEY_PROFILE_PREFIX + site.url)?.let { JSONObject(it).toSiteProfile(site) } ?: ProfileRegistry.defaultFor(site)
 
@@ -95,6 +123,10 @@ class SiteStore(private val kv: KeyValueStore) {
         const val MAX_INCIDENTS = 200
         const val DEFAULT_INTERVAL_MINUTES = 60
         private val LOCK = Any()
+
+        /** Vercel team address of LeadAI. It asks visitors to sign in to Vercel, unlike the public address. */
+        const val OLD_LEADAI_URL = "https://lead-ai-frontend-premkumarsuresh-7981s-projects.vercel.app/"
+        const val LEADAI_URL = "https://lead-ai-frontend-mu.vercel.app/"
         private const val KEY_SITES = "sites"
         private const val KEY_HISTORY_PREFIX = "history:"
         private const val KEY_DOCTOR_PREFIX = "doctor:"
@@ -122,7 +154,7 @@ class SiteStore(private val kv: KeyValueStore) {
                 workflowUrl = "https://github.com/Premkumar8/Eagle/actions/workflows/site-status.yml",
             ),
             Site(
-                url = "https://lead-ai-frontend-premkumarsuresh-7981s-projects.vercel.app/",
+                url = "https://lead-ai-frontend-mu.vercel.app/",
                 name = "Swamy Jewellery CRM (LeadAI)",
                 workflowUrl = "https://github.com/Premkumar8/LeadAI/actions/workflows/site-status.yml",
             ),

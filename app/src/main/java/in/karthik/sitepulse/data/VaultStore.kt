@@ -27,6 +27,12 @@ class VaultStore(context: Context) {
         prefs.edit().putString(siteUrl, VaultCrypto.encrypt(json.toString())).apply()
     }
 
+    /** Keeps a saved login when its website's address is corrected. Never replaces an existing login. */
+    fun move(oldUrl: String, newUrl: String) {
+        val saved = prefs.getString(oldUrl, null) ?: return
+        if (!prefs.contains(newUrl)) prefs.edit().putString(newUrl, saved).remove(oldUrl).apply()
+    }
+
     fun delete(siteUrl: String) {
         prefs.edit().remove(siteUrl).apply()
     }

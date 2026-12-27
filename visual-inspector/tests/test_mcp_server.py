@@ -80,4 +80,5 @@ def test_screenshot_api_needs_the_token_and_the_allowlist(monkeypatch):
     auth = {"Authorization": "Bearer mcp-secret"}
     assert client.post("/api/inspect", json=request).status_code == 401
     assert client.post("/api/inspect", json=request | {"url": "https://other.example/"}, headers=auth).status_code == 403
-    assert client.post("/api/inspect", json=request, headers=auth).json()["screenshot_base64"]
+    for path in ("/api/inspect", "/mcp/api/inspect"):
+        assert client.post(path, json=request, headers=auth).json()["screenshot_base64"]

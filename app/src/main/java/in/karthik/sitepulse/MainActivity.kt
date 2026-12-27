@@ -114,6 +114,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        store.correctAddress(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
+        vault.move(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
         CheckScheduler.schedule(this, store.intervalMinutes)
         Notifier.createChannels(this)
         if (Build.VERSION.SDK_INT >= 33 && !Notifier.canNotify(this)) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)

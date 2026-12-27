@@ -18,8 +18,12 @@ class InspectorClient:
         """Returns state, findings, sha256 and png (None when the server only offers a hash)."""
         body = {"url": url, "profile": profile, "required_text": required_text}
         try:
-            response = self._client.post(f"{self._base}/api/inspect", json=body | {"include_screenshot": True}, headers=self._headers)
-            if response.status_code in (404, 405):
+            # The second path is for proxies that forward only /mcp.
+            for path in ("/api/inspect", "/mcp/api/inspect"):
+                response = self._client.post(self._base + path, json=body | {"include_screenshot": True}, headers=self._headers)
+                if response.status_code not in (404, 405):
+                    break
+            else:
                 return self._result(self._call_tool("inspect_website", body))
             if response.status_code != 200:
                 return self._incomplete(f"Inspector answered HTTP {response.status_code}")
