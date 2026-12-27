@@ -11,6 +11,17 @@ import java.io.File
 /** Reads answers that CI downloaded from the real GitHub API shortly before. Skipped elsewhere. */
 class GitHubLiveDataTest {
     @Test
+    fun realRegistry_isUnderstood() {
+        val folder = File(System.getenv("GITHUB_SAMPLES") ?: "missing")
+        assumeTrue(File(folder, "rdap-list.json").isFile)
+        val server = RdapClient.server(File(folder, "rdap-list.json").readText(), "in")
+        println("Real data: registry of .in is $server")
+        val answer = File(folder, "rdap-domain.json").takeIf { it.length() > 2 }
+        assumeTrue(answer != null)
+        assertTrue(RdapClient.parse(answer!!.readText())!! > 1_798_000_000_000)
+    }
+
+    @Test
     fun realAnswers_areUnderstood() {
         val folder = File(System.getenv("GITHUB_SAMPLES") ?: "missing")
         assumeTrue(folder.isDirectory)

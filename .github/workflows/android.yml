@@ -61,7 +61,12 @@ jobs:
           gh api "repos/eaglegroupit-lgtm/AM/actions/workflows/ams-watch.yml/runs?per_page=10" > samples/runs.json
           gh api "repos/eaglegroupit-lgtm/AM/commits?per_page=5" > samples/commits.json
           gh api "repos/Premkumar8/SitePulse/releases?per_page=5" > samples/releases.json
-          echo "Watchdog runs: $(jq -r '[.workflow_runs[] | "\(.created_at) \(.event) \(.conclusion // .status)"] | join("; ")' samples/runs.json)" > samples/summary.txt
+          curl -fsSL -m 30 https://data.iana.org/rdap/dns.json -o samples/rdap-list.json || true
+          RDAP=$(jq -r '[.services[] | select(.[0] | index("in")) | .[1][]][0] // empty' samples/rdap-list.json || true)
+          CODE=$(curl -sSL -m 30 -o samples/rdap-domain.json -w '%{http_code}' "${RDAP%/}/domain/amuthasurabirestaurant.in" 2>&1 || true)
+          [ "$CODE" = 200 ] || rm -f samples/rdap-domain.json
+          echo "Registry of .in: ${RDAP:-none}, answer $CODE, $(jq -c '[.events[]? | {(.eventAction): .eventDate}]' samples/rdap-domain.json 2>/dev/null)" > samples/summary.txt
+          echo "Watchdog runs: $(jq -r '[.workflow_runs[] | "\(.created_at) \(.event) \(.conclusion // .status)"] | join("; ")' samples/runs.json)" >> samples/summary.txt
 
       - name: Run unit tests
         env:

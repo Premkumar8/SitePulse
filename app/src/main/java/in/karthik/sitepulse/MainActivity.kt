@@ -53,6 +53,8 @@ import `in`.karthik.sitepulse.data.DoctorReport
 import `in`.karthik.sitepulse.data.HealthState
 import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.RenewalStore
+import `in`.karthik.sitepulse.data.SpeedStore
 import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteStore
@@ -62,6 +64,7 @@ import `in`.karthik.sitepulse.ui.*
 import `in`.karthik.sitepulse.work.BriefingWorker
 import `in`.karthik.sitepulse.work.CheckScheduler
 import `in`.karthik.sitepulse.work.Notifier
+import `in`.karthik.sitepulse.work.StatusWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,6 +83,8 @@ class MainActivity : FragmentActivity() {
     private val agents by lazy { AgentStore(PrefsKeyValueStore(this, "agents")) }
     private val marketing by lazy { MarketingStore(PrefsKeyValueStore(this, "marketing")) }
     private val sales by lazy { SalesStore(PrefsKeyValueStore(this, "sales")) }
+    private val renewals by lazy { RenewalStore(PrefsKeyValueStore(this, "renewals")) }
+    private val speeds by lazy { SpeedStore(PrefsKeyValueStore(this, "speed")) }
     private val chat = mutableStateListOf<ChatLine>()
     private val settingsPrefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
@@ -88,6 +93,8 @@ class MainActivity : FragmentActivity() {
     private var cloudOpen by mutableStateOf(false)
     private var alertsOpen by mutableStateOf(false)
     private var githubOpen by mutableStateOf(false)
+    private var dataOpen by mutableStateOf(false)
+    private var measuring by mutableStateOf<Site?>(null)
     private var incidentsOpen by mutableStateOf(false)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -182,6 +189,7 @@ class MainActivity : FragmentActivity() {
                 val working = checks.count { it.report.state.usable }
                 agents.log(AgentRun(Agent.DOCTOR, System.currentTimeMillis(), checks.isNotEmpty(), "$working of ${checks.size} websites work", "You"))
                 checking = checking - waiting.map { it.url }.toSet()
+                StatusWidget.refresh(this@MainActivity)
                 version++
             }
         }
@@ -205,6 +213,23 @@ class MainActivity : FragmentActivity() {
         val siteBeingInspected = inspecting
         if (cloudOpen) {
             FullScreen(onBack = { cloudOpen = false }) { CloudScreen(store, backend, onClose = { cloudOpen = false }) }
+            return
+        }
+        if (dataOpen) {
+            FullScreen(onBack = { dataOpen = false }) {
+                DataScreen(onClose = { dataOpen = false }, onRestored = {
+                    dataOpen = false
+                    chat.clear()
+                    CheckScheduler.schedule(this, store.intervalMinutes)
+                    BriefingWorker.schedule(this, agents.briefingHour, changed = true)
+                    StatusWidget.refresh(this)
+                    recreate()
+                })
+            }
+            return
+        }
+        measuring?.let { site ->
+            FullScreen(onBack = { measuring = null }) { SpeedScreen(site, speeds, onClose = { measuring = null }) }
             return
         }
         if (incidentsOpen) {
@@ -468,6 +493,11 @@ class MainActivity : FragmentActivity() {
                 }
             }
             UptimePanel(uptime, now)
+            Panel(onClick = { measuring = site }) {
+                PanelTitle("Page speed")
+                Caption(speeds.history(site.url).lastOrNull()?.let { "Loaded after ${it.loadMs / 1000.0} s on ${formatTime(it.at)}" } ?: "Not measured yet")
+            }
+            DomainPanel(site.url, renewals)
             Panel {
                 Caption(if (history.isEmpty()) "No check history yet" else "Last ${history.size} checks")
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -665,6 +695,10 @@ class MainActivity : FragmentActivity() {
             Panel(onClick = { alertsOpen = true }) {
                 PanelTitle("Notifications")
                 Caption("Alert history, quiet hours and settings per website.")
+            }
+            Panel(onClick = { dataOpen = true }) {
+                PanelTitle("Backup")
+                Caption("Save your websites, leads and campaigns in a file, or restore them.")
             }
             Panel(onClick = { githubOpen = true }) {
                 PanelTitle("GitHub and app updates")

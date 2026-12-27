@@ -36,6 +36,7 @@ import `in`.karthik.sitepulse.data.AssetType
 import `in`.karthik.sitepulse.data.Campaign
 import `in`.karthik.sitepulse.data.CampaignWriter
 import `in`.karthik.sitepulse.data.Company
+import `in`.karthik.sitepulse.data.Ideas
 import `in`.karthik.sitepulse.data.Language
 import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.Product
@@ -53,6 +54,7 @@ private sealed interface Page {
     data class Design(val product: Product?) : Page
     data object MyCompany : Page
     data object Leads : Page
+    data object Opportunities : Page
 }
 
 /** Everything here stays on the phone until the user shares it. */
@@ -80,6 +82,7 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore) {
         is Page.Show -> CampaignPage(now.campaignId, marketing, onBack = home, onDesign = { page = Page.Design(it) })
         is Page.Design -> AdDesigner(now.product, marketing.company, onBack = home)
         Page.MyCompany -> CompanyEditor(marketing.company, onCancel = home) { marketing.company = it; home() }
+        Page.Opportunities -> IdeasPage(marketing, home)
         Page.Leads -> LeadsScreen(sales, marketing, onBack = home)
     }
 }
@@ -123,6 +126,12 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
             }
         }
         item { OutlinedButton(onClick = { onOpen(Page.EditProduct(null)) }) { Text("Add software") } }
+        item {
+            Panel(onClick = { onOpen(Page.Opportunities) }) {
+                PanelTitle("Business ideas")
+                Caption("What you could sell next with the software you already have.")
+            }
+        }
         item { Caption(if (campaigns.isEmpty()) "No campaigns yet" else "Campaigns") }
         items(campaigns, key = { it.id }) { campaign ->
             Panel(onClick = { onOpen(Page.Show(campaign.id)) }) {
@@ -133,6 +142,29 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
             }
         }
         item { TextButton(onClick = { onOpen(Page.MyCompany) }) { Text("My business details") } }
+    }
+}
+
+@Composable
+private fun IdeasPage(marketing: MarketingStore, onBack: () -> Unit) {
+    var known by remember { mutableStateOf(marketing.products().map { it.id }.toSet()) }
+    FormPage("Business ideas", onBack) {
+        BodyText(Ideas.NOTE, Palette.Amber)
+        Ideas.ALL.forEach { idea ->
+            Panel {
+                PanelTitle(idea.name)
+                Caption(idea.industry)
+                BodyText("Problem: ${idea.problem}")
+                BodyText("Solution: ${idea.solution}")
+                BodyText("You can reuse: ${idea.reuse}")
+                BodyText("Effort, estimated: ${idea.effort}")
+                BodyText("Income: ${idea.earning}")
+                idea.firstSteps.forEachIndexed { i, step -> BodyText("${i + 1}. $step") }
+                val product = Ideas.product(idea)
+                if (product.id in known) Caption("In your software list")
+                else OutlinedButton(onClick = { marketing.saveProducts(marketing.products() + product); known = known + product.id }) { Text("Add to my software") }
+            }
+        }
     }
 }
 

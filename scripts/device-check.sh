@@ -35,6 +35,7 @@ tap "Amutha Surabi"; shot 03-site
 tap "Visual inspection"; sees "Connect the backend"; shot 04-visual
 adb shell input keyevent BACK; sleep 2
 for _ in 1 2 3; do adb shell input swipe 540 1600 540 400 300; sleep 1; done; shot 05-site-more
+for _ in 1 2 3 4; do dump | grep -qF 'text="Edit checks"' && break; adb shell input swipe 540 1600 540 600 300; sleep 1; done
 tap "Edit checks"; sees "Text that must be on the page"; shot 06-edit
 adb shell input keyevent BACK; sleep 2
 tap "Home"; adb shell input keyevent BACK; sleep 1
@@ -44,6 +45,11 @@ tap "Websites"; shot 08-websites
 tap "AI Agents"; tap "Generate my report"; sleep 3; sees "websites are working"; shot 12-assistant
 tap "Check my databases"; sleep 12; answered "watchdog last ran"; shot 13-databases
 tap "Agents"; sees "Pause all agents"; shot 14-agents
+tap "Home"; tap "Amutha Surabi (main domain)"; sleep 8
+adb shell input swipe 540 1600 540 700 300; sleep 1; shot 21-domain
+if dump | grep -qE "Date from the registry|registry|renewal date"; then pass "shows the domain panel: $(dump | grep -oE 'Renew before [^"]+|The registry [^"]+|The renewal [^"]+' | head -1)"; else fail "shows the domain panel"; fi
+tap "Page speed"; tap "Measure now"; sleep 25; sees "Main content visible"; shot 22-speed
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 tap "Marketing"; sees "Restaurant QR Menu Software"; shot 17-marketing
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
 adb shell input keyevent BACK; sleep 1
@@ -55,6 +61,8 @@ adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
 tap "More"; sees "Background checks"; shot 09-more
 sees "Schedule: active"
 adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"
+tap "Backup"; sees "Save a backup"; shot 23-backup
+adb shell input keyevent BACK; sleep 2
 tap "Notifications"; sees "Quiet hours"; shot 15-notifications
 adb shell input keyevent BACK; sleep 2
 tap "GitHub and app updates"; sleep 15; answered "Site Pulse app"; shot 16-github
@@ -65,6 +73,7 @@ adb shell input swipe 540 1500 540 700 300; sleep 1; tap "Run a background check
 if adb shell dumpsys jobscheduler | grep -q "$APP"; then pass "a background job is registered with Android"; else fail "a background job is registered with Android"; fi
 shot 11-background
 if dump | grep -qE "Last background check: [0-9]"; then pass "background check ran"; else fail "background check ran"; fi
+if adb shell dumpsys appwidget | grep -q "$APP/.work.StatusWidget"; then pass "Android offers the home screen widget"; else fail "Android offers the home screen widget"; fi
 adb shell am force-stop $APP; start 4; alive "opens again after being closed"
 CRASH=$(adb logcat -b crash -d | grep -A12 "$APP" | head -40)
 if [ -z "$CRASH" ]; then pass "no crash in the system log"; else fail "no crash in the system log"; say "$CRASH"; fi

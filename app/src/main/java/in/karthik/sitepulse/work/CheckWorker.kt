@@ -29,6 +29,8 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         fetchBackendNotifications()
         SalesStore(PrefsKeyValueStore(applicationContext, "sales")).takeReminders(System.currentTimeMillis())
             .forEach { Notifier.showFollowUp(applicationContext, it) }
+        withContext(Dispatchers.IO) { RenewalCheck.run(applicationContext, store) }
+        StatusWidget.refresh(applicationContext)
         store.lastBackgroundRun = System.currentTimeMillis()
         return Result.success()
     }

@@ -34,8 +34,13 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     /** Sales lines appear only when there is something to do. */
     private fun business(now: Long): List<String> {
-        val due = SalesStore(PrefsKeyValueStore(applicationContext, "sales")).due(now)
-        return if (due.isEmpty()) emptyList() else listOf("Follow up today: " + due.take(5).joinToString { it.name } + ".")
+        val sales = SalesStore(PrefsKeyValueStore(applicationContext, "sales"))
+        val due = sales.due(now)
+        val backup = PrefsKeyValueStore(applicationContext, "backup_info").get("last")?.toLongOrNull() ?: 0
+        return buildList {
+            if (due.isNotEmpty()) add("Follow up today: " + due.take(5).joinToString { it.name } + ".")
+            if (sales.leads().isNotEmpty() && now - backup > 14 * 86_400_000L) add("Your leads have no backup from the last two weeks. Save one under More > Backup.")
+        }
     }
 
     companion object {

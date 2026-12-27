@@ -20,6 +20,8 @@ import `in`.karthik.sitepulse.data.Delivery
 import `in`.karthik.sitepulse.data.IncidentChange
 import `in`.karthik.sitepulse.data.Lead
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.Renewal
+import `in`.karthik.sitepulse.data.RenewalStore
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteCheck
 
@@ -30,6 +32,7 @@ object Notifier {
     private const val CHANNEL_MONITORING = "monitoring"
     private const val CHANNEL_BACKEND = "backend"
     private const val CHANNEL_BRIEFING = "briefing"
+    private const val CHANNEL_SECURITY = "security"
     private const val CHANNEL_BUSINESS = "business"
 
     fun createChannels(context: Context) {
@@ -41,6 +44,8 @@ object Notifier {
                 .apply { description = "Alerts and approval requests from your backend" },
             NotificationChannel(CHANNEL_BRIEFING, "Morning briefing", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "The daily summary" },
+            NotificationChannel(CHANNEL_SECURITY, "Renewals and security", NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = "Domains and certificates that expire soon" },
             NotificationChannel(CHANNEL_BUSINESS, "Leads and follow-ups", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "Reminders you planned for your leads" },
         ).forEach(manager::createNotificationChannel)
@@ -71,6 +76,17 @@ object Notifier {
         val body = listOf(lead.business, lead.stage.label).filter { it.isNotBlank() }.joinToString(", ")
         val alert = Alert("lead-${lead.id}-${lead.followUpAt}", System.currentTimeMillis(), "INFO", "Follow up with ${lead.name}", body, "Leads")
         deliver(context, alert, alert.id.hashCode(), CHANNEL_BUSINESS)
+    }
+
+    fun showRenewal(context: Context, r: Renewal) {
+        val time = when { r.days < 0 -> "has expired"; r.days == 0L -> "expires today"; r.days == 1L -> "expires tomorrow"; else -> "expires in ${r.days} days" }
+        val advice = if (r.kind == RenewalStore.DOMAIN) "Renew it at the company where you bought the domain. The website stops working without it."
+        else "It should have renewed by itself. Check the certificate at your hosting provider."
+        val alert = Alert(
+            "renewal-${r.kind}-${r.name}-${r.days}", System.currentTimeMillis(), if (r.days <= 3) "CRITICAL" else "WARNING",
+            "${r.name}: ${if (r.kind == RenewalStore.DOMAIN) "domain" else r.kind} $time", advice, "Renewals",
+        )
+        deliver(context, alert, alert.id.hashCode(), CHANNEL_SECURITY)
     }
 
     fun showBriefing(context: Context, text: String) {
