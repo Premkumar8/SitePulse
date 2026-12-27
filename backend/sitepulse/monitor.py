@@ -4,25 +4,31 @@ import json
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from .doctor import Doctor, Profile, Report
 
 log = logging.getLogger("sitepulse")
 SEVERITY = {"DOWN": "CRITICAL", "DEGRADED": "HIGH", "AUTH_REQUIRED": "WARNING"}
 DEFAULT_VIEW = "oneplus7"
+PARALLEL_CHECKS = 4
+TICK_LEASE = 290  # the longest a serverless run may take
 
 
 class Monitor:
-    def __init__(self, db, doctor: Doctor, visual, notifier, clock=time.time, retention_days: int = 90):
+    def __init__(self, db, doctor: Doctor, visual, notifier, clock=time.time, retention_days: int = 90, early_seconds: float = 0):
         self._db, self._doctor, self.visual, self._notifier, self._clock = db, doctor, visual, notifier, clock
         self._retention = retention_days
+        # Scheduled runs come a few minutes early or late, so a site that is almost due counts as due.
+        self._early = early_seconds
         self.recovery = None  # set after construction, because recovery verifies through this monitor
         # One browser inspection at a time: the inspector runs on a very small server.
         self._visual_lock = threading.Lock()
 
     def tick(self) -> None:
-        for site in self._db.all("SELECT * FROM sites WHERE next_check_at <= ? ORDER BY next_check_at", self._clock()):
-            self._guard("check", self.check, site)
+        due = self._db.all("SELECT * FROM sites WHERE next_check_at <= ? ORDER BY next_check_at", self._clock() + self._early)
+        with ThreadPoolExecutor(PARALLEL_CHECKS) as pool:
+            list(pool.map(lambda site: self._guard("check", self.check, site), due))
         if self.visual.configured:
             for site in self._db.all("SELECT * FROM sites WHERE visual_hours > 0 AND next_visual_at <= ?", self._clock()):
                 incident = self.active_incident(site["id"])
@@ -83,14 +89,14 @@ class Monitor:
             if maintenance:
                 return None
             timeline = json.dumps([{"at": now, "text": f"Failure confirmed by {report.attempts} attempts: {report.headline}"}])
-            row = self._db.execute(
+            new_id = self._db.insert(
                 "INSERT INTO incidents (site_id, title, severity, status, opened_at, report, timeline) VALUES (?, ?, ?, 'OPEN', ?, ?, ?)",
                 site["id"], report.headline, SEVERITY.get(report.state, "HIGH"), now, report.model_dump_json(), timeline)
             self._db.execute("UPDATE sites SET next_visual_at = ? WHERE id = ? AND visual_hours > 0", now, site["id"])
             failed = ", ".join(f"{f.component}: {f.detail}" for f in report.findings if f.failed)
             self._notifier.add("outage", SEVERITY.get(report.state, "HIGH"), f"{site['name']}: {report.headline}", failed,
-                               f"sitepulse://incidents/{row.lastrowid}", f"incident:{row.lastrowid}")
-            return self._db.one("SELECT * FROM incidents WHERE id = ?", row.lastrowid)
+                               f"sitepulse://incidents/{new_id}", f"incident:{new_id}")
+            return self._db.one("SELECT * FROM incidents WHERE id = ?", new_id)
         if incident is None:
             return None
         if incident["status"] == "OPEN":
@@ -137,6 +143,24 @@ class Monitor:
         # Recovery and audit records explain what was done to production, so they are kept for a year.
         self._db.execute("DELETE FROM audit WHERE at < ?", now - 365 * 86400)
         self._db.set_setting("last_cleanup", now)
+
+    def run_once(self, seconds: float = 200, sleep=time.sleep) -> bool:
+        """One scheduled run on serverless hosting. False when another run is still busy.
+
+        An active recovery is followed for a while, because the next scheduled run is 15 minutes away.
+        """
+        if not self._db.claim("tick", self._clock(), TICK_LEASE):
+            return False
+        try:
+            stop_at = self._clock() + seconds
+            self.tick()
+            while self.recovery.active and self._clock() < stop_at:
+                sleep(20)
+                self._guard("recovery", self.recovery.advance)
+            self._guard("notifications", self._notifier.deliver)
+        finally:
+            self._db.release("tick")
+        return True
 
     def run_forever(self, stop: threading.Event, seconds: float = 15) -> None:
         while not stop.wait(seconds):

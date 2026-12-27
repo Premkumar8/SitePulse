@@ -1,8 +1,8 @@
-"""Stores inspections and compares screenshots with an approved baseline."""
+"""Stores inspections and compares screenshots with an approved baseline. Images live in the database,
+because serverless hosting has no disk that lasts."""
 
 import io
 import json
-import os
 import secrets
 import time
 
@@ -30,10 +30,8 @@ def compare(baseline: bytes, current: bytes) -> tuple[float, bytes]:
 
 
 class VisualStore:
-    def __init__(self, db, inspector, data_dir: str, clock=time.time, keep: int = 20):
+    def __init__(self, db, inspector, clock=time.time, keep: int = 8):
         self._db, self._inspector, self._clock, self._keep = db, inspector, clock, keep
-        self._dir = os.path.join(data_dir, "screenshots")
-        os.makedirs(self._dir, mode=0o700, exist_ok=True)
 
     @property
     def configured(self) -> bool:
@@ -41,14 +39,11 @@ class VisualStore:
 
     def _save(self, data: bytes) -> str:
         name = secrets.token_hex(16) + ".png"
-        with open(os.path.join(self._dir, name), "wb") as f:
-            f.write(data)
+        self._db.execute("INSERT INTO files (name, data) VALUES (?, ?)", name, data)
         return name
 
     def read(self, name: str) -> bytes:
-        # Names come from the database only, and basename keeps them inside the folder.
-        with open(os.path.join(self._dir, os.path.basename(name)), "rb") as f:
-            return f.read()
+        return bytes(self._db.one("SELECT data FROM files WHERE name = ?", name)["data"])
 
     def inspect(self, site: dict, view: str, reason: str) -> dict:
         expected = json.loads(site["profile"]).get("expected_text")
@@ -63,12 +58,12 @@ class VisualStore:
                 if changed > CHANGE_WARNING:
                     findings.append({"component": "Layout", "severity": "warning",
                                      "detail": f"{changed:.0%} of the page differs from the approved screenshot"})
-        row = self._db.execute(
+        new_id = self._db.insert(
             "INSERT INTO inspections (site_id, at, profile, reason, state, findings, sha256, image, diff_image, changed) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             site["id"], self._clock(), view, reason, result["state"], json.dumps(findings), result["sha256"], image, diff, changed)
         self._trim(site["id"], view)
-        return self.get(row.lastrowid)
+        return self.get(new_id)
 
     def get(self, inspection_id: int) -> dict | None:
         return self._db.one("SELECT * FROM inspections WHERE id = ?", inspection_id)
@@ -81,20 +76,19 @@ class VisualStore:
         row = self.get(inspection_id)
         if not row or row["state"] != "PASS" or not row["image"]:
             return False
-        old = self.baseline(row["site_id"], row["profile"])
-        image = self._save(self.read(row["image"]))
-        self._db.execute("INSERT OR REPLACE INTO baselines VALUES (?, ?, ?, ?, ?)",
-                         row["site_id"], row["profile"], inspection_id, image, self._clock())
-        if old:
-            self._delete(old["image"])
+        with self._db.transaction():
+            old = self.baseline(row["site_id"], row["profile"])
+            image = self._save(self.read(row["image"]))
+            self._db.execute("DELETE FROM baselines WHERE site_id = ? AND profile = ?", row["site_id"], row["profile"])
+            self._db.execute("INSERT INTO baselines (site_id, profile, inspection_id, image, approved_at) VALUES (?, ?, ?, ?, ?)",
+                             row["site_id"], row["profile"], inspection_id, image, self._clock())
+            if old:
+                self._delete(old["image"])
         return True
 
     def _delete(self, *names: str | None) -> None:
         for name in filter(None, names):
-            try:
-                os.remove(os.path.join(self._dir, name))
-            except FileNotFoundError:
-                pass
+            self._db.execute("DELETE FROM files WHERE name = ?", name)
 
     def _trim(self, site_id: int, view: str) -> None:
         for row in self._db.all("SELECT id, image, diff_image FROM inspections WHERE site_id = ? AND profile = ? ORDER BY id DESC LIMIT -1 OFFSET ?",

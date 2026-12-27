@@ -49,6 +49,10 @@ class RecoveryAgent:
     def stopped(self) -> bool:
         return bool(self._db.setting("emergency_stop", False))
 
+    @property
+    def active(self) -> bool:
+        return bool(self._db.one("SELECT id FROM recoveries WHERE status IN ('STARTING', 'RUNNING', 'VERIFYING')"))
+
     def decide(self, site: dict, incident: dict, backend_down: bool) -> Decision:
         policy = RecoveryPolicy.model_validate_json(site["recovery"])
         now = self._clock()
@@ -110,7 +114,7 @@ class RecoveryAgent:
     def _answer(self, recovery_id: int, status: str, actor: str) -> bool:
         if status == "STARTING" and self.stopped:
             return False
-        done = self._db.execute("UPDATE recoveries SET status = ? WHERE id = ? AND status = 'PENDING_APPROVAL'", status, recovery_id).rowcount
+        done = self._db.execute("UPDATE recoveries SET status = ? WHERE id = ? AND status = 'PENDING_APPROVAL'", status, recovery_id)
         if done:
             self._db.audit(self._clock(), actor, "recovery." + ("approved" if status == "STARTING" else "rejected"), f"recovery {recovery_id}")
         return bool(done)

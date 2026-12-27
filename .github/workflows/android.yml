@@ -12,6 +12,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +48,7 @@ jobs:
           {
             pip install -q -r backend/requirements.txt -r backend/requirements-dev.txt
             (cd backend && python -m pytest -q)
+            (cd backend && TEST_POSTGRES=postgresql://postgres:test@127.0.0.1:5432/postgres python -m pytest -q)
             pip install -q -r visual-inspector/requirements.txt
             (cd visual-inspector && python -m pytest -q -rs)
           } 2>&1 | tee python.log

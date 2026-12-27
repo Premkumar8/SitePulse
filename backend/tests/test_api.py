@@ -16,7 +16,7 @@ def test_every_route_needs_a_paired_device(services):
     app = create_app(services, run_scheduler=False)
     client = TestClient(app)
     for route in app.routes:
-        if route.path in ("/health", "/v1/pair"):
+        if route.path in ("/health", "/v1/pair", "/internal/tick"):
             continue
         path = route.path.replace("{kind}", "current").replace("{answer}", "approve")
         for name in ("site_id", "inspection_id", "recovery_id", "device_id"):
@@ -80,13 +80,12 @@ def test_identical_pages_have_no_difference():
 
 
 def test_only_the_newest_screenshots_are_kept(services, api, site):
-    import os
-    for _ in range(25):
+    for _ in range(12):
         api.post(f"/v1/sites/{site['id']}/inspect", json={})
-    assert len(api.get(f"/v1/sites/{site['id']}/inspections").json()) == 20
-    assert len(os.listdir(os.path.join(services.config.data_dir, "screenshots"))) == 20
+    assert len(api.get(f"/v1/sites/{site['id']}/inspections").json()) == 8
+    assert services.db.one("SELECT COUNT(*) n FROM files")["n"] == 8
     api.delete(f"/v1/sites/{site['id']}")
-    assert os.listdir(os.path.join(services.config.data_dir, "screenshots")) == []
+    assert services.db.one("SELECT COUNT(*) n FROM files")["n"] == 0
 
 
 def test_page_that_looks_broken_raises_a_notification(world, services, api, site):
@@ -129,7 +128,7 @@ def test_health_reports_a_stopped_scheduler(world, services):
     services.monitor.tick()
     client = TestClient(create_app(services))  # not entered, so the scheduler thread does not run
     assert client.get("/health").status_code == 200
-    world.now += 3600
+    world.now += 3601
     assert client.get("/health").status_code == 503
 
 
@@ -161,3 +160,28 @@ def test_firebase_request_is_signed(tmp_path):
     push = FirebasePush(str(file), client_for(handler))
     assert push("phone", {"id": 7, "title": "T", "body": "B", "kind": "outage", "link": "sitepulse://incidents/1", "severity": "CRITICAL"})
     assert seen[0]["token"] == "phone" and seen[0]["android"]["priority"] == "high"
+
+
+def test_pairing_key_pairs_phones_but_a_short_key_is_ignored(world, tmp_path):
+    from .conftest import build
+    client = TestClient(create_app(build(world, tmp_path, pairing_key="a-long-pairing-key"), run_scheduler=False))
+    assert client.post("/v1/pair", json={"code": " a-long-pairing-key ", "name": "a"}).status_code == 200
+    assert client.post("/v1/pair", json={"code": "a-long-pairing-kez", "name": "a"}).status_code == 401
+    client = TestClient(create_app(build(world, tmp_path, pairing_key="short"), run_scheduler=False))
+    assert client.post("/v1/pair", json={"code": "short", "name": "a"}).status_code == 401
+    assert client.post("/v1/pair", json={"code": "", "name": "a"}).status_code == 401
+
+
+def test_scheduled_run_needs_the_secret_when_one_is_set(world, tmp_path):
+    from .conftest import build
+    client = TestClient(create_app(build(world, tmp_path, cron_secret="cron-secret"), run_scheduler=False))
+    assert client.get("/internal/tick").status_code == 401
+    assert client.get("/internal/tick", headers={"Authorization": "Bearer cron-secret"}).json() == {"ran": True}
+
+
+def test_scheduled_runs_do_not_overlap(world, services):
+    assert services.db.claim("tick", world.now, 290)
+    assert services.monitor.run_once() is False
+    world.now += 291  # a run that was cut off must not block the next ones
+    assert services.monitor.run_once() is True
+    assert services.monitor.run_once() is True

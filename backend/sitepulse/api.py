@@ -1,6 +1,7 @@
 """REST API for the Android app. Every route except /health and /v1/pair needs a paired device."""
 
 import hashlib
+import hmac
 import json
 import secrets
 import threading
@@ -25,6 +26,7 @@ from .visual import VisualStore
 CODE_LIFETIME = 600
 PAIR_FAILURES = 5
 PAIR_WINDOW = 900
+MIN_KEY_LENGTH = 16
 
 
 def _hash(value: str) -> str:
@@ -34,9 +36,10 @@ def _hash(value: str) -> str:
 class Services:
     """Builds the parts once. Tests pass their own network clients and clock."""
 
-    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, sleep=time.sleep):
+    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, sleep=time.sleep,
+                 early_seconds: float = 0):
         self.config, self.clock = config, clock
-        self.db = Database(config.db_path)
+        self.db = Database(config.database)
         if inspector is None and config.inspector_url and config.inspector_token:
             inspector = InspectorClient(config.inspector_url, config.inspector_token)
         if push is None and config.fcm_credentials_file:
@@ -45,19 +48,20 @@ class Services:
         self.github = github or GitHub(config.github_token)
         self.supabase = supabase or Supabase(config.supabase_token)
         self.notifier = Notifier(self.db, clock, push)
-        self.visual = VisualStore(self.db, inspector, config.data_dir, clock, config.screenshots_per_view)
-        self.monitor = Monitor(self.db, Doctor(fetcher or Fetcher(), sleep), self.visual, self.notifier, clock, config.retention_days)
+        self.visual = VisualStore(self.db, inspector, clock, config.screenshots_per_view)
+        self.monitor = Monitor(self.db, Doctor(fetcher or Fetcher(), sleep), self.visual, self.notifier, clock,
+                               config.retention_days, early_seconds)
         self.recovery = RecoveryAgent(self.db, self.github, self.supabase, self.notifier, self.monitor.verify, clock)
         self.monitor.recovery = self.recovery
 
     def new_pairing_code(self) -> str:
         code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(10))
-        self.db.execute("INSERT INTO pairing_codes VALUES (?, ?)", _hash(code), self.clock() + CODE_LIFETIME)
+        self.db.execute("INSERT INTO pairing_codes (code_hash, expires_at) VALUES (?, ?)", _hash(code), self.clock() + CODE_LIFETIME)
         return code
 
 
 class PairBody(BaseModel):
-    code: str = Field(max_length=40)
+    code: str = Field(max_length=200)
     name: str = Field(min_length=1, max_length=60)
 
 
@@ -98,7 +102,6 @@ class PushBody(BaseModel):
 
 def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
     db, monitor, visual, recovery = services.db, services.monitor, services.visual, services.recovery
-    failures: list[float] = []
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -146,19 +149,30 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
     def health() -> dict:
         """For an outside uptime monitor. Fails when the scheduler has stopped."""
         beat = db.setting("heartbeat", 0)
-        if run_scheduler and beat and services.clock() - beat > 1800:
+        if beat and services.clock() - beat > 3600:
             raise HTTPException(503, "The scheduler has stopped")
         return {"status": "ok"}
+
+    @app.get("/internal/tick")
+    def scheduled_run(authorization: str = Header(default="")) -> dict:
+        """Called by the hosting platform's scheduler. Runs only what is due, one run at a time."""
+        secret = services.config.cron_secret
+        if secret and not hmac.compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
+            raise HTTPException(401, "Unauthorized")
+        return {"ran": monitor.run_once()}
 
     @app.post("/v1/pair")
     def pair(body: PairBody) -> dict:
         now = services.clock()
-        failures[:] = [t for t in failures if t > now - PAIR_WINDOW]
+        # Counted in the database, because serverless instances do not share memory.
+        failures = [t for t in db.setting("pair_failures", []) if t > now - PAIR_WINDOW]
         if len(failures) >= PAIR_FAILURES:
             raise HTTPException(429, "Too many wrong codes. Try again later.")
-        # Deleting the code is the check, so one code can never pair two devices.
-        if not db.execute("DELETE FROM pairing_codes WHERE code_hash = ? AND expires_at > ?", _hash(body.code.strip().upper()), now).rowcount:
-            failures.append(now)
+        code, key = body.code.strip(), services.config.pairing_key
+        by_key = len(key) >= MIN_KEY_LENGTH and hmac.compare_digest(code.encode(), key.encode())
+        # Deleting the one-time code is the check, so one code can never pair two devices.
+        if not by_key and not db.execute("DELETE FROM pairing_codes WHERE code_hash = ? AND expires_at > ?", _hash(code.upper()), now):
+            db.set_setting("pair_failures", failures + [now])
             raise HTTPException(401, "The code is wrong or expired")
         token = secrets.token_urlsafe(32)
         db.execute("INSERT INTO devices (name, token_hash, created_at) VALUES (?, ?, ?)", body.name, _hash(token), now)
@@ -171,7 +185,7 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
 
     @app.delete("/v1/devices/{device_id}", status_code=204)
     def revoke(device_id: int, who: dict = Depends(device)) -> None:
-        if not db.execute("DELETE FROM devices WHERE id = ?", device_id).rowcount:
+        if not db.execute("DELETE FROM devices WHERE id = ?", device_id):
             _missing()
         audit(who, "device.revoked", str(device_id))
 

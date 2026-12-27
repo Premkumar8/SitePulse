@@ -191,3 +191,17 @@ def test_every_step_is_audited(world, services, api, paused):
     run(world, services)
     actions = [a["action"] for a in api.get("/v1/audit").json()]
     assert {"recovery.settings", "recovery.starting", "recovery.started"} <= set(actions)
+
+
+def test_one_scheduled_run_follows_a_whole_recovery(world, services, api, paused):
+    def sleep(_seconds):
+        world.now += 20
+        if world.runs and world.runs[-1]["status"] != "completed" and world.now - started > 60:
+            finish_run(world)
+            world.fix()
+
+    world.now += 16 * 60
+    started = world.now
+    assert services.monitor.run_once(sleep=sleep)
+    assert latest(api)["status"] == "SUCCEEDED"
+    assert world.now - started < 200

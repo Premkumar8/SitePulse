@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import os
 
 import httpx
 import pytest
@@ -92,13 +93,21 @@ def world():
 
 
 def build(world, tmp_path, **options):
-    config = Config(db_path=str(tmp_path / "test.db"), data_dir=str(tmp_path / "data"), **options)
+    config = Config(**({"database": os.environ.get("TEST_POSTGRES") or str(tmp_path / "test.db"), "pairing_key": "", "cron_secret": ""} | options))
     return Services(
         config, clock=lambda: world.now, sleep=lambda _s: None,
         fetcher=Fetcher(httpx.MockTransport(world.site), resolver=lambda host: ["1.1.1.1"]),
         inspector=InspectorClient("https://inspector.example/mcp", "inspector-secret", client_for(world.inspector)),
         github=GitHub("github-secret", client_for(world.github)), supabase=Supabase("supabase-secret", client_for(world.supabase)),
         push=lambda token, n: world.pushed.append((token, n["title"])) or True)
+
+
+@pytest.fixture(autouse=True)
+def empty_postgres():
+    if url := os.environ.get("TEST_POSTGRES"):
+        import psycopg
+        with psycopg.connect(url, autocommit=True) as conn:
+            conn.execute("DROP SCHEMA IF EXISTS sitepulse CASCADE")
 
 
 @pytest.fixture
