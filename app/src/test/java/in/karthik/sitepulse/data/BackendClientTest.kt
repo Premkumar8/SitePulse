@@ -80,6 +80,15 @@ class BackendClientTest {
     }
 
     @Test
+    fun aiAnswer_isValidated() {
+        val sites = listOf(Site("https://e/", "ELT"))
+        answer("""{"tool":"check_website","site":"ELT","view":null}""")
+        assertEquals(ToolCall(Tool.CHECK_SITE, sites[0]), client.interpret("is elt ok", sites))
+        answer("""{"tool":"format_phone","site":null,"view":null}""")
+        assertNull(client.interpret("x", sites))
+    }
+
+    @Test
     fun siteBody_matchesWhatTheBackendExpects() {
         val site = Site("https://am-one-topaz.vercel.app/", "Amutha")
         val body = BackendClient.siteBody(site, ProfileRegistry.defaultFor(site).copy(maintenanceUntil = 5_000))

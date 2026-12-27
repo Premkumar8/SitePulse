@@ -1,6 +1,9 @@
 # Pinned to the Playwright version in requirements.txt. Verify this tag exists before building.
 FROM mcr.microsoft.com/playwright/python:v1.49.1-jammy
 
+# Tamil, Hindi and emoji. Without these fonts, screenshots of such pages show empty boxes.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-color-emoji && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

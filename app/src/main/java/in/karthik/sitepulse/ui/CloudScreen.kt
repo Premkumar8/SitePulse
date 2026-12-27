@@ -225,7 +225,7 @@ private fun StatusPanel(status: BackendStatus, onRefresh: () -> Unit, onSync: ()
         )
         listOf(
             "Visual inspector" to status.inspector, "GitHub workflows" to status.github,
-            "Supabase status" to status.supabase, "Push notifications" to status.push,
+            "Supabase status" to status.supabase, "Push notifications" to status.push, "AI provider" to status.ai,
         ).forEach { (name, ready) -> BodyText((if (ready) "✓ " else "– ") + name + if (ready) "" else ": not set up on the server") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onSync) { Text("Send websites") }

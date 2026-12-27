@@ -1,0 +1,55 @@
+package `in`.karthik.sitepulse.work
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import `in`.karthik.sitepulse.data.Agent
+import `in`.karthik.sitepulse.data.AgentRun
+import `in`.karthik.sitepulse.data.AgentStore
+import `in`.karthik.sitepulse.data.Briefing
+import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.SiteStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.Duration
+import java.time.LocalDateTime
+import java.util.concurrent.TimeUnit
+
+/** Posts the daily summary. Android decides the exact minute. */
+class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val agents = AgentStore(PrefsKeyValueStore(applicationContext, "agents"))
+        if (!agents.mayRun(Agent.BRIEFING)) return Result.success()
+        val now = System.currentTimeMillis()
+        val text = Briefing.write(SiteStore(applicationContext), now)
+        Notifier.showBriefing(applicationContext, text)
+        agents.log(AgentRun(Agent.BRIEFING, now, true, text.lineSequence().first(), "Schedule"))
+        return Result.success()
+    }
+
+    companion object {
+        private const val NAME = "sitepulse-briefing"
+
+        /** [changed] moves an existing schedule to the new hour. Otherwise the running schedule is left alone. */
+        fun schedule(context: Context, hour: Int, changed: Boolean = false) {
+            val now = LocalDateTime.now()
+            val today = now.toLocalDate().atTime(hour, 0)
+            val next = if (today.isAfter(now)) today else today.plusDays(1)
+            val request = PeriodicWorkRequestBuilder<BriefingWorker>(1, TimeUnit.DAYS)
+                .setInitialDelay(Duration.between(now, next).toMinutes(), TimeUnit.MINUTES)
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                NAME,
+                if (changed) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP,
+                request,
+            )
+        }
+
+        fun status(context: Context): Flow<WorkInfo?> =
+            WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(NAME).map { it.firstOrNull() }
+    }
+}

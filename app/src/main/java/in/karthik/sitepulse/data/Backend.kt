@@ -24,6 +24,7 @@ data class BackendStatus(
     val github: Boolean,
     val supabase: Boolean,
     val push: Boolean,
+    val ai: Boolean,
 )
 
 data class RecoverySettings(
@@ -103,6 +104,7 @@ class BackendClient(private val connection: BackendConnection, private val http:
             github = configured.getBoolean("github"),
             supabase = configured.getBoolean("supabase"),
             push = configured.getBoolean("push"),
+            ai = configured.optBoolean("ai"),
         )
     }
 
@@ -149,6 +151,12 @@ class BackendClient(private val connection: BackendConnection, private val http:
     }
 
     fun answerRecovery(id: Int, approve: Boolean) { call("POST", "/v1/recoveries/$id/" + if (approve) "approve" else "reject") }
+
+    /** Lets the backend's AI provider pick a command. The answer is checked against [sites] and runs nothing by itself. */
+    fun interpret(text: String, sites: List<Site>): ToolCall? {
+        val o = JSONObject(call("POST", "/v1/assistant/route", JSONObject().put("text", text.take(300)).put("sites", JSONArray(sites.map { it.name }))))
+        return CommandParser.validate(o.stringOrNull("tool"), o.stringOrNull("site"), o.stringOrNull("view"), sites)
+    }
 
     fun setEmergencyStop(on: Boolean) { call("PUT", "/v1/emergency-stop", JSONObject().put("on", on)) }
 

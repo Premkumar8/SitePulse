@@ -13,9 +13,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import `in`.karthik.sitepulse.MainActivity
 import `in`.karthik.sitepulse.R
+import `in`.karthik.sitepulse.data.Alert
+import `in`.karthik.sitepulse.data.AlertStore
 import `in`.karthik.sitepulse.data.BackendNotification
-import `in`.karthik.sitepulse.data.Incident
+import `in`.karthik.sitepulse.data.Delivery
 import `in`.karthik.sitepulse.data.IncidentChange
+import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteCheck
 
 /** Notifications raised by this phone's own checks. They need no server. */
@@ -24,6 +28,7 @@ object Notifier {
     const val EXTRA_OPEN_CLOUD = "open_cloud"
     private const val CHANNEL_MONITORING = "monitoring"
     private const val CHANNEL_BACKEND = "backend"
+    private const val CHANNEL_BRIEFING = "briefing"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -32,21 +37,40 @@ object Notifier {
                 .apply { description = "Outages and recoveries found by this phone" },
             NotificationChannel(CHANNEL_BACKEND, "Cloud backend", NotificationManager.IMPORTANCE_HIGH)
                 .apply { description = "Alerts and approval requests from your backend" },
+            NotificationChannel(CHANNEL_BRIEFING, "Morning briefing", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "The daily summary" },
         ).forEach(manager::createNotificationChannel)
     }
 
     /** One notification per incident: opening it alerts, and resolving it replaces the alert. */
     fun notifyChange(context: Context, check: SiteCheck) {
         val incident = check.outcome.incident ?: return
-        when (check.outcome.change) {
-            IncidentChange.OPENED -> show(context, incident, "${incident.siteName}: ${incident.title}", incident.diagnosis?.confirmed.orEmpty())
-            IncidentChange.RESOLVED -> show(context, incident, "${incident.siteName} is working again", "Recovery verified by two passing checks.")
-            else -> Unit
+        val (severity, title, body) = when (check.outcome.change) {
+            IncidentChange.OPENED -> Triple(incident.severity.name, "${incident.siteName}: ${incident.title}", incident.diagnosis?.confirmed.orEmpty())
+            IncidentChange.RESOLVED -> Triple("INFO", "${incident.siteName} is working again", "Recovery verified by two passing checks.")
+            else -> return
         }
+        val alert = Alert(
+            id = "${incident.id}-${check.outcome.change}", at = System.currentTimeMillis(), severity = severity, title = title, body = body,
+            source = "This phone", siteUrl = incident.siteUrl, incidentId = incident.id,
+        )
+        deliver(context, alert, incident.id.hashCode(), CHANNEL_MONITORING)
     }
 
-    fun showFromBackend(context: Context, n: BackendNotification): Boolean =
-        post(context, "backend-${n.id}".hashCode(), n.title, n.body, null, CHANNEL_BACKEND)
+    fun showFromBackend(context: Context, n: BackendNotification, sites: List<Site>) {
+        val site = sites.filter { n.title.startsWith(it.name) }.maxByOrNull { it.name.length }
+        val alert = Alert("backend-${n.id}", System.currentTimeMillis(), n.severity, n.title, n.body, "Backend", site?.url)
+        deliver(context, alert, alert.id.hashCode(), CHANNEL_BACKEND)
+    }
+
+    fun showBriefing(context: Context, text: String) {
+        val alert = Alert("briefing-${System.currentTimeMillis()}", System.currentTimeMillis(), "INFO", "Your website briefing", text, "Morning Briefing")
+        deliver(context, alert, 2, CHANNEL_BRIEFING)
+    }
+
+    private fun deliver(context: Context, alert: Alert, id: Int, channel: String): Delivery =
+        AlertStore(PrefsKeyValueStore(context, "alerts"))
+            .deliver(alert, java.time.LocalTime.now().hour) { post(context, id, it.title, it.body, it.incidentId, channel) }
 
     fun canNotify(context: Context): Boolean =
         (Build.VERSION.SDK_INT < 33 ||
@@ -54,10 +78,6 @@ object Notifier {
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     fun showTest(context: Context): Boolean = post(context, 1, "Site Pulse test", "Notifications work on this phone.", null)
-
-    private fun show(context: Context, incident: Incident, title: String, text: String) {
-        post(context, incident.id.hashCode(), title, text, incident.id)
-    }
 
     private fun post(context: Context, id: Int, title: String, text: String, incidentId: String?, channel: String = CHANNEL_MONITORING): Boolean {
         if (!canNotify(context)) return false

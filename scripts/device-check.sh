@@ -37,9 +37,16 @@ adb shell input keyevent BACK; sleep 2
 tap "Incidents"; shot 07-incidents
 say "incidents seen: $(dump | tr '>' '\n' | sed -nE 's/.* text="([^"]+)".*/\1/p' | head -12 | tr '\n' '|')"
 tap "Websites"; shot 08-websites
+tap "AI Agents"; tap "Generate my report"; sleep 3; sees "websites are working"; shot 12-assistant
+tap "Check my databases"; sleep 12; sees "watchdog last ran"; shot 13-databases
+tap "Agents"; sees "Pause all agents"; shot 14-agents
 tap "More"; sees "Background checks"; shot 09-more
 sees "Schedule: active"
 adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"
+tap "Notifications"; sees "Quiet hours"; shot 15-notifications
+adb shell input keyevent BACK; sleep 2
+tap "GitHub and app updates"; sleep 15; sees "Site Pulse app"; shot 16-github
+adb shell input keyevent BACK; sleep 2
 tap "Cloud backend"; sees "Pairing code"; shot 10-cloud
 adb shell input keyevent BACK; sleep 2
 tap "Run a background check"; sleep 100

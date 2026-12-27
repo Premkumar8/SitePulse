@@ -12,6 +12,7 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field, field_validator
 
+from .ai import AiRouter, AiUnavailable
 from .config import Config
 from .db import Database
 from .doctor import Doctor, Profile
@@ -36,7 +37,7 @@ def _hash(value: str) -> str:
 class Services:
     """Builds the parts once. Tests pass their own network clients and clock."""
 
-    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, sleep=time.sleep,
+    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, ai=None, sleep=time.sleep,
                  early_seconds: float = 0):
         self.config, self.clock = config, clock
         self.db = Database(config.database)
@@ -47,6 +48,7 @@ class Services:
         self.push_configured = push is not None
         self.github = github or GitHub(config.github_token)
         self.supabase = supabase or Supabase(config.supabase_token)
+        self.ai = ai or AiRouter(config.ai_provider, config.ai_base_url, config.ai_key, config.ai_model)
         self.notifier = Notifier(self.db, clock, push)
         self.visual = VisualStore(self.db, inspector, clock, config.screenshots_per_view)
         self.monitor = Monitor(self.db, Doctor(fetcher or Fetcher(), sleep), self.visual, self.notifier, clock,
@@ -81,6 +83,11 @@ class SiteBody(BaseModel):
         except Blocked as error:
             raise ValueError("Enter a plain https address") from error
         return value
+
+
+class SentenceBody(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    sites: list[str] = Field(default_factory=list, max_length=50)
 
 
 class InspectBody(BaseModel):
@@ -200,7 +207,7 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
             "pending_approvals": db.one("SELECT COUNT(*) n FROM recoveries WHERE status = 'PENDING_APPROVAL'")["n"],
             "open_incidents": db.one("SELECT COUNT(*) n FROM incidents WHERE status != 'RESOLVED'")["n"],
             "configured": {"inspector": visual.configured, "github": services.github.http.configured,
-                           "supabase": services.supabase.http.configured, "push": services.push_configured}}
+                           "supabase": services.supabase.http.configured, "push": services.push_configured, "ai": services.ai.configured}}
 
     @app.get("/v1/sites")
     def sites(_who: dict = Depends(device)) -> list[dict]:
@@ -303,6 +310,23 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
     def emergency_stop(body: StopBody, who: dict = Depends(device)) -> None:
         db.set_setting("emergency_stop", body.on)
         audit(who, "emergency_stop." + ("on" if body.on else "off"))
+
+    @app.post("/v1/assistant/route")
+    def route_sentence(body: SentenceBody, _who: dict = Depends(device)) -> dict:
+        """Picks a tool name for a sentence. Runs nothing."""
+        if not services.ai.configured:
+            raise HTTPException(409, "No AI provider is set up on the backend")
+        day = int(services.clock() // 86400)
+        with db.transaction():
+            used = db.setting("ai_usage", {"day": day, "count": 0})
+            count = used["count"] if used["day"] == day else 0
+            if count >= services.config.ai_daily_limit:
+                raise HTTPException(429, "Today's limit for AI requests is reached")
+            db.set_setting("ai_usage", {"day": day, "count": count + 1})
+        try:
+            return services.ai.route(body.text, body.sites)
+        except AiUnavailable as error:
+            raise HTTPException(502, str(error)) from error
 
     @app.get("/v1/notifications")
     def notifications(after: int = 0, _who: dict = Depends(device)) -> list[dict]:

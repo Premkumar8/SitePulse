@@ -43,15 +43,19 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import `in`.karthik.sitepulse.data.AgentStore
+import `in`.karthik.sitepulse.data.AlertStore
 import `in`.karthik.sitepulse.data.BackendStore
 import `in`.karthik.sitepulse.data.CheckRunner
 import `in`.karthik.sitepulse.data.DoctorReport
 import `in`.karthik.sitepulse.data.HealthState
+import `in`.karthik.sitepulse.data.PrefsKeyValueStore
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteStore
 import `in`.karthik.sitepulse.data.VaultEntry
 import `in`.karthik.sitepulse.data.VaultStore
 import `in`.karthik.sitepulse.ui.*
+import `in`.karthik.sitepulse.work.BriefingWorker
 import `in`.karthik.sitepulse.work.CheckScheduler
 import `in`.karthik.sitepulse.work.Notifier
 import kotlinx.coroutines.Dispatchers
@@ -68,11 +72,16 @@ class MainActivity : FragmentActivity() {
     private val runner = CheckRunner()
     private val vault by lazy { VaultStore(this) }
     private val backend by lazy { BackendStore(this) }
+    private val alerts by lazy { AlertStore(PrefsKeyValueStore(this, "alerts")) }
+    private val agents by lazy { AgentStore(PrefsKeyValueStore(this, "agents")) }
+    private val chat = mutableStateListOf<ChatLine>()
     private val settingsPrefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
     /** Set when a notification opens the app, so the matching incident is shown first. */
     private var requestedIncident by mutableStateOf<String?>(null)
     private var cloudOpen by mutableStateOf(false)
+    private var alertsOpen by mutableStateOf(false)
+    private var githubOpen by mutableStateOf(false)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private fun vaultLockMode(): String = settingsPrefs.getString("vault_lock", "off") ?: "off"
@@ -117,6 +126,7 @@ class MainActivity : FragmentActivity() {
         store.correctAddress(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
         vault.move(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
         CheckScheduler.schedule(this, store.intervalMinutes)
+        BriefingWorker.schedule(this, agents.briefingHour)
         Notifier.createChannels(this)
         if (Build.VERSION.SDK_INT >= 33 && !Notifier.canNotify(this)) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         if (savedInstanceState == null) follow(intent)
@@ -186,6 +196,27 @@ class MainActivity : FragmentActivity() {
         val siteBeingInspected = inspecting
         if (cloudOpen) {
             FullScreen(onBack = { cloudOpen = false }) { CloudScreen(store, backend, onClose = { cloudOpen = false }) }
+            return
+        }
+        if (githubOpen) {
+            FullScreen(onBack = { githubOpen = false }) { GitHubScreen(agents, onOpenUrl = ::open, onClose = { githubOpen = false }) }
+            return
+        }
+        if (alertsOpen) {
+            FullScreen(onBack = { alertsOpen = false }) {
+                NotificationsScreen(
+                    alerts, sites,
+                    onOpen = { alert ->
+                        alertsOpen = false
+                        when {
+                            alert.incidentId != null -> { requestedIncident = alert.incidentId; tab = 2 }
+                            alert.siteUrl != null -> showSite(alert.siteUrl)
+                            alert.source == "Backend" -> cloudOpen = true
+                        }
+                    },
+                    onClose = { alertsOpen = false },
+                )
+            }
             return
         }
         if (siteBeingEdited != null) {
@@ -258,7 +289,7 @@ class MainActivity : FragmentActivity() {
                         onShow = ::showSite,
                     )
                     2 -> IncidentsScreen(incidents, requestedIncident, onOpenSite = ::showSite)
-                    3 -> NotConnectedScreen("AI Agents", "The AI assistant needs an AI provider. Connect one to start asking questions.")
+                    3 -> AgentsScreen(store, agents, backend, chat, onShowSite = ::showSite, onChanged = { version++ })
                     else -> SettingsScreen(onOpenGithub = ::open)
                 }
             }
@@ -337,7 +368,15 @@ class MainActivity : FragmentActivity() {
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ScreenTitle("Site Pulse")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ScreenTitle("Site Pulse", Modifier.weight(1f))
+                        val unread = alerts.unread()
+                        IconButton(onClick = { alertsOpen = true }) {
+                            BadgedBox(badge = { if (unread > 0) Badge { Text("$unread") } }) {
+                                Icon(Icons.Filled.Notifications, contentDescription = "Notifications", tint = Color.White)
+                            }
+                        }
+                    }
                     Panel {
                         Text(
                             when {
@@ -598,26 +637,20 @@ class MainActivity : FragmentActivity() {
     }
 
     @Composable
-    private fun NotConnectedScreen(title: String, message: String) {
-        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Card(colors = CardDefaults.cardColors(containerColor = Palette.Panel), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Not connected", fontWeight = FontWeight.SemiBold, color = Amber)
-                    Text(message, color = Color(0xFFB0C4D6))
-                    Button(onClick = {}, enabled = false) { Text("Set up (coming in a later phase)") }
-                }
-            }
-        }
-    }
-
-    @Composable
     private fun SettingsScreen(onOpenGithub: (String) -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ScreenTitle("More")
             Panel(onClick = { cloudOpen = true }) {
                 PanelTitle("Cloud backend")
                 Caption("Monitoring while this phone is off, visual inspections, recovery approvals and the emergency stop.")
+            }
+            Panel(onClick = { alertsOpen = true }) {
+                PanelTitle("Notifications")
+                Caption("Alert history, quiet hours and settings per website.")
+            }
+            Panel(onClick = { githubOpen = true }) {
+                PanelTitle("GitHub and app updates")
+                Caption("Workflow runs, commits, and new versions of Site Pulse.")
             }
             MonitoringSettings(store)
             var lockMode by remember { mutableStateOf(vaultLockMode()) }
