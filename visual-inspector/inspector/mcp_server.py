@@ -13,11 +13,12 @@ from urllib.parse import urlsplit
 from mcp.server.fastmcp import FastMCP
 from pydantic import ValidationError
 
+from .api import app as rest_app
 from .api import InspectRequest, _allowed_hosts, analyse
 from .capture import capture, is_public_host
 from .profiles import PROFILES, get_profile
 
-CAPTURE_TIMEOUT_SECONDS = 60
+CAPTURE_TIMEOUT_SECONDS = 75
 
 mcp = FastMCP("site-pulse-visual-inspector")
 
@@ -79,8 +80,22 @@ class BearerAuth:
         await self.app(scope, receive, send)
 
 
+class RestUnderApi:
+    """Serves the screenshot API at /api and everything else, including startup, from the MCP app."""
+
+    def __init__(self, mcp_app):
+        self.mcp_app = mcp_app
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "")
+        if scope["type"] == "http" and path.startswith("/api/"):
+            await rest_app(scope | {"path": path[4:], "raw_path": path[4:].encode()}, receive, send)
+        else:
+            await self.mcp_app(scope, receive, send)
+
+
 def build_app():
-    app = mcp.streamable_http_app()
+    app = RestUnderApi(mcp.streamable_http_app())
     return BearerAuth(app, os.environ.get("INSPECTOR_TOKEN", ""))
 
 

@@ -18,7 +18,7 @@ from .capture import CaptureResult, capture, is_public_host
 from .profiles import get_profile
 
 app = FastAPI(title="Site Pulse Visual Inspector", version="0.1.0")
-CAPTURE_TIMEOUT_SECONDS = 60
+CAPTURE_TIMEOUT_SECONDS = 75  # includes waiting for another inspection to finish
 
 
 class InspectRequest(BaseModel):
@@ -80,6 +80,8 @@ def analyse(result: CaptureResult, required_text: list[str]) -> list[Finding]:
             severity="critical",
             detail=f"{len(missing)} required item(s) not visible on the page",
         ))
+
+    findings += [Finding(component=c, severity=s, detail=d) for c, s, d in result.page_problems]
 
     if result.console_errors:
         findings.append(Finding(

@@ -1,0 +1,309 @@
+"""REST API for the Android app. Every route except /health and /v1/pair needs a paired device."""
+
+import hashlib
+import json
+import secrets
+import threading
+import time
+from contextlib import asynccontextmanager
+from typing import Literal
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from pydantic import BaseModel, Field, field_validator
+
+from .config import Config
+from .db import Database
+from .doctor import Doctor, Profile
+from .inspector import InspectorClient
+from .monitor import Monitor
+from .net import Blocked, Fetcher, check_url
+from .notify import FirebasePush, Notifier
+from .providers import GitHub, ProviderError, Supabase
+from .recovery import RecoveryAgent, RecoveryPolicy
+from .visual import VisualStore
+
+CODE_LIFETIME = 600
+PAIR_FAILURES = 5
+PAIR_WINDOW = 900
+
+
+def _hash(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+class Services:
+    """Builds the parts once. Tests pass their own network clients and clock."""
+
+    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, sleep=time.sleep):
+        self.config, self.clock = config, clock
+        self.db = Database(config.db_path)
+        if inspector is None and config.inspector_url and config.inspector_token:
+            inspector = InspectorClient(config.inspector_url, config.inspector_token)
+        if push is None and config.fcm_credentials_file:
+            push = FirebasePush(config.fcm_credentials_file)
+        self.push_configured = push is not None
+        self.github = github or GitHub(config.github_token)
+        self.supabase = supabase or Supabase(config.supabase_token)
+        self.notifier = Notifier(self.db, clock, push)
+        self.visual = VisualStore(self.db, inspector, config.data_dir, clock, config.screenshots_per_view)
+        self.monitor = Monitor(self.db, Doctor(fetcher or Fetcher(), sleep), self.visual, self.notifier, clock, config.retention_days)
+        self.recovery = RecoveryAgent(self.db, self.github, self.supabase, self.notifier, self.monitor.verify, clock)
+        self.monitor.recovery = self.recovery
+
+    def new_pairing_code(self) -> str:
+        code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(10))
+        self.db.execute("INSERT INTO pairing_codes VALUES (?, ?)", _hash(code), self.clock() + CODE_LIFETIME)
+        return code
+
+
+class PairBody(BaseModel):
+    code: str = Field(max_length=40)
+    name: str = Field(min_length=1, max_length=60)
+
+
+class SiteBody(BaseModel):
+    url: str = Field(max_length=300)
+    name: str = Field(min_length=1, max_length=80)
+    profile: Profile = Profile()
+    interval_minutes: int = Field(default=15, ge=5, le=1440)
+    visual_hours: int = Field(default=6, ge=0, le=168)
+    maintenance_until: float = 0
+
+    @field_validator("url")
+    @classmethod
+    def public_https(cls, value: str) -> str:
+        try:
+            check_url(value)
+        except Blocked as error:
+            raise ValueError("Enter a plain https address") from error
+        return value
+
+
+class InspectBody(BaseModel):
+    view: Literal["oneplus7", "mobile_390", "tablet_768", "desktop_1440"] = "oneplus7"
+
+
+class QuietHours(BaseModel):
+    start: int = Field(ge=0, le=23, alias="from")
+    end: int = Field(ge=0, le=23, alias="to")
+
+
+class StopBody(BaseModel):
+    on: bool
+
+
+class PushBody(BaseModel):
+    token: str = Field(min_length=10, max_length=4096)
+
+
+def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
+    db, monitor, visual, recovery = services.db, services.monitor, services.visual, services.recovery
+    failures: list[float] = []
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        stop = threading.Event()
+        worker = threading.Thread(target=monitor.run_forever, args=(stop,), daemon=True)
+        if run_scheduler:
+            worker.start()
+        yield
+        stop.set()
+
+    app = FastAPI(title="Site Pulse backend", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    def device(authorization: str = Header(default="")) -> dict:
+        row = db.one("SELECT * FROM devices WHERE token_hash = ?", _hash(authorization.removeprefix("Bearer ")))
+        if row is None:
+            raise HTTPException(401, "This device is not paired")
+        db.execute("UPDATE devices SET last_seen_at = ? WHERE id = ?", services.clock(), row["id"])
+        return row
+
+    def site_or_404(site_id: int) -> dict:
+        return db.one("SELECT * FROM sites WHERE id = ?", site_id) or _missing()
+
+    def _missing():
+        raise HTTPException(404, "Not found")
+
+    def audit(who: dict, action: str, detail: str = "") -> None:
+        db.audit(services.clock(), f"device:{who['name']}", action, detail)
+
+    def show_site(row: dict) -> dict:
+        now = services.clock()
+        uptime = {}
+        for days in (1, 7, 30):
+            total = db.one("SELECT COUNT(*) n, SUM(ok) ok FROM checks WHERE site_id = ? AND at > ?", row["id"], now - days * 86400)
+            uptime[str(days)] = round(total["ok"] * 100 / total["n"], 2) if total["n"] >= 5 else None
+        return row | {"profile": json.loads(row["profile"]), "recovery": RecoveryPolicy.model_validate_json(row["recovery"]).model_dump(),
+                      "report": json.loads(row["report"] or "null"), "uptime": uptime}
+
+    def show_inspection(row: dict) -> dict:
+        baseline = visual.baseline(row["site_id"], row["profile"])
+        return {k: v for k, v in row.items() if k not in ("image", "diff_image")} | {
+            "findings": json.loads(row["findings"]), "has_image": bool(row["image"]), "has_diff": bool(row["diff_image"]),
+            "is_baseline": bool(baseline and baseline["inspection_id"] == row["id"]), "has_baseline": bool(baseline)}
+
+    @app.get("/health")
+    def health() -> dict:
+        """For an outside uptime monitor. Fails when the scheduler has stopped."""
+        beat = db.setting("heartbeat", 0)
+        if run_scheduler and beat and services.clock() - beat > 1800:
+            raise HTTPException(503, "The scheduler has stopped")
+        return {"status": "ok"}
+
+    @app.post("/v1/pair")
+    def pair(body: PairBody) -> dict:
+        now = services.clock()
+        failures[:] = [t for t in failures if t > now - PAIR_WINDOW]
+        if len(failures) >= PAIR_FAILURES:
+            raise HTTPException(429, "Too many wrong codes. Try again later.")
+        # Deleting the code is the check, so one code can never pair two devices.
+        if not db.execute("DELETE FROM pairing_codes WHERE code_hash = ? AND expires_at > ?", _hash(body.code.strip().upper()), now).rowcount:
+            failures.append(now)
+            raise HTTPException(401, "The code is wrong or expired")
+        token = secrets.token_urlsafe(32)
+        db.execute("INSERT INTO devices (name, token_hash, created_at) VALUES (?, ?, ?)", body.name, _hash(token), now)
+        db.audit(now, f"device:{body.name}", "device.paired")
+        return {"token": token}
+
+    @app.get("/v1/devices")
+    def devices(who: dict = Depends(device)) -> list[dict]:
+        return [d | {"current": d["id"] == who["id"]} for d in db.all("SELECT id, name, created_at, last_seen_at FROM devices")]
+
+    @app.delete("/v1/devices/{device_id}", status_code=204)
+    def revoke(device_id: int, who: dict = Depends(device)) -> None:
+        if not db.execute("DELETE FROM devices WHERE id = ?", device_id).rowcount:
+            _missing()
+        audit(who, "device.revoked", str(device_id))
+
+    @app.put("/v1/push-token", status_code=204)
+    def push_token(body: PushBody, who: dict = Depends(device)) -> None:
+        db.execute("UPDATE devices SET push_token = ? WHERE id = ?", body.token, who["id"])
+
+    @app.get("/v1/status")
+    def status(_who: dict = Depends(device)) -> dict:
+        return {
+            "heartbeat": db.setting("heartbeat"), "emergency_stop": recovery.stopped, "quiet_hours": db.setting("quiet_hours"),
+            "pending_approvals": db.one("SELECT COUNT(*) n FROM recoveries WHERE status = 'PENDING_APPROVAL'")["n"],
+            "open_incidents": db.one("SELECT COUNT(*) n FROM incidents WHERE status != 'RESOLVED'")["n"],
+            "configured": {"inspector": visual.configured, "github": services.github.http.configured,
+                           "supabase": services.supabase.http.configured, "push": services.push_configured}}
+
+    @app.get("/v1/sites")
+    def sites(_who: dict = Depends(device)) -> list[dict]:
+        return [show_site(r) for r in db.all("SELECT * FROM sites ORDER BY name")]
+
+    @app.put("/v1/sites")
+    def save_site(body: SiteBody, who: dict = Depends(device)) -> dict:
+        """Adds or updates a site by address. Recovery settings are separate, so a sync cannot change them."""
+        db.execute(
+            "INSERT INTO sites (url, name, profile, interval_minutes, visual_hours, maintenance_until) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(url) DO UPDATE SET name = excluded.name, profile = excluded.profile, interval_minutes = excluded.interval_minutes, "
+            "visual_hours = excluded.visual_hours, maintenance_until = excluded.maintenance_until",
+            body.url, body.name, body.profile.model_dump_json(), body.interval_minutes, body.visual_hours, body.maintenance_until)
+        audit(who, "site.saved", body.url)
+        return show_site(db.one("SELECT * FROM sites WHERE url = ?", body.url))
+
+    @app.delete("/v1/sites/{site_id}", status_code=204)
+    def delete_site(site_id: int, who: dict = Depends(device)) -> None:
+        site = site_or_404(site_id)
+        visual.delete_site_files(site_id)
+        db.execute("DELETE FROM sites WHERE id = ?", site_id)
+        audit(who, "site.removed", site["url"])
+
+    @app.post("/v1/sites/{site_id}/check")
+    def check_now(site_id: int, _who: dict = Depends(device)) -> dict:
+        monitor.check(site_or_404(site_id))
+        return show_site(site_or_404(site_id))
+
+    @app.put("/v1/sites/{site_id}/recovery")
+    def save_recovery(site_id: int, body: RecoveryPolicy, who: dict = Depends(device)) -> dict:
+        site = site_or_404(site_id)
+        if body.level > 0 and not body.complete:
+            raise HTTPException(422, "Fill in the workflow and the Supabase project first")
+        db.execute("UPDATE sites SET recovery = ? WHERE id = ?", body.model_dump_json(), site_id)
+        audit(who, "recovery.settings", f"{site['name']}: level {body.level}")
+        return show_site(site_or_404(site_id))
+
+    @app.get("/v1/sites/{site_id}/provider-status")
+    def provider_status(site_id: int, _who: dict = Depends(device)) -> dict:
+        """Live, read-only state of the database project and the recovery workflow."""
+        policy = RecoveryPolicy.model_validate_json(site_or_404(site_id)["recovery"])
+        result = {"database": None, "database_error": None, "runs": [], "runs_error": None}
+        if not policy.complete:
+            raise HTTPException(409, "The recovery settings are incomplete")
+        try:
+            result["database"] = services.supabase.status(policy.supabase_ref, policy.supabase_name)
+        except ProviderError as error:
+            result["database_error"] = str(error)
+        try:
+            result["runs"] = services.github.runs(policy.repo, policy.workflow)
+        except ProviderError as error:
+            result["runs_error"] = str(error)
+        return result
+
+    @app.post("/v1/sites/{site_id}/inspect")
+    def inspect(site_id: int, body: InspectBody, _who: dict = Depends(device)) -> dict:
+        if not visual.configured:
+            raise HTTPException(409, "The visual inspector is not connected to the backend")
+        return show_inspection(monitor.inspect(site_or_404(site_id), body.view, "manual"))
+
+    @app.get("/v1/sites/{site_id}/inspections")
+    def inspections(site_id: int, _who: dict = Depends(device)) -> list[dict]:
+        site_or_404(site_id)
+        return [show_inspection(r) for r in db.all("SELECT * FROM inspections WHERE site_id = ? ORDER BY id DESC LIMIT 100", site_id)]
+
+    @app.get("/v1/inspections/{inspection_id}/{kind}.png")
+    def screenshot(inspection_id: int, kind: Literal["current", "diff", "baseline"], _who: dict = Depends(device)) -> Response:
+        row = visual.get(inspection_id) or _missing()
+        if kind == "baseline":
+            name = (visual.baseline(row["site_id"], row["profile"]) or {}).get("image")
+        else:
+            name = row["image" if kind == "current" else "diff_image"]
+        if not name:
+            _missing()
+        return Response(visual.read(name), media_type="image/png", headers={"Cache-Control": "private, no-store"})
+
+    @app.post("/v1/inspections/{inspection_id}/approve-baseline", status_code=204)
+    def approve_baseline(inspection_id: int, who: dict = Depends(device)) -> None:
+        if not visual.approve_baseline(inspection_id):
+            raise HTTPException(409, "Only a passing inspection with a screenshot can be the baseline")
+        audit(who, "baseline.approved", f"inspection {inspection_id}")
+
+    @app.get("/v1/incidents")
+    def incidents(_who: dict = Depends(device)) -> list[dict]:
+        rows = db.all("SELECT i.*, s.name site_name, s.url site_url FROM incidents i JOIN sites s ON s.id = i.site_id ORDER BY i.id DESC LIMIT 100")
+        return [r | {"timeline": json.loads(r["timeline"]), "report": json.loads(r["report"] or "null")} for r in rows]
+
+    @app.get("/v1/recoveries")
+    def recoveries(_who: dict = Depends(device)) -> list[dict]:
+        return db.all("SELECT r.*, s.name site_name FROM recoveries r JOIN sites s ON s.id = r.site_id ORDER BY r.id DESC LIMIT 100")
+
+    @app.post("/v1/recoveries/{recovery_id}/{answer}", status_code=204)
+    def answer_recovery(recovery_id: int, answer: Literal["approve", "reject"], who: dict = Depends(device)) -> None:
+        actor = f"device:{who['name']}"
+        done = recovery.approve(recovery_id, actor) if answer == "approve" else recovery.reject(recovery_id, actor)
+        if not done:
+            raise HTTPException(409, "Emergency stop is on" if recovery.stopped else "This request is no longer waiting for an answer")
+
+    @app.put("/v1/emergency-stop", status_code=204)
+    def emergency_stop(body: StopBody, who: dict = Depends(device)) -> None:
+        db.set_setting("emergency_stop", body.on)
+        audit(who, "emergency_stop." + ("on" if body.on else "off"))
+
+    @app.get("/v1/notifications")
+    def notifications(after: int = 0, _who: dict = Depends(device)) -> list[dict]:
+        return db.all("SELECT id, at, kind, severity, title, body, link FROM notifications WHERE id > ? ORDER BY id DESC LIMIT 100", after)
+
+    @app.post("/v1/notifications/test", status_code=204)
+    def test_notification(who: dict = Depends(device)) -> None:
+        services.notifier.add("test", "INFO", "Site Pulse backend test", f"Requested by {who['name']}", dedupe=f"test:{services.clock()}")
+
+    @app.put("/v1/quiet-hours", status_code=204)
+    def quiet_hours(body: QuietHours, _who: dict = Depends(device)) -> None:
+        db.set_setting("quiet_hours", {"from": body.start, "to": body.end})
+
+    @app.get("/v1/audit")
+    def audit_log(_who: dict = Depends(device)) -> list[dict]:
+        return db.all("SELECT at, actor, action, detail FROM audit ORDER BY id DESC LIMIT 200")
+
+    return app

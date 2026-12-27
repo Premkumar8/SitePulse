@@ -1,11 +1,13 @@
 """Opens a page in an isolated Chromium context and records what the browser saw."""
 
+import asyncio
 import ipaddress
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit, urlunsplit
 
 from playwright.async_api import Request, Route, async_playwright
 
+from .page_checks import CHECKS, REDACT, problems
 from .profiles import Viewport
 
 PRIVATE_SUFFIXES = (".localhost", ".local", ".internal", ".lan")
@@ -20,6 +22,18 @@ class CaptureResult:
     console_errors: list[str] = field(default_factory=list)
     failed_requests: list[str] = field(default_factory=list)
     blocked_requests: list[str] = field(default_factory=list)
+    page_problems: list[tuple[str, str, str]] = field(default_factory=list)
+
+
+# The server has 1 GB of memory, so only one browser may run at a time.
+_one_browser = asyncio.Semaphore(1)
+
+
+async def read_page(page) -> tuple[str, list[tuple[str, str, str]], bytes]:
+    """Checks the page, hides personal data, and only then takes the screenshot."""
+    facts = await page.evaluate(CHECKS)
+    await page.evaluate(REDACT)
+    return facts["text"], problems(facts), await page.screenshot(type="png", full_page=False)
 
 
 def redact_url(url: str) -> str:
@@ -42,6 +56,11 @@ def is_public_host(hostname: str | None) -> bool:
 
 
 async def capture(url: str, viewport: Viewport, timeout_ms: int = 30_000) -> CaptureResult:
+    async with _one_browser:
+        return await _capture(url, viewport, timeout_ms)
+
+
+async def _capture(url: str, viewport: Viewport, timeout_ms: int) -> CaptureResult:
     console_errors: list[str] = []
     failed: list[str] = []
     blocked: list[str] = []
@@ -74,11 +93,7 @@ async def capture(url: str, viewport: Viewport, timeout_ms: int = 30_000) -> Cap
             response = await page.goto(url, wait_until="load", timeout=timeout_ms)
             await page.wait_for_timeout(1500)  # allow client-side rendering to finish
 
-            try:
-                text = await page.inner_text("body", timeout=5_000)
-            except Exception:
-                text = ""
-            png = await page.screenshot(type="png", full_page=False)
+            text, page_problems, png = await read_page(page)
 
             return CaptureResult(
                 final_url=redact_url(page.url),
@@ -88,6 +103,7 @@ async def capture(url: str, viewport: Viewport, timeout_ms: int = 30_000) -> Cap
                 console_errors=console_errors[:20],
                 failed_requests=failed[:20],
                 blocked_requests=blocked[:20],
+                page_problems=page_problems,
             )
         finally:
             await browser.close()

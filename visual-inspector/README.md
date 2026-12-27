@@ -23,11 +23,26 @@ Results are `PASS`, `FAIL` or `INCOMPLETE`. `INCOMPLETE` means monitoring could 
 - Screenshots are not stored by this service. Only a SHA-256 hash is returned unless the caller asks for the image.
 - URLs in findings have query strings removed.
 
+- E-mail addresses, phone and card numbers, typed values and `data-private` elements are masked in the page before the screenshot is taken.
+- Only one browser runs at a time, because the current server has 1 GB of memory.
+
+## Screenshot API (new in this branch, not yet deployed)
+The container also serves `POST /api/inspect`, with the same token and allowlist as `/mcp`. Send `"include_screenshot": true` to
+receive the masked PNG. The Site Pulse backend stores it, compares it with the approved baseline and serves it to paired phones.
+Until the server runs this version, the backend falls back to the MCP tool, which returns a hash and no image.
+
+### Updating the live server
+This changes a production machine, so do it deliberately and keep the old image for rollback:
+1. `docker build -t sitepulse-inspector:next .`
+2. Check free memory with `free -m`. Stop here if less than about 400 MB is available.
+3. Start `sitepulse-inspector:next` on a second local port with the same environment, and call `/api/inspect` locally.
+4. Swap the containers. Caddy keeps proxying to the same port, so its configuration does not change.
+
+### Adding a website
+Add its host name to `INSPECTOR_ALLOWED_HOSTS` on the server and restart the container. The allowlist cannot be changed remotely.
+
 ## Not yet done
 - DNS-level protection against rebinding to private addresses; the network should also block private ranges.
-- Baseline storage and comparison API (the analysis functions exist and are tested).
-- Persistent screenshot history with retention.
-- Scheduling. The Docker image runs the API only; the backend in Milestone 4 will schedule calls.
 
 ## MCP connector for Claude (Oracle VM)
 The container serves an MCP connector at `/mcp` on port 8080. Claude calls it from Anthropic's cloud, so it must be reachable on the public internet over HTTPS with a domain name.

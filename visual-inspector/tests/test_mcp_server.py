@@ -69,3 +69,15 @@ def test_inspect_returns_findings_not_page_content(monkeypatch):
     assert out["state"] == "FAIL"
     assert "secret customer name" not in str(out)
     assert len(out["screenshot_sha256"]) == 64
+
+
+def test_screenshot_api_needs_the_token_and_the_allowlist(monkeypatch):
+    async def fake(url, viewport, timeout_ms=30_000):
+        return CaptureResult(final_url=url, http_status=200, page_text="Menu", png=png_blank())
+    monkeypatch.setattr("inspector.api.capture", fake)
+    client = TestClient(mcp_server.build_app())
+    request = {"url": "https://restaurant.example/", "include_screenshot": True}
+    auth = {"Authorization": "Bearer mcp-secret"}
+    assert client.post("/api/inspect", json=request).status_code == 401
+    assert client.post("/api/inspect", json=request | {"url": "https://other.example/"}, headers=auth).status_code == 403
+    assert client.post("/api/inspect", json=request, headers=auth).json()["screenshot_base64"]
