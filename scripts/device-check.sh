@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Installs the previous release, updates it to the new APK, and walks through the app on an emulator.
+# Usage: device-check.sh OLD_APK NEW_APK OUTPUT_DIR
+set -u
+OLD=$1 NEW=$2 OUT=$3 APP=in.karthik.sitepulse FAILED=0
+mkdir -p "$OUT"; REPORT=$OUT/device.txt; : > "$REPORT"
+say() { echo "$1" | tee -a "$REPORT"; }
+pass() { say "PASS $1"; }
+fail() { say "FAIL $1"; FAILED=1; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml; }
+start() { adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep "${1:-6}"; }
+alive() { if [ -n "$(adb shell pidof $APP)" ]; then pass "$1"; else fail "$1"; fi; }
+sees() { if dump | grep -qF "$1"; then pass "shows \"$1\""; else fail "shows \"$1\""; fi; }
+tap() { # taps the centre of the last element with this text, because the bottom bar comes last
+  local b; b=$(dump | tr '>' '\n' | grep -F "text=\"$1\"" | tail -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p')
+  if [ -z "$b" ]; then fail "finds \"$1\" to tap"; return; fi
+  # shellcheck disable=SC2086
+  set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2
+}
+
+adb logcat -c
+adb install "$OLD" >/dev/null && start && alive "previous release opens"
+tap "Check all now"; sleep 45
+BEFORE=$(adb shell dumpsys package $APP | grep -m1 versionCode)
+if adb install -r "$NEW" 2>&1 | grep -q Success; then pass "update installs over the previous release"; else fail "update installs over the previous release"; fi
+say "before: $BEFORE"; say "after: $(adb shell dumpsys package $APP | grep -m1 versionCode)"
+start; alive "updated app opens"; shot 01-after-update
+tap "Check everything"; sleep 100; shot 02-home
+sees "Amutha Surabi"
+tap "Amutha Surabi"; shot 03-site
+tap "Visual inspection"; sees "Connect the backend"; shot 04-visual
+adb shell input keyevent BACK; sleep 2
+adb shell input swipe 540 1600 540 400; sleep 1; shot 05-site-more
+tap "Edit checks"; sees "Text that must be on the page"; shot 06-edit
+adb shell input keyevent BACK; sleep 2
+tap "Incidents"; shot 07-incidents
+tap "Websites"; shot 08-websites
+tap "More"; sees "Background checks"; shot 09-more
+sees "Schedule: active"
+tap "Cloud backend"; sees "Pairing code"; shot 10-cloud
+adb shell input keyevent BACK; sleep 2
+tap "Run a background check"; sleep 100
+if adb shell dumpsys jobscheduler | grep -q "$APP"; then pass "a background job is registered with Android"; else fail "a background job is registered with Android"; fi
+shot 11-background
+if dump | grep -q "Last background check: none yet"; then fail "background check ran"; else pass "background check ran"; fi
+adb shell am force-stop $APP; start 4; alive "opens again after being closed"
+CRASH=$(adb logcat -b crash -d | grep -A12 "$APP" | head -40)
+if [ -z "$CRASH" ]; then pass "no crash in the system log"; else fail "no crash in the system log"; say "$CRASH"; fi
+exit $FAILED
