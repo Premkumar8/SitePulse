@@ -13,18 +13,18 @@
 | 6 | AI agent control center | [x] AI provider optional and not connected |
 | 7 | Cloud provider management | [~] GitHub works. Vercel, Supabase and Oracle need tokens on the backend |
 | 8 | AI developer agent | [ ] |
-| 9 | Performance and deployment guardians | [ ] |
-| 10 | Security, backup and cost guardians | [~] certificate expiry only |
+| 9 | Performance and deployment guardians | [~] page speed only |
+| 10 | Security, backup and cost guardians | [~] certificates, domains and app data backup |
 | 11 | Business intelligence | [~] own leads and sales only |
 | 12 | Marketing studio | [~] no social accounts or analytics |
 | 13 | Advertisement generator | [~] everything except video |
 | 14 | Social media | [!] needs developer apps and reviews at Meta and LinkedIn. Sharing by hand works |
 | 15 | One-tap campaign | [x] English and Tamil |
 | 16 | Leads and quotations | [x] |
-| 17 | Business opportunity agent | [ ] |
+| 17 | Business opportunity agent | [~] fixed list of ideas, no research |
 | 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
-| 19 | Premium features | [ ] |
-| 20 | Production quality | [ ] |
+| 19 | Premium features | [~] home screen widget, maintenance mode, check everything |
+| 20 | Production quality | [~] backup, restore, update check |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
@@ -97,8 +97,17 @@ stay paused that long. Every one of those runs succeeded.
 ## 16. Leads and quotations
 - [x] Pipeline, notes, score with reasons, follow-up reminders, demo in the calendar, won and lost numbers, success rate only after 5 closed leads (unit tests)
 - [x] PDF quotations in INR, EUR, USD and GBP with 7 types, exact sums, several pages (unit tests, pages looked at)
-- [ ] Backup: leads are stored only on the phone and are lost with it. Export comes with milestone 20
+- [x] Backup under More > Backup. The morning briefing reminds you when leads have no backup from the last two weeks
+
+## Build 42: parts of 9, 10, 17, 19 and 20
+- [x] Domain expiry from the public registry (RDAP), checked once a day, or a date entered by hand. Tested with the real .in registry
+- [x] Reminders for domains (30, 14, 7, 3, 1 day) and certificates (14, 7, 3, 1 day). Tested in code, no real reminder has been due yet
+- [x] Page speed measured in the phone's own browser: history, comparison with earlier tests, advice
+- [ ] The time of the main content (LCP): the browser of the Android 12 emulator did not report it for the restaurant website. The app says so
+- [x] Backup and restore of all app data in one file, with optional password. Logins and the backend token are left out on purpose. Restore is tested with Android's storage classes; choosing a file by hand has not been tried
+- [x] Home screen widget with results and "Check now". Android lists it and it is drawn correctly; not yet placed on a real home screen
+- [~] Business ideas: eight fixed ideas with estimates. There is no agent that researches the market
 
 ## Next task
-Milestone 10 without tokens: domain registration expiry through the public RDAP service, with reminders at 30, 14, 7, 3 and 1 day. Then milestone 9
-with PageSpeed Insights, and the data export from milestone 20, because leads now need a backup.
+Milestone 20 settings: light mode, data retention, accessibility pass. Then milestone 19: demo mode, business health, maintenance planning.
+Milestones 7, 8 and the deployment part of 9 need tokens or an AI key first.

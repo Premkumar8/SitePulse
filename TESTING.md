@@ -16,3 +16,8 @@ CI writes results to the branches `ci-report` (tests and build) and `ci-device` 
 4. Leave the phone alone for a few hours and look at that time again. If it does not move, allow unrestricted battery use for Site Pulse in Android settings.
 
 Never pause a production database to test recovery.
+
+## Check build 42 by hand
+1. More > Backup: save with a password, for example to Google Drive. Then "Choose file" and restore it.
+2. Hold an empty place on the home screen > Widgets > Site Pulse. Tap "Check now".
+3. Home > a website > Page speed > "Measure now".
