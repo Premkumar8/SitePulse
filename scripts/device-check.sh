@@ -34,12 +34,21 @@ adb shell input keyevent BACK; sleep 2
 for _ in 1 2 3; do adb shell input swipe 540 1600 540 400 300; sleep 1; done; shot 05-site-more
 tap "Edit checks"; sees "Text that must be on the page"; shot 06-edit
 adb shell input keyevent BACK; sleep 2
-tap "Incidents"; shot 07-incidents
-say "incidents seen: $(dump | tr '>' '\n' | sed -nE 's/.* text="([^"]+)".*/\1/p' | head -12 | tr '\n' '|')"
+tap "Home"; adb shell input keyevent BACK; sleep 1
+if dump | grep -qF "Incidents: "; then T=$(dump | grep -oE 'Incidents: [^"]+' | head -1); tap "$T"; shot 07-incidents
+say "incidents seen: $(dump | tr '>' '\n' | sed -nE 's/.* text="([^"]+)".*/\1/p' | head -8 | tr '\n' '|')"; adb shell input keyevent BACK; sleep 1; else fail "shows the incidents panel"; fi
 tap "Websites"; shot 08-websites
 tap "AI Agents"; tap "Generate my report"; sleep 3; sees "websites are working"; shot 12-assistant
 tap "Check my databases"; sleep 12; sees "watchdog last ran"; shot 13-databases
 tap "Agents"; sees "Pause all agents"; shot 14-agents
+tap "Marketing"; sees "Restaurant QR Menu Software"; shot 17-marketing
+tap "Advertisement designer"; sleep 4; sees "Highlight colour"; shot 18-ad
+adb shell input keyevent BACK; sleep 1
+adb shell input swipe 540 1500 540 900 300; sleep 1; tap "Market this software"; sees "Prepare campaign"; tap "Prepare campaign"; sleep 2; sees "Design a poster for this"; shot 19-campaign
+adb shell input keyevent BACK; sleep 1
+adb shell input swipe 540 800 540 1700 300; adb shell input swipe 540 800 540 1700 300; sleep 1
+tap "Leads and quotations"; tap "Add lead"; sees "What does the customer need?"; shot 20-lead
+adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
 tap "More"; sees "Background checks"; shot 09-more
 sees "Schedule: active"
 adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"

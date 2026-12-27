@@ -49,7 +49,9 @@ import `in`.karthik.sitepulse.data.BackendStore
 import `in`.karthik.sitepulse.data.CheckRunner
 import `in`.karthik.sitepulse.data.DoctorReport
 import `in`.karthik.sitepulse.data.HealthState
+import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteStore
 import `in`.karthik.sitepulse.data.VaultEntry
@@ -74,6 +76,8 @@ class MainActivity : FragmentActivity() {
     private val backend by lazy { BackendStore(this) }
     private val alerts by lazy { AlertStore(PrefsKeyValueStore(this, "alerts")) }
     private val agents by lazy { AgentStore(PrefsKeyValueStore(this, "agents")) }
+    private val marketing by lazy { MarketingStore(PrefsKeyValueStore(this, "marketing")) }
+    private val sales by lazy { SalesStore(PrefsKeyValueStore(this, "sales")) }
     private val chat = mutableStateListOf<ChatLine>()
     private val settingsPrefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
@@ -82,6 +86,7 @@ class MainActivity : FragmentActivity() {
     private var cloudOpen by mutableStateOf(false)
     private var alertsOpen by mutableStateOf(false)
     private var githubOpen by mutableStateOf(false)
+    private var incidentsOpen by mutableStateOf(false)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private fun vaultLockMode(): String = settingsPrefs.getString("vault_lock", "off") ?: "off"
@@ -188,7 +193,7 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(requestedIncident) {
             if (requestedIncident != null) {
                 version++
-                tab = 2
+                incidentsOpen = true
             }
         }
 
@@ -196,6 +201,11 @@ class MainActivity : FragmentActivity() {
         val siteBeingInspected = inspecting
         if (cloudOpen) {
             FullScreen(onBack = { cloudOpen = false }) { CloudScreen(store, backend, onClose = { cloudOpen = false }) }
+            return
+        }
+        if (incidentsOpen) {
+            val close = { incidentsOpen = false; requestedIncident = null }
+            FullScreen(onBack = close) { IncidentsScreen(incidents, requestedIncident, onOpenSite = { close(); showSite(it) }) }
             return
         }
         if (githubOpen) {
@@ -209,7 +219,7 @@ class MainActivity : FragmentActivity() {
                     onOpen = { alert ->
                         alertsOpen = false
                         when {
-                            alert.incidentId != null -> { requestedIncident = alert.incidentId; tab = 2 }
+                            alert.incidentId != null -> { requestedIncident = alert.incidentId; incidentsOpen = true }
                             alert.siteUrl != null -> showSite(alert.siteUrl)
                             alert.source == "Backend" -> cloudOpen = true
                         }
@@ -253,8 +263,8 @@ class MainActivity : FragmentActivity() {
                     listOf(
                         "Home" to Icons.Filled.Dashboard,
                         "Websites" to Icons.Filled.Language,
-                        "Incidents" to Icons.Filled.Warning,
                         "AI Agents" to Icons.Filled.AutoAwesome,
+                        "Marketing" to Icons.Filled.Campaign,
                         "More" to Icons.Filled.Settings,
                     ).forEachIndexed { index, (label, icon) ->
                         val open = incidents.count { it.active }
@@ -262,7 +272,7 @@ class MainActivity : FragmentActivity() {
                             selected = tab == index,
                             onClick = { tab = index },
                             icon = {
-                                BadgedBox(badge = { if (index == 2 && open > 0) Badge { Text("$open") } }) {
+                                BadgedBox(badge = { if (index == 0 && open > 0) Badge { Text("$open") } }) {
                                     Icon(icon, contentDescription = null)
                                 }
                             },
@@ -288,8 +298,8 @@ class MainActivity : FragmentActivity() {
                         },
                         onShow = ::showSite,
                     )
-                    2 -> IncidentsScreen(incidents, requestedIncident, onOpenSite = ::showSite)
-                    3 -> AgentsScreen(store, agents, backend, chat, onShowSite = ::showSite, onChanged = { version++ })
+                    2 -> AgentsScreen(store, agents, backend, chat, onShowSite = ::showSite, onChanged = { version++ })
+                    3 -> MarketingScreen(marketing, sales)
                     else -> SettingsScreen(onOpenGithub = ::open)
                 }
             }
@@ -391,6 +401,10 @@ class MainActivity : FragmentActivity() {
                         Button(onClick = onCheck, enabled = checking.isEmpty()) {
                             Text(if (checking.isEmpty()) "Check everything" else "Checking ${checking.size}…")
                         }
+                    }
+                    val open = store.incidents().count { it.active }
+                    Panel(onClick = { incidentsOpen = true }) {
+                        BodyText(if (open == 0) "Incidents: none open" else "Incidents: $open open", if (open == 0) Palette.Body else Palette.Coral)
                     }
                     Caption("All sites")
                 }

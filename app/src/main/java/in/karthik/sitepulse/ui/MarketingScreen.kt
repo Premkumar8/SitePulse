@@ -1,0 +1,301 @@
+package `in`.karthik.sitepulse.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import `in`.karthik.sitepulse.creative.Sharing
+import `in`.karthik.sitepulse.data.Asset
+import `in`.karthik.sitepulse.data.AssetStatus
+import `in`.karthik.sitepulse.data.AssetType
+import `in`.karthik.sitepulse.data.Campaign
+import `in`.karthik.sitepulse.data.CampaignWriter
+import `in`.karthik.sitepulse.data.Company
+import `in`.karthik.sitepulse.data.Language
+import `in`.karthik.sitepulse.data.MarketingStore
+import `in`.karthik.sitepulse.data.Product
+import `in`.karthik.sitepulse.data.SalesStore
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private sealed interface Page {
+    data object Home : Page
+    data class EditProduct(val product: Product?) : Page
+    data class Market(val product: Product) : Page
+    data class Show(val campaignId: String) : Page
+    data class Design(val product: Product?) : Page
+    data object MyCompany : Page
+    data object Leads : Page
+}
+
+/** Everything here stays on the phone until the user shares it. */
+@Composable
+fun MarketingScreen(marketing: MarketingStore, sales: SalesStore) {
+    var page by remember { mutableStateOf<Page>(Page.Home) }
+    var version by remember { mutableStateOf(0) }
+    val home = { page = Page.Home; version++ }
+    if (page != Page.Home) BackHandler(onBack = home)
+
+    when (val now = page) {
+        Page.Home -> MarketingHome(marketing, sales, version) { page = it }
+        is Page.EditProduct -> ProductEditor(now.product, onCancel = home, onDelete = {
+            marketing.saveProducts(marketing.products().filter { it.id != now.product?.id })
+            home()
+        }) { saved ->
+            val all = marketing.products()
+            marketing.saveProducts(if (all.any { it.id == saved.id }) all.map { if (it.id == saved.id) saved else it } else all + saved)
+            home()
+        }
+        is Page.Market -> CampaignForm(now.product, marketing.company, onCancel = home) { campaign ->
+            marketing.saveCampaign(campaign)
+            page = Page.Show(campaign.id)
+        }
+        is Page.Show -> CampaignPage(now.campaignId, marketing, onBack = home, onDesign = { page = Page.Design(it) })
+        is Page.Design -> AdDesigner(now.product, marketing.company, onBack = home)
+        Page.MyCompany -> CompanyEditor(marketing.company, onCancel = home) { marketing.company = it; home() }
+        Page.Leads -> LeadsScreen(sales, marketing, onBack = home)
+    }
+}
+
+@Composable
+private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version: Int, onOpen: (Page) -> Unit) {
+    val products = remember(version) { marketing.products() }
+    val campaigns = remember(version) { marketing.campaigns() }
+    val company = remember(version) { marketing.company }
+    val numbers = remember(version) { sales.numbers() }
+    val due = remember(version) { sales.due(System.currentTimeMillis()).size }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { ScreenTitle("Marketing") }
+        if (company.name.isBlank() || company.phone.isBlank()) item {
+            Panel(onClick = { onOpen(Page.MyCompany) }) {
+                BodyText("Add your business name and phone number first. They appear on posts, ads and quotations.", Palette.Amber)
+            }
+        }
+        item {
+            Panel(onClick = { onOpen(Page.Leads) }) {
+                PanelTitle("Leads and quotations")
+                BodyText("${numbers.open} open, ${numbers.won} won, ${numbers.lost} lost")
+                if (due > 0) BodyText("$due follow-up${if (due == 1) " is" else "s are"} due", Palette.Amber)
+            }
+        }
+        item {
+            Panel(onClick = { onOpen(Page.Design(null)) }) {
+                PanelTitle("Advertisement designer")
+                Caption("Posters, stories and banners from 15 templates. Works offline and is free.")
+            }
+        }
+        item { Caption("Software you sell") }
+        items(products, key = { it.id }) { product ->
+            Panel {
+                PanelTitle(product.name)
+                Caption("For ${product.audience.lowercase()}")
+                BodyText(if (product.features.isEmpty()) "No confirmed features yet, so texts stay general." else product.features.joinToString("\n") { "✓ $it" })
+                Button(onClick = { onOpen(Page.Market(product)) }) { Text("Market this software") }
+                Column { TextButton(onClick = { onOpen(Page.EditProduct(product)) }) { Text("Edit") } }
+            }
+        }
+        item { OutlinedButton(onClick = { onOpen(Page.EditProduct(null)) }) { Text("Add software") } }
+        item { Caption(if (campaigns.isEmpty()) "No campaigns yet" else "Campaigns") }
+        items(campaigns, key = { it.id }) { campaign ->
+            Panel(onClick = { onOpen(Page.Show(campaign.id)) }) {
+                PanelTitle(campaign.productName)
+                Caption("${campaign.audience}${if (campaign.place.isBlank()) "" else ", ${campaign.place}"}, ${campaign.days} days")
+                val counts = campaign.assets.groupingBy { it.status }.eachCount()
+                BodyText(AssetStatus.entries.filter { it in counts }.joinToString(", ") { "${counts[it]} ${it.label.lowercase()}" })
+            }
+        }
+        item { TextButton(onClick = { onOpen(Page.MyCompany) }) { Text("My business details") } }
+    }
+}
+
+@Composable
+fun FormPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TextButton(onClick = onBack) { Text("Back") }
+        ScreenTitle(title)
+        content()
+    }
+}
+
+@Composable
+fun LongField(label: String, value: String, onChange: (String) -> Unit) = OutlinedTextField(
+    value = value, onValueChange = onChange, label = { Text(label) }, minLines = 3, modifier = Modifier.fillMaxWidth(),
+)
+
+@Composable
+private fun ProductEditor(product: Product?, onCancel: () -> Unit, onDelete: () -> Unit, onSave: (Product) -> Unit) {
+    var name by remember { mutableStateOf(product?.name ?: "") }
+    var audience by remember { mutableStateOf(product?.audience ?: "") }
+    var problem by remember { mutableStateOf(product?.problem ?: "") }
+    var features by remember { mutableStateOf(product?.features?.joinToString("\n") ?: "") }
+    var link by remember { mutableStateOf(product?.link ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+    FormPage(if (product == null) "Add software" else "Edit software", onCancel) {
+        Field("Name", name) { name = it }
+        Field("Who buys it", audience) { audience = it }
+        LongField("Which problem does it solve?", problem) { problem = it }
+        LongField("Features that work today, one per line", features) { features = it }
+        Caption("Campaigns repeat these as facts. Do not name a client or show a client's brand without permission.")
+        Field("Web page for customers (optional)", link) { link = it }
+        error?.let { BodyText(it, Palette.Coral) }
+        Button(onClick = {
+            when {
+                name.isBlank() || audience.isBlank() || problem.isBlank() -> error = "Fill in the name, the buyer and the problem."
+                link.isNotBlank() && !link.trim().startsWith("https://") -> error = "The web page must start with https://"
+                else -> onSave(Product(product?.id ?: "p${System.currentTimeMillis()}", name.trim(), audience.trim(), problem.trim(),
+                    features.lines().map { it.trim() }.filter { it.isNotEmpty() }, link.trim()))
+            }
+        }) { Text("Save") }
+        if (product != null) TextButton(onClick = onDelete) { Text("Remove from the catalogue", color = Palette.Coral) }
+    }
+}
+
+@Composable
+private fun CompanyEditor(company: Company, onCancel: () -> Unit, onSave: (Company) -> Unit) {
+    var c by remember { mutableStateOf(company) }
+    FormPage("My business", onCancel) {
+        Field("Business name", c.name) { c = c.copy(name = it) }
+        Field("Phone with country code, such as +39", c.phone) { c = c.copy(phone = it) }
+        if (c.phone.isNotBlank() && CampaignWriter.whatsApp(c, "x") == null) BodyText("Start with + and the country code, otherwise there is no WhatsApp link.", Palette.Amber)
+        Field("Email", c.email) { c = c.copy(email = it) }
+        Field("Website", c.website) { c = c.copy(website = it) }
+        LongField("Address", c.address) { c = c.copy(address = it) }
+        Field("Tax number on quotations (optional)", c.taxId) { c = c.copy(taxId = it) }
+        Button(onClick = { onSave(Company(c.name.trim(), c.phone.trim(), c.email.trim(), c.website.trim(), c.address.trim(), c.taxId.trim())) }) { Text("Save") }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CampaignForm(product: Product, company: Company, onCancel: () -> Unit, onCreate: (Campaign) -> Unit) {
+    var audience by remember { mutableStateOf(product.audience) }
+    var place by remember { mutableStateOf("") }
+    var languages by remember { mutableStateOf(listOf(Language.ENGLISH)) }
+    var days by remember { mutableStateOf(30) }
+    FormPage("Market ${product.name}", onCancel) {
+        Field("Who should see it", audience) { audience = it }
+        Field("City or region (optional)", place) { place = it }
+        Caption("Languages")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Language.entries.forEach { l ->
+                FilterChip(selected = l in languages, onClick = { languages = if (l in languages) (languages - l).ifEmpty { languages } else languages + l }, label = { Text(l.label) })
+            }
+        }
+        Caption("Duration")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(14, 30, 60).forEach { FilterChip(selected = days == it, onClick = { days = it }, label = { Text("$it days") }) }
+        }
+        BodyText("Budget: 0. The campaign uses only your own accounts and contacts.")
+        Button(onClick = { onCreate(CampaignWriter.create(product, company, audience.trim(), place.trim(), languages, days, System.currentTimeMillis())) }) { Text("Prepare campaign") }
+        Caption("You get a strategy, 25 posts on a calendar, video scripts, a brochure text, a landing page, a sales pitch and follow-up messages. All are drafts from templates that you check first.")
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Unit, onDesign: (Product?) -> Unit) {
+    val context = LocalContext.current
+    var campaign by remember { mutableStateOf(marketing.campaigns().firstOrNull { it.id == id }) }
+    var filter by remember { mutableStateOf<AssetType?>(null) }
+    var editing by remember { mutableStateOf<Asset?>(null) }
+    var deleting by remember { mutableStateOf(false) }
+    val c = campaign ?: return
+    val product = marketing.products().firstOrNull { it.id == c.productId }
+
+    fun change(asset: Asset) {
+        val next = c.copy(assets = c.assets.map { if (it.id == asset.id) asset else it })
+        marketing.saveCampaign(next)
+        campaign = next
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { TextButton(onClick = onBack) { Text("Back") } }
+        item { ScreenTitle(c.productName) }
+        item { Caption("Site Pulse never posts by itself. Approve a text, share it to the app you want, then mark it as posted.") }
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("All") })
+                AssetType.entries.filter { type -> c.assets.any { it.type == type } }.forEach {
+                    FilterChip(selected = filter == it, onClick = { filter = it }, label = { Text(it.label) })
+                }
+            }
+        }
+        item { OutlinedButton(onClick = { onDesign(product) }) { Text("Design a poster for this") } }
+        items(c.assets.filter { filter == null || it.type == filter }, key = { it.id }) { asset ->
+            Panel {
+                PanelTitle(asset.type.label)
+                Caption(
+                    (if (asset.day == 0) "" else "Day ${asset.day}, " + date(c.startedAt, asset.day) + ", ") + asset.language.label + ", " + asset.status.label.lowercase()
+                )
+                BodyText(if (asset.type == AssetType.LANDING) "A complete web page (HTML). Share it as a file and upload it to any web host." else asset.text)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (asset.status == AssetStatus.DRAFT || asset.status == AssetStatus.REJECTED) Button(onClick = { change(asset.copy(status = AssetStatus.APPROVED)) }) { Text("Approve") }
+                    if (asset.status == AssetStatus.APPROVED || asset.status == AssetStatus.POSTED) Button(onClick = {
+                        if (asset.type == AssetType.LANDING) Sharing.file(context, "${c.productName}.html", asset.text.toByteArray(), "text/html") else Sharing.text(context, asset.text)
+                    }) { Text("Share") }
+                    if (asset.status == AssetStatus.APPROVED && asset.day > 0) OutlinedButton(onClick = { change(asset.copy(status = AssetStatus.POSTED)) }) { Text("Mark as posted") }
+                    OutlinedButton(onClick = { editing = asset }) { Text("Edit") }
+                    if (product != null && asset.type !in FIXED) TextButton(onClick = { change(CampaignWriter.rewrite(asset, product, marketing.company, c)) }) { Text("Another version") }
+                    if (asset.status == AssetStatus.DRAFT) TextButton(onClick = { change(asset.copy(status = AssetStatus.REJECTED)) }) { Text("Reject") }
+                }
+            }
+        }
+        item { TextButton(onClick = { deleting = true }) { Text("Delete campaign", color = Palette.Coral) } }
+    }
+
+    editing?.let { asset ->
+        var text by remember(asset.id) { mutableStateOf(asset.text) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Edit ${asset.type.label.lowercase()}") },
+            text = { OutlinedTextField(value = text, onValueChange = { text = it }, minLines = 6, maxLines = 14) },
+            // An edited text has to be approved again.
+            confirmButton = { TextButton(onClick = { change(asset.copy(text = text, status = AssetStatus.DRAFT)); editing = null }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+        )
+    }
+    if (deleting) AlertDialog(
+        onDismissRequest = { deleting = false },
+        title = { Text("Delete this campaign?") },
+        text = { Text("Its texts are removed from this phone. This cannot be undone.") },
+        confirmButton = { TextButton(onClick = { marketing.deleteCampaign(id); onBack() }) { Text("Delete", color = Palette.Coral) } },
+        dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } },
+    )
+}
+
+/** Only one version of these exists. */
+private val FIXED = setOf(AssetType.STRATEGY, AssetType.PERSONAS, AssetType.BROCHURE, AssetType.LANDING, AssetType.PITCH)
+
+private fun date(start: Long, day: Int): String =
+    Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).plusDays(day - 1L).format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))

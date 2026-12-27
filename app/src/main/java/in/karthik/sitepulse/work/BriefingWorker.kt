@@ -12,6 +12,7 @@ import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.Briefing
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.SiteStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,10 +26,16 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val agents = AgentStore(PrefsKeyValueStore(applicationContext, "agents"))
         if (!agents.mayRun(Agent.BRIEFING)) return Result.success()
         val now = System.currentTimeMillis()
-        val text = Briefing.write(SiteStore(applicationContext), now)
+        val text = Briefing.write(SiteStore(applicationContext), now, business(now))
         Notifier.showBriefing(applicationContext, text)
         agents.log(AgentRun(Agent.BRIEFING, now, true, text.lineSequence().first(), "Schedule"))
         return Result.success()
+    }
+
+    /** Sales lines appear only when there is something to do. */
+    private fun business(now: Long): List<String> {
+        val due = SalesStore(PrefsKeyValueStore(applicationContext, "sales")).due(now)
+        return if (due.isEmpty()) emptyList() else listOf("Follow up today: " + due.take(5).joinToString { it.name } + ".")
     }
 
     companion object {

@@ -18,6 +18,7 @@ import `in`.karthik.sitepulse.data.AlertStore
 import `in`.karthik.sitepulse.data.BackendNotification
 import `in`.karthik.sitepulse.data.Delivery
 import `in`.karthik.sitepulse.data.IncidentChange
+import `in`.karthik.sitepulse.data.Lead
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteCheck
@@ -29,6 +30,7 @@ object Notifier {
     private const val CHANNEL_MONITORING = "monitoring"
     private const val CHANNEL_BACKEND = "backend"
     private const val CHANNEL_BRIEFING = "briefing"
+    private const val CHANNEL_BUSINESS = "business"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -39,6 +41,8 @@ object Notifier {
                 .apply { description = "Alerts and approval requests from your backend" },
             NotificationChannel(CHANNEL_BRIEFING, "Morning briefing", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "The daily summary" },
+            NotificationChannel(CHANNEL_BUSINESS, "Leads and follow-ups", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Reminders you planned for your leads" },
         ).forEach(manager::createNotificationChannel)
     }
 
@@ -61,6 +65,12 @@ object Notifier {
         val site = sites.filter { n.title.startsWith(it.name) }.maxByOrNull { it.name.length }
         val alert = Alert("backend-${n.id}", System.currentTimeMillis(), n.severity, n.title, n.body, "Backend", site?.url)
         deliver(context, alert, alert.id.hashCode(), CHANNEL_BACKEND)
+    }
+
+    fun showFollowUp(context: Context, lead: Lead) {
+        val body = listOf(lead.business, lead.stage.label).filter { it.isNotBlank() }.joinToString(", ")
+        val alert = Alert("lead-${lead.id}-${lead.followUpAt}", System.currentTimeMillis(), "INFO", "Follow up with ${lead.name}", body, "Leads")
+        deliver(context, alert, alert.id.hashCode(), CHANNEL_BUSINESS)
     }
 
     fun showBriefing(context: Context, text: String) {
