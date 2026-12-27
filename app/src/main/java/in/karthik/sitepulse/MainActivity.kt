@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import `in`.karthik.sitepulse.data.Agent
+import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.AlertStore
 import `in`.karthik.sitepulse.data.BackendStore
@@ -176,7 +178,9 @@ class MainActivity : FragmentActivity() {
             if (waiting.isEmpty()) return
             checking = checking + waiting.map { it.url }
             lifecycleScope.launch {
-                runner.runAll(store, waiting) { done -> Notifier.notifyChange(this@MainActivity, done) }
+                val checks = runner.runAll(store, waiting) { done -> Notifier.notifyChange(this@MainActivity, done) }
+                val working = checks.count { it.report.state.usable }
+                agents.log(AgentRun(Agent.DOCTOR, System.currentTimeMillis(), checks.isNotEmpty(), "$working of ${checks.size} websites work", "You"))
                 checking = checking - waiting.map { it.url }.toSet()
                 version++
             }

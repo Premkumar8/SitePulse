@@ -54,11 +54,12 @@ sees "Schedule: active"
 adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"
 tap "Notifications"; sees "Quiet hours"; shot 15-notifications
 adb shell input keyevent BACK; sleep 2
-tap "GitHub and app updates"; sleep 15; sees "Site Pulse app"; shot 16-github
+say "api.github.com from the emulator itself: $(adb shell "curl -s -o /dev/null -m 20 -w '%{http_code} %{remote_ip} %{errormsg}' https://api.github.com/repos/Premkumar8/SitePulse" 2>&1 | head -2 | tr '\n' ' ')"
+tap "GitHub and app updates"; sleep 15; say "app says: $(dump | grep -oE 'GitHub (could not|answered|.s hourly)[^"]*' | head -1)"; sees "Site Pulse app"; shot 16-github
 adb shell input keyevent BACK; sleep 2
 tap "Cloud backend"; sees "Pairing code"; shot 10-cloud
 adb shell input keyevent BACK; sleep 2
-tap "Run a background check"; sleep 100
+adb shell input swipe 540 1500 540 700 300; sleep 1; tap "Run a background check"; sleep 100
 if adb shell dumpsys jobscheduler | grep -q "$APP"; then pass "a background job is registered with Android"; else fail "a background job is registered with Android"; fi
 shot 11-background
 if dump | grep -qE "Last background check: [0-9]"; then pass "background check ran"; else fail "background check ran"; fi

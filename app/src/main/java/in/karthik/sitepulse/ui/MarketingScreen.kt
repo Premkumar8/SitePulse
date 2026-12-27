@@ -60,7 +60,7 @@ private sealed interface Page {
 fun MarketingScreen(marketing: MarketingStore, sales: SalesStore) {
     var page by remember { mutableStateOf<Page>(Page.Home) }
     var version by remember { mutableStateOf(0) }
-    val home = { page = Page.Home; version++ }
+    val home: () -> Unit = { page = Page.Home; version += 1 }
     if (page != Page.Home) BackHandler(onBack = home)
 
     when (val now = page) {

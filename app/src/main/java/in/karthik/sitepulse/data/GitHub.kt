@@ -58,7 +58,7 @@ class GitHubClient(private val http: OkHttpClient = OkHttpProbe.defaultClient(),
                 }
             }
         } catch (e: IOException) {
-            throw BackendException("GitHub could not be reached")
+            throw BackendException("GitHub could not be reached (${WebsiteDoctor.reason(OkHttpProbe.classify(e))})")
         } catch (e: JSONException) {
             throw BackendException("GitHub sent an unexpected answer")
         }
