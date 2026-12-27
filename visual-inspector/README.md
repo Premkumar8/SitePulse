@@ -32,11 +32,14 @@ receive the masked PNG. The Site Pulse backend stores it, compares it with the a
 Until the server runs this version, the backend falls back to the MCP tool, which returns a hash and no image.
 
 ### Updating the live server
-This changes a production machine, so do it deliberately and keep the old image for rollback:
-1. `docker build -t sitepulse-inspector:next .`
-2. Check free memory with `free -m`. Stop here if less than about 400 MB is available.
-3. Start `sitepulse-inspector:next` on a second local port with the same environment, and call `/api/inspect` locally.
-4. Swap the containers. Caddy keeps proxying to the same port, so its configuration does not change.
+On the server:
+
+    curl -fsSLO https://raw.githubusercontent.com/Premkumar8/SitePulse/feature/milestones-core/visual-inspector/update-server.sh
+    sudo bash update-server.sh            # checks only, changes nothing
+    sudo bash update-server.sh --apply    # updates
+
+The script replaces only the inspector's Python files and restarts only the inspector. It keeps changes made on the server, makes a backup,
+and goes back by itself if the connector, the restaurant's menu or the screenshots do not work afterwards. It does not touch Caddy.
 
 ### Adding a website
 Add its host name to `INSPECTOR_ALLOWED_HOSTS` on the server and restart the container. The allowlist cannot be changed remotely.

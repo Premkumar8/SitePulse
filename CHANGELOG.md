@@ -16,6 +16,7 @@
 - Release tags point to the commit they were built from
 
 ### Fixed
+- LeadAI is checked at its public address. The old one is a private Vercel team address, so it always looked refused
 - A phone without internet no longer reports outages
 - Old results are shown as stale instead of current
 

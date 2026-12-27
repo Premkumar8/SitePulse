@@ -8,7 +8,7 @@
 | 1 | Website Doctor | [x] |
 | 2 | Visual inspector | [~] code tested, server update needed for images |
 | 3 | Self-healing recovery | [!] code tested, needs a deployed backend and tokens |
-| 4 | Cloud backend | [!] code tested, needs a server |
+| 4 | Cloud backend | [!] deployed on Vercel, needs its database and keys |
 | 5 | Push notifications | [~] local alerts and backend polling work, Firebase project needed |
 | 6–20 | AI agents, cloud providers, developer agent, guardians, BI, marketing, social, CRM, voice, premium, quality | [ ] |
 
@@ -35,7 +35,7 @@
 - [x] Inspector: broken images, stuck loading, layout wider than the screen, error pages, blank screens (tested in Chromium)
 - [x] Personal data masked before the screenshot (tested in Chromium)
 - [x] Inspections after incidents, resolved incidents and recoveries, one at a time (backend tests)
-- [!] Seeing images in the app: the live inspector must be updated (visual-inspector/README.md) and the backend deployed
+- [!] Seeing images in the app: run visual-inspector/update-server.sh on the Oracle VM (tested against a simulated server) and connect the backend
 - [ ] Inspection after a deployment (needs milestone 7)
 - [ ] Missing product cards as a visual check. Today covered by the menu API checks and required text
 
@@ -47,9 +47,10 @@
 Note: `ams-watch.yml` already runs hourly by itself. The backend's value is reacting within minutes, asking for approval, and verifying the page.
 
 ## 4. Cloud backend
-- [x] FastAPI service, persistent scheduler, incidents, retention, pairing, audit, quiet hours (59 tests, plus a real process started and paired locally)
+- [x] FastAPI service, persistent scheduler, incidents, retention, pairing, audit, quiet hours (66 tests, plus a real process started and paired locally)
 - [x] Docker files and setup guide (the image itself has not been built: no Docker in the development environment)
-- [!] Deployment: needs a server chosen by you
+- [x] Runs on Vercel with PostgreSQL and a 15-minute schedule (66 tests on both databases). Deployed: sitepulse-backend-alpha.vercel.app
+- [!] First real run: needs a database connected in Vercel, `PAIRING_KEY` and `INSPECTOR_TOKEN`
 
 ## 5. Push notifications
 - [x] Phone alerts for its own incidents, with a link to the incident, and a test button

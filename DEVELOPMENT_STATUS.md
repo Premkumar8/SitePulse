@@ -10,8 +10,8 @@ Updated 2026-12-27. Branch `feature/milestones-core`, based on `main` + `feature
 - Placeholder: AI Agents. It says "Not connected" and is not counted as a feature.
 
 ## Waiting for you
-1. Merge `feature/milestones-core` into `main` after trying the APK.
-2. Choose a server for the backend (backend/README.md). A different machine than the restaurant's is better.
-3. Create the tokens listed in `backend/.env.example`, directly on that server.
-4. Approve the inspector update on the Oracle VM (visual-inspector/README.md), which makes screenshots visible.
-5. Create a Firebase project for instant push.
+1. Vercel project `sitepulse-backend`: connect a database, add `PAIRING_KEY` and `INSPECTOR_TOKEN`, redeploy (backend/README.md).
+2. Oracle VM: run visual-inspector/update-server.sh (visual-inspector/README.md).
+3. App: More > Cloud backend, connect with the `PAIRING_KEY`.
+4. Later: `GITHUB_TOKEN` and `SUPABASE_TOKEN` for recovery, and a Firebase project for instant push.
+5. Merge `feature/milestones-core` into `main`.

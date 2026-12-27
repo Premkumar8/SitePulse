@@ -3,7 +3,7 @@
     Android app ── own checks ──────────────> websites
         │ HTTPS, device token
         v
-    Backend (FastAPI, SQLite) ── checks ────> websites
+    Backend (FastAPI, Vercel) ── checks ────> websites
         ├── inspector token ──> Visual inspector (Chromium, Oracle VM)
         ├── read only ────────> Supabase project status
         └── start one workflow ─> GitHub Actions: ams-watch.yml ──> resumes the paused project

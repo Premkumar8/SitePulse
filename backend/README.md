@@ -11,6 +11,9 @@ notifications. FastAPI with PostgreSQL on Vercel, or with SQLite in one small pr
 The Vercel project uses this folder as its root directory. `vercel.json` makes Vercel call `/internal/tick` every 15 minutes, which is the
 shortest interval on the free plan. Vercel may shift each call by up to 15 minutes, so an outage is noticed within about 30 minutes.
 
+The deployed project contains only `app.py`, `vercel.json` and a `requirements.txt` that installs this folder from one exact commit on
+GitHub. After connecting GitHub to the Vercel account, link this repository with `backend` as the root directory instead.
+
 In the project on vercel.com:
 1. **Storage**: create or connect a PostgreSQL database, such as the free Neon plan. Vercel fills in `DATABASE_URL` itself. All tables go
    into their own schema, `sitepulse`.
