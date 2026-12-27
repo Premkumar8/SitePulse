@@ -9,7 +9,10 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import `in`.karthik.sitepulse.R
 import `in`.karthik.sitepulse.data.Backup
+import `in`.karthik.sitepulse.data.Lead
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.SalesStore
+import `in`.karthik.sitepulse.data.SiteStore
 import `in`.karthik.sitepulse.work.StatusWidget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -42,13 +45,18 @@ class AndroidPiecesTest {
 
     @Test
     fun backup_survivesDeletingTheData() {
-        val sales = PrefsKeyValueStore(context, "sales")
-        sales.put("leads", "[{\"name\":\"முருகன்\"}]")
-        val file = Backup.create(Backup.STORES.associateWith { PrefsKeyValueStore(context, it).dump() }, "secret", 1)
-        sales.put("leads", null)
-        sales.put("later", "x")
-        Backup.read(file, "secret").forEach { (name, values) -> assertTrue(PrefsKeyValueStore(context, name).replaceAll(values)) }
-        assertEquals("[{\"name\":\"முருகன்\"}]", PrefsKeyValueStore(context, "sales").get("leads"))
-        assertNull(PrefsKeyValueStore(context, "sales").get("later"))
+        fun store(name: String) = PrefsKeyValueStore(context, name)
+        SalesStore(store("sales")).saveLead(Lead("1", "முருகன்", phone = "+91 98"), 5)
+        SiteStore(context).intervalMinutes = 30
+        val leads = SalesStore(store("sales")).leads()
+        val file = Backup.create(Backup.STORES.associateWith { store(it).dump() }, "secret", 1)
+        SalesStore(store("sales")).deleteLead("1")
+        store("sales").put("later", "x")
+        SiteStore(context).intervalMinutes = 60
+        Backup.read(file, "secret").forEach { (name, values) -> assertTrue(store(name).replaceAll(values)) }
+        assertEquals(leads, SalesStore(store("sales")).leads())
+        assertEquals("முருகன்", leads.single().name)
+        assertEquals(30, SiteStore(context).intervalMinutes)
+        assertNull(store("sales").get("later"))
     }
 }
