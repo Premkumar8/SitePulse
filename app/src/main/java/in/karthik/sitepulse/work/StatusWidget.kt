@@ -33,7 +33,7 @@ class StatusWidget : AppWidgetProvider() {
         private fun show(context: Context, views: RemoteViews) =
             AppWidgetManager.getInstance(context).updateAppWidget(ComponentName(context, StatusWidget::class.java), views)
 
-        private fun views(context: Context): RemoteViews {
+        internal fun views(context: Context): RemoteViews {
             val store = SiteStore(context)
             val now = System.currentTimeMillis()
             val sites = store.sites().map { it to store.latestDoctorReport(it.url) }

@@ -109,6 +109,7 @@ fun SpeedScreen(site: Site, speeds: SpeedStore, onClose: () -> Unit) {
                         BodyText("$name: $value, ${rating.label}")
                     }
                 }
+                if (result.lcpMs == null) Caption("This phone's browser did not report when the main content was visible.")
                 BodyText("Completely loaded after ${SpeedResult.seconds(result.loadMs)}, ${result.requests} files")
                 Caption("At least ${SpeedResult.kilobytes(result.bytes)}. Files from other domains often hide their size.")
                 speeds.comparison(site.url)?.let { BodyText(it) }

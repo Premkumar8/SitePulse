@@ -48,7 +48,7 @@ tap "Agents"; sees "Pause all agents"; shot 14-agents
 tap "Home"; tap "Amutha Surabi (main domain)"; sleep 8
 adb shell input swipe 540 1600 540 700 300; sleep 1; shot 21-domain
 if dump | grep -qE "Date from the registry|registry|renewal date"; then pass "shows the domain panel: $(dump | grep -oE 'Renew before [^"]+|The registry [^"]+|The renewal [^"]+' | head -1)"; else fail "shows the domain panel"; fi
-tap "Page speed"; tap "Measure now"; sleep 25; sees "Main content visible"; shot 22-speed
+tap "Page speed"; tap "Measure now"; sleep 25; sees "First content visible"; say "speed: $(dump | grep -oE '(Main content visible|First content visible|Completely loaded|This phone.s browser)[^"]*' | tr '\n' '|')"; shot 22-speed
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 tap "Marketing"; sees "Restaurant QR Menu Software"; shot 17-marketing
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
@@ -59,6 +59,7 @@ adb shell input swipe 540 800 540 1700 300; adb shell input swipe 540 800 540 17
 tap "Leads and quotations"; tap "Add lead"; sees "Phone with country code"; shot 20-lead
 adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
 tap "More"; sees "Background checks"; shot 09-more
+for _ in 1 2 3; do dump | grep -qF "Schedule: active" && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done
 sees "Schedule: active"
 adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"
 tap "Backup"; sees "Save a backup"; shot 23-backup
@@ -73,7 +74,8 @@ adb shell input swipe 540 1500 540 700 300; sleep 1; tap "Run a background check
 if adb shell dumpsys jobscheduler | grep -q "$APP"; then pass "a background job is registered with Android"; else fail "a background job is registered with Android"; fi
 shot 11-background
 if dump | grep -qE "Last background check: [0-9]"; then pass "background check ran"; else fail "background check ran"; fi
-if adb shell dumpsys appwidget | grep -q "$APP/.work.StatusWidget"; then pass "Android offers the home screen widget"; else fail "Android offers the home screen widget"; fi
+if adb shell dumpsys appwidget | grep -qE "$APP/($APP)?\.work\.StatusWidget"; then pass "Android offers the home screen widget"; else fail "Android offers the home screen widget"; fi
+say "widget: $(adb shell dumpsys appwidget | grep -m1 StatusWidget | cut -c1-200)"
 adb shell am force-stop $APP; start 4; alive "opens again after being closed"
 CRASH=$(adb logcat -b crash -d | grep -A12 "$APP" | head -40)
 if [ -z "$CRASH" ]; then pass "no crash in the system log"; else fail "no crash in the system log"; say "$CRASH"; fi

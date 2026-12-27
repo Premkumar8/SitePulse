@@ -70,4 +70,5 @@ dependencies {
     testImplementation("org.json:json:20240303")
     // Runs Android's real drawing code in the advertisement and PDF tests.
     testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
 }

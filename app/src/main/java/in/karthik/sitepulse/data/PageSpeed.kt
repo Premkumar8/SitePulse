@@ -54,7 +54,7 @@ data class SpeedResult(
             )
         }.getOrNull()
 
-        /** Runs in the page after loading. Buffered observers also report what happened before the script started. */
+        /** Runs in the page after loading. Buffered observers also report what happened before the script started. Waits up to 8 s for the main content. */
         const val SCRIPT = """
 (function(){
   var r = {fcp:0, lcp:0, cls:0};
@@ -62,14 +62,17 @@ data class SpeedResult(
   watch('paint', function(e){ if(e.name==='first-contentful-paint') r.fcp=Math.round(e.startTime); });
   watch('largest-contentful-paint', function(e){ r.lcp=Math.round(e.startTime); });
   watch('layout-shift', function(e){ if(!e.hadRecentInput) r.cls+=e.value; });
-  setTimeout(function(){
+  var tries = 0;
+  function collect(){
+    if (!r.lcp && ++tries < 12) { setTimeout(collect, 500); return; }
     var n = performance.getEntriesByType('navigation')[0] || {}, f = performance.getEntriesByType('resource');
     r.ttfb = Math.round(n.responseStart||0); r.load = Math.round(n.loadEventEnd||n.loadEventStart||performance.now());
     r.requests = f.length+1; r.bytes = f.reduce(function(s,e){return s+(e.transferSize||0);}, n.transferSize||0);
     r.images = f.filter(function(e){return e.initiatorType==='img'||/\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(e.name);})
       .map(function(e){return {n:e.name.split('?')[0].split('/').pop().slice(0,60), b:e.transferSize||0};});
     SitePulse.done(JSON.stringify(r));
-  }, 2500);
+  }
+  setTimeout(collect, 2500);
 })();"""
     }
 }
