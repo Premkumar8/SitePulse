@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   build:
@@ -63,16 +62,20 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: Site Pulse build ${{ github.run_number }}
           prerelease: true
           files: app/build/outputs/apk/release/*.apk
 
-      - name: Post build errors on the pull request
-        if: failure() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+      # Lets the result be read with plain git access. Contains build output only, never secrets.
+      - name: Record the result on the ci-report branch
+        if: always() && github.event_name == 'push'
         run: |
-          { echo "Build failed for ${{ github.event.pull_request.head.sha }}"; echo '```'
-            grep -E '^e: |FAILED|error:|Exception|^\* What|^> ' build.log | head -60; echo '```'; } > comment.md
-          gh pr comment "$PR" --repo "${{ github.repository }}" --body-file comment.md
+          mkdir "$RUNNER_TEMP/report" && cd "$RUNNER_TEMP/report"
+          { echo "commit: ${{ github.sha }}"; echo "run: ${{ github.run_number }}"; echo "status: ${{ job.status }}"; echo
+            grep -E '^(e|w): |FAILED|error:|Exception|^\* What|^> |BUILD' "$GITHUB_WORKSPACE/build.log" | head -120 || true; } > report.txt
+          git init -q -b ci-report
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add report.txt && git commit -qm "Build ${{ github.run_number }}: ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-report
