@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import `in`.karthik.sitepulse.MainActivity
 import `in`.karthik.sitepulse.R
+import `in`.karthik.sitepulse.data.BackendNotification
 import `in`.karthik.sitepulse.data.Incident
 import `in`.karthik.sitepulse.data.IncidentChange
 import `in`.karthik.sitepulse.data.SiteCheck
@@ -20,12 +21,18 @@ import `in`.karthik.sitepulse.data.SiteCheck
 /** Notifications raised by this phone's own checks. They need no server. */
 object Notifier {
     const val EXTRA_INCIDENT_ID = "incident_id"
+    const val EXTRA_OPEN_CLOUD = "open_cloud"
     private const val CHANNEL_MONITORING = "monitoring"
+    private const val CHANNEL_BACKEND = "backend"
 
     fun createChannels(context: Context) {
-        val channel = NotificationChannel(CHANNEL_MONITORING, "Website monitoring", NotificationManager.IMPORTANCE_HIGH)
-        channel.description = "Outages, failures and recoveries"
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        listOf(
+            NotificationChannel(CHANNEL_MONITORING, "Checks by this phone", NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = "Outages and recoveries found by this phone" },
+            NotificationChannel(CHANNEL_BACKEND, "Cloud backend", NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = "Alerts and approval requests from your backend" },
+        ).forEach(manager::createNotificationChannel)
     }
 
     /** One notification per incident: opening it alerts, and resolving it replaces the alert. */
@@ -38,6 +45,9 @@ object Notifier {
         }
     }
 
+    fun showFromBackend(context: Context, n: BackendNotification): Boolean =
+        post(context, "backend-${n.id}".hashCode(), n.title, n.body, null, CHANNEL_BACKEND)
+
     fun canNotify(context: Context): Boolean =
         (Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
@@ -49,14 +59,15 @@ object Notifier {
         post(context, incident.id.hashCode(), title, text, incident.id)
     }
 
-    private fun post(context: Context, id: Int, title: String, text: String, incidentId: String?): Boolean {
+    private fun post(context: Context, id: Int, title: String, text: String, incidentId: String?, channel: String = CHANNEL_MONITORING): Boolean {
         if (!canNotify(context)) return false
         createChannels(context)
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(EXTRA_INCIDENT_ID, incidentId)
+            .putExtra(EXTRA_OPEN_CLOUD, channel == CHANNEL_BACKEND)
         val open = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(context, CHANNEL_MONITORING)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
             .setContentText(text)

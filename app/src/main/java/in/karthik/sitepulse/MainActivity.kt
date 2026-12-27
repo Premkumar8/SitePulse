@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import `in`.karthik.sitepulse.data.BackendStore
 import `in`.karthik.sitepulse.data.CheckRunner
 import `in`.karthik.sitepulse.data.DoctorReport
 import `in`.karthik.sitepulse.data.HealthState
@@ -66,10 +67,12 @@ class MainActivity : FragmentActivity() {
     private val store by lazy { SiteStore(this) }
     private val runner = CheckRunner()
     private val vault by lazy { VaultStore(this) }
+    private val backend by lazy { BackendStore(this) }
     private val settingsPrefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
     /** Set when a notification opens the app, so the matching incident is shown first. */
     private var requestedIncident by mutableStateOf<String?>(null)
+    private var cloudOpen by mutableStateOf(false)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private fun vaultLockMode(): String = settingsPrefs.getString("vault_lock", "off") ?: "off"
@@ -114,7 +117,7 @@ class MainActivity : FragmentActivity() {
         CheckScheduler.schedule(this, store.intervalMinutes)
         Notifier.createChannels(this)
         if (Build.VERSION.SDK_INT >= 33 && !Notifier.canNotify(this)) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        if (savedInstanceState == null) requestedIncident = intent.getStringExtra(Notifier.EXTRA_INCIDENT_ID)
+        if (savedInstanceState == null) follow(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Mint, background = Navy, surface = Palette.Panel)) {
                 SitePulseApp()
@@ -125,7 +128,12 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        follow(intent)
+    }
+
+    private fun follow(intent: Intent) {
         requestedIncident = intent.getStringExtra(Notifier.EXTRA_INCIDENT_ID)
+        if (intent.getBooleanExtra(Notifier.EXTRA_OPEN_CLOUD, false)) cloudOpen = true
     }
 
     private fun open(url: String) {
@@ -142,6 +150,7 @@ class MainActivity : FragmentActivity() {
         val incidents = remember(version) { store.incidents() }
         var checking by remember { mutableStateOf(setOf<String>()) }
         var editing by remember { mutableStateOf<Site?>(null) }
+        var inspecting by remember { mutableStateOf<Site?>(null) }
         val pager = rememberPagerState(pageCount = { sites.size + 1 })
         val scope = rememberCoroutineScope()
 
@@ -172,21 +181,29 @@ class MainActivity : FragmentActivity() {
         }
 
         val siteBeingEdited = editing
+        val siteBeingInspected = inspecting
+        if (cloudOpen) {
+            FullScreen(onBack = { cloudOpen = false }) { CloudScreen(store, backend, onClose = { cloudOpen = false }) }
+            return
+        }
         if (siteBeingEdited != null) {
-            BackHandler { editing = null }
-            Surface(color = Navy, modifier = Modifier.fillMaxSize()) {
-                Box(Modifier.safeDrawingPadding()) {
-                    ProfileEditor(
-                        profile = store.profile(siteBeingEdited),
-                        onSave = {
-                            store.saveProfile(siteBeingEdited, it)
-                            editing = null
-                            version++
-                            check(listOf(siteBeingEdited))
-                        },
-                        onCancel = { editing = null },
-                    )
-                }
+            FullScreen(onBack = { editing = null }) {
+                ProfileEditor(
+                    profile = store.profile(siteBeingEdited),
+                    onSave = {
+                        store.saveProfile(siteBeingEdited, it)
+                        editing = null
+                        version++
+                        check(listOf(siteBeingEdited))
+                    },
+                    onCancel = { editing = null },
+                )
+            }
+            return
+        }
+        if (siteBeingInspected != null) {
+            FullScreen(onBack = { inspecting = null }) {
+                VisualScreen(siteBeingInspected, store, backend, onClose = { inspecting = null }, onConnect = { cloudOpen = true })
             }
             return
         }
@@ -219,7 +236,7 @@ class MainActivity : FragmentActivity() {
         ) { padding ->
             Box(Modifier.padding(padding).fillMaxSize()) {
                 when (tab) {
-                    0 -> HomeScreen(pager, sites, reports, checking, onCheck = ::check, onShow = ::showSite, onEdit = { editing = it }, onChanged = { version++ })
+                    0 -> HomeScreen(pager, sites, reports, checking, onCheck = ::check, onShow = ::showSite, onEdit = { editing = it }, onInspect = { inspecting = it }, onChanged = { version++ })
                     1 -> WebsitesScreen(
                         sites = sites,
                         reports = reports,
@@ -241,6 +258,14 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    @Composable
+    private fun FullScreen(onBack: () -> Unit, content: @Composable () -> Unit) {
+        BackHandler(onBack = onBack)
+        Surface(color = Navy, modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.safeDrawingPadding()) { content() }
+        }
+    }
+
     private fun shownState(report: DoctorReport?): HealthState =
         report?.displayState(System.currentTimeMillis(), store.intervalMinutes) ?: HealthState.UNKNOWN
 
@@ -254,6 +279,7 @@ class MainActivity : FragmentActivity() {
         onCheck: (List<Site>) -> Unit,
         onShow: (String) -> Unit,
         onEdit: (Site) -> Unit,
+        onInspect: (Site) -> Unit,
         onChanged: () -> Unit,
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -262,7 +288,7 @@ class MainActivity : FragmentActivity() {
                 if (site == null) {
                     SnapshotPage(sites, reports, checking, onCheck = { onCheck(sites) }, onShow = onShow)
                 } else {
-                    SitePage(site, reports[site.url], site.url in checking, onCheck = { onCheck(listOf(site)) }, onEdit = { onEdit(site) }, onChanged = onChanged)
+                    SitePage(site, reports[site.url], site.url in checking, onCheck = { onCheck(listOf(site)) }, onEdit = { onEdit(site) }, onInspect = { onInspect(site) }, onChanged = onChanged)
                 }
             }
             Row(
@@ -354,6 +380,7 @@ class MainActivity : FragmentActivity() {
         checking: Boolean,
         onCheck: () -> Unit,
         onEdit: () -> Unit,
+        onInspect: () -> Unit,
         onChanged: () -> Unit,
     ) {
         val history = remember(site.url, report) { store.history(site.url) }
@@ -367,7 +394,7 @@ class MainActivity : FragmentActivity() {
             Caption(site.url)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCheck, enabled = !checking) { Text(if (checking) "Checking…" else "Check now") }
-                OutlinedButton(onClick = { open(site.url) }) { Text("Open site") }
+                OutlinedButton(onClick = onInspect) { Text("Visual inspection") }
             }
             if (report == null) Panel { BodyText("Not checked yet.") } else DoctorPanel(report, shownState(report))
             report?.diagnosis?.let { diagnosis ->
@@ -388,9 +415,10 @@ class MainActivity : FragmentActivity() {
             MaintenancePanel(site, now, onChanged)
             VaultCard(site.url)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { open(site.url) }) { Text("Open site") }
                 OutlinedButton(onClick = onEdit) { Text("Edit checks") }
-                site.workflowUrl?.let { wf -> OutlinedButton(onClick = { open(wf) }) { Text("Run on GitHub") } }
             }
+            site.workflowUrl?.let { wf -> OutlinedButton(onClick = { open(wf) }) { Text("Run on GitHub") } }
         }
     }
 
@@ -579,7 +607,11 @@ class MainActivity : FragmentActivity() {
     @Composable
     private fun SettingsScreen(onOpenGithub: (String) -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            ScreenTitle("More")
+            Panel(onClick = { cloudOpen = true }) {
+                PanelTitle("Cloud backend")
+                Caption("Monitoring while this phone is off, visual inspections, recovery approvals and the emergency stop.")
+            }
             MonitoringSettings(store)
             var lockMode by remember { mutableStateOf(vaultLockMode()) }
             Card(colors = CardDefaults.cardColors(containerColor = Palette.Panel), shape = RoundedCornerShape(16.dp)) {

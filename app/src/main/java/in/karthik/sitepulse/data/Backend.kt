@@ -1,0 +1,281 @@
+package `in`.karthik.sitepulse.data
+
+import android.content.Context
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** The message is safe to show to the user. */
+class BackendException(message: String, val unpaired: Boolean = false) : Exception(message)
+
+data class BackendConnection(val url: String, val token: String)
+
+data class BackendStatus(
+    val heartbeatAt: Long?,
+    val emergencyStop: Boolean,
+    val inspector: Boolean,
+    val github: Boolean,
+    val supabase: Boolean,
+    val push: Boolean,
+)
+
+data class RecoverySettings(
+    val level: Int = 0,
+    val repo: String = "",
+    val workflow: String = "",
+    val ref: String = "main",
+    val supabaseRef: String = "",
+    val supabaseName: String = "",
+)
+
+data class BackendSite(val id: Int, val url: String, val name: String, val state: HealthState, val recovery: RecoverySettings)
+
+data class InspectionFinding(val component: String, val critical: Boolean, val detail: String)
+
+data class Inspection(
+    val id: Int,
+    val at: Long,
+    val view: String,
+    val reason: String,
+    val state: String,
+    val findings: List<InspectionFinding>,
+    val sha256: String?,
+    val changed: Double?,
+    val hasImage: Boolean,
+    val hasDiff: Boolean,
+    val hasBaseline: Boolean,
+    val isBaseline: Boolean,
+)
+
+data class Recovery(val id: Int, val siteName: String, val status: String, val reason: String, val detail: String, val createdAt: Long)
+
+data class ProviderStatus(val database: String?, val databaseError: String?, val runs: List<WorkflowRun>, val runsError: String?) {
+    val lastSuccess: WorkflowRun? get() = runs.firstOrNull { it.conclusion == "success" }
+    val lastFailure: WorkflowRun? get() = runs.firstOrNull { it.conclusion != null && it.conclusion != "success" }
+}
+
+data class WorkflowRun(val id: Long, val status: String, val conclusion: String?, val createdAt: Long)
+
+data class BackendNotification(val id: Int, val severity: String, val title: String, val body: String)
+
+data class AuditEntry(val at: Long, val actor: String, val action: String, val detail: String)
+
+/** Keeps the backend address, and its device token encrypted with the Android keystore. */
+class BackendStore(context: Context) {
+    private val kv: KeyValueStore = PrefsKeyValueStore(context, "backend")
+
+    fun connection(): BackendConnection? {
+        val url = kv.get("url") ?: return null
+        // A token that cannot be decrypted is useless, for example after a restored phone.
+        val token = runCatching { VaultCrypto.decrypt(kv.get("token")!!) }.getOrNull() ?: return null
+        return BackendConnection(url, token)
+    }
+
+    fun save(connection: BackendConnection) {
+        kv.put("token", VaultCrypto.encrypt(connection.token))
+        kv.put("url", connection.url)
+        kv.put("last_notification", null)
+    }
+
+    fun clear() = listOf("token", "url", "last_notification").forEach { kv.put(it, null) }
+
+    var lastNotificationId: Int?
+        get() = kv.get("last_notification")?.toIntOrNull()
+        set(value) = kv.put("last_notification", value?.toString())
+}
+
+/** Talks to the Site Pulse backend. The app holds only its own device token, never a provider token. */
+class BackendClient(private val connection: BackendConnection, private val http: OkHttpClient = defaultClient()) {
+
+    fun status(): BackendStatus = JSONObject(call("GET", "/v1/status")).let { o ->
+        val configured = o.getJSONObject("configured")
+        BackendStatus(
+            heartbeatAt = if (o.isNull("heartbeat")) null else o.millis("heartbeat"),
+            emergencyStop = o.getBoolean("emergency_stop"),
+            inspector = configured.getBoolean("inspector"),
+            github = configured.getBoolean("github"),
+            supabase = configured.getBoolean("supabase"),
+            push = configured.getBoolean("push"),
+        )
+    }
+
+    fun sites(): List<BackendSite> = list("/v1/sites").map(::site)
+
+    fun saveSite(site: Site, profile: SiteProfile): BackendSite =
+        site(JSONObject(call("PUT", "/v1/sites", siteBody(site, profile))))
+
+    fun removeSite(id: Int) { call("DELETE", "/v1/sites/$id") }
+
+    fun saveRecovery(siteId: Int, r: RecoverySettings): BackendSite = site(
+        JSONObject(
+            call(
+                "PUT", "/v1/sites/$siteId/recovery",
+                JSONObject().put("level", r.level).put("repo", r.repo).put("workflow", r.workflow).put("ref", r.ref)
+                    .put("supabase_ref", r.supabaseRef).put("supabase_name", r.supabaseName),
+            )
+        )
+    )
+
+    fun providerStatus(siteId: Int): ProviderStatus = JSONObject(call("GET", "/v1/sites/$siteId/provider-status")).let { o ->
+        ProviderStatus(
+            database = o.stringOrNull("database"),
+            databaseError = o.stringOrNull("database_error"),
+            runs = o.getJSONArray("runs").objects().map {
+                WorkflowRun(it.getLong("id"), it.getString("status"), it.stringOrNull("conclusion"), it.millis("created_at"))
+            },
+            runsError = o.stringOrNull("runs_error"),
+        )
+    }
+
+    fun inspect(siteId: Int, view: String): Inspection =
+        inspection(JSONObject(call("POST", "/v1/sites/$siteId/inspect", JSONObject().put("view", view))))
+
+    fun inspections(siteId: Int): List<Inspection> = list("/v1/sites/$siteId/inspections").map(::inspection)
+
+    /** [kind] is current, baseline or diff. */
+    fun image(inspectionId: Int, kind: String): ByteArray = send("GET", "/v1/inspections/$inspectionId/$kind.png", null)
+
+    fun approveBaseline(inspectionId: Int) { call("POST", "/v1/inspections/$inspectionId/approve-baseline") }
+
+    fun recoveries(): List<Recovery> = list("/v1/recoveries").map {
+        Recovery(it.getInt("id"), it.getString("site_name"), it.getString("status"), it.getString("reason"), it.getString("detail"), it.millis("created_at"))
+    }
+
+    fun answerRecovery(id: Int, approve: Boolean) { call("POST", "/v1/recoveries/$id/" + if (approve) "approve" else "reject") }
+
+    fun setEmergencyStop(on: Boolean) { call("PUT", "/v1/emergency-stop", JSONObject().put("on", on)) }
+
+    fun sendTestNotification() { call("POST", "/v1/notifications/test") }
+
+    /** Newest first. */
+    fun notifications(after: Int): List<BackendNotification> = list("/v1/notifications?after=$after").map {
+        BackendNotification(it.getInt("id"), it.getString("severity"), it.getString("title"), it.getString("body"))
+    }
+
+    fun audit(): List<AuditEntry> = list("/v1/audit").map {
+        AuditEntry(it.millis("at"), it.getString("actor"), it.getString("action"), it.getString("detail"))
+    }
+
+    private fun site(o: JSONObject): BackendSite {
+        val r = o.getJSONObject("recovery")
+        return BackendSite(
+            id = o.getInt("id"),
+            url = o.getString("url"),
+            name = o.getString("name"),
+            state = HealthState.parse(o.getString("state")),
+            recovery = RecoverySettings(
+                r.getInt("level"), r.getString("repo"), r.getString("workflow"), r.getString("ref"),
+                r.getString("supabase_ref"), r.getString("supabase_name"),
+            ),
+        )
+    }
+
+    private fun inspection(o: JSONObject) = Inspection(
+        id = o.getInt("id"),
+        at = o.millis("at"),
+        view = o.getString("profile"),
+        reason = o.getString("reason"),
+        state = o.getString("state"),
+        findings = o.getJSONArray("findings").objects().map {
+            InspectionFinding(it.getString("component"), it.getString("severity") == "critical", it.getString("detail"))
+        },
+        sha256 = o.stringOrNull("sha256"),
+        changed = if (o.isNull("changed")) null else o.getDouble("changed"),
+        hasImage = o.getBoolean("has_image"),
+        hasDiff = o.getBoolean("has_diff"),
+        hasBaseline = o.getBoolean("has_baseline"),
+        isBaseline = o.getBoolean("is_baseline"),
+    )
+
+    private fun list(path: String): List<JSONObject> = JSONArray(call("GET", path)).objects()
+
+    private fun call(method: String, path: String, body: JSONObject? = null): String = String(send(method, path, body), Charsets.UTF_8)
+
+    private fun send(method: String, path: String, body: JSONObject?): ByteArray =
+        execute(http, connection.url, method, path, body, connection.token)
+
+    companion object {
+        private val JSON = "application/json".toMediaType()
+
+        /** Inspections open a real browser on the server, so an answer can take more than a minute. */
+        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .build()
+
+        /** Exchanges a one-time code for this phone's own token. */
+        fun pair(url: String, code: String, deviceName: String, http: OkHttpClient = defaultClient()): BackendConnection {
+            val body = JSONObject().put("code", code.trim()).put("name", deviceName.take(60).ifBlank { "Android phone" })
+            val answer = JSONObject(String(execute(http, url, "POST", "/v1/pair", body, null), Charsets.UTF_8))
+            return BackendConnection(url, answer.getString("token"))
+        }
+
+        /** Returns a clean https address, or null when the input is not usable. */
+        fun cleanUrl(input: String): String? {
+            val url = input.trim().trimEnd('/').toHttpUrlOrNull() ?: return null
+            return if (url.isHttps) url.toString().trimEnd('/') else null
+        }
+
+        fun siteBody(site: Site, profile: SiteProfile): JSONObject = JSONObject()
+            .put("url", site.url)
+            .put("name", site.name)
+            .put("maintenance_until", profile.maintenanceUntil / 1000)
+            .put("profile", JSONObject()
+                .put("expected_text", profile.expectedHomepageText ?: "")
+                .put("slow_ms", profile.slowHomepageMs)
+                .put("login_expected", profile.loginPageExpected)
+                .put("apis", JSONArray().also { array ->
+                    profile.apis.forEach {
+                        array.put(
+                            JSONObject()
+                                .put("path", it.path)
+                                .put("label", it.label)
+                                .put("failure_summary", it.failureSummary)
+                                .put("is_list", it.expectArray)
+                                .put("min_records", it.minRecords)
+                                .put("required_fields", JSONArray(it.requiredFields))
+                                .put("max_ms", it.maxResponseMs)
+                                .put("weight", it.weight)
+                        )
+                    }
+                }))
+
+        private fun execute(http: OkHttpClient, base: String, method: String, path: String, body: JSONObject?, token: String?): ByteArray {
+            val payload = when {
+                body != null -> body.toString().toRequestBody(JSON)
+                method == "POST" || method == "PUT" -> ByteArray(0).toRequestBody()
+                else -> null
+            }
+            val request = Request.Builder().url(base + path).method(method, payload)
+            if (token != null) request.header("Authorization", "Bearer $token")
+            try {
+                http.newCall(request.build()).execute().use { response ->
+                    val bytes = response.body?.bytes() ?: ByteArray(0)
+                    if (response.isSuccessful) return bytes
+                    val detail = try {
+                        JSONObject(String(bytes, Charsets.UTF_8)).optString("detail").takeIf { it.isNotBlank() && !it.startsWith("[") }
+                    } catch (e: JSONException) {
+                        null
+                    }
+                    throw BackendException(
+                        detail ?: "The backend answered HTTP ${response.code}",
+                        unpaired = response.code == 401 && token != null,
+                    )
+                }
+            } catch (e: IOException) {
+                throw BackendException("The backend could not be reached")
+            }
+        }
+    }
+}
+
+/** The backend sends seconds as a decimal number. */
+private fun JSONObject.millis(key: String): Long = (getDouble(key) * 1000).toLong()
