@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import `in`.karthik.sitepulse.data.CheckResult
 import `in`.karthik.sitepulse.data.Site
-import `in`.karthik.sitepulse.data.SiteChecker
+import `in`.karthik.sitepulse.data.CheckRunner
+import `in`.karthik.sitepulse.data.DoctorReport
+import `in`.karthik.sitepulse.data.HealthState
 import `in`.karthik.sitepulse.work.CheckScheduler
 import `in`.karthik.sitepulse.data.SiteStore
 import `in`.karthik.sitepulse.data.VaultEntry
@@ -56,7 +58,7 @@ private val Amber = Color(0xFFE08A1E)
 
 class MainActivity : FragmentActivity() {
     private val store by lazy { SiteStore(this) }
-    private val checker = SiteChecker()
+    private val runner = CheckRunner()
     private val vault by lazy { VaultStore(this) }
     private val settingsPrefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
@@ -118,7 +120,7 @@ class MainActivity : FragmentActivity() {
             if (checking) return
             checking = true
             lifecycleScope.launch {
-                withContext(Dispatchers.IO) { sites.forEach { store.addResult(checker.check(it.url)) } }
+                withContext(Dispatchers.IO) { sites.forEach { runner.run(store, it) } }
                 results = sites.associate { it.url to store.latest(it.url) }
                 checking = false
             }
@@ -163,7 +165,7 @@ class MainActivity : FragmentActivity() {
                         },
                         onCheck = { site ->
                             lifecycleScope.launch {
-                                withContext(Dispatchers.IO) { store.addResult(checker.check(site.url)) }
+                                withContext(Dispatchers.IO) { runner.run(store, site) }
                                 results = sites.associate { it.url to store.latest(it.url) }
                             }
                         },
@@ -350,10 +352,12 @@ class MainActivity : FragmentActivity() {
     @Composable
     private fun SiteStatusPage(site: Site, result: CheckResult?, onOpen: (String) -> Unit) {
         val history = remember(site.url, result) { store.history(site.url) }
+        val doctor = remember(site.url, result) { store.latestDoctorReport(site.url) }
         val color = statusColor(result)
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(site.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Text(site.url, fontSize = 12.sp, color = Color(0xFF9FB3C6))
+            doctor?.let { DoctorCard(it) }
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -586,6 +590,28 @@ class MainActivity : FragmentActivity() {
                     TextButton(onClick = { onOpenGithub("https://github.com/eaglegroupit-lgtm/AM/actions") }) { Text("AM workflows") }
                     TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/LeadAI/actions") }) { Text("LeadAI workflows") }
                     TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/Eagle/actions") }) { Text("Eagle workflows") }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun DoctorCard(report: DoctorReport) {
+        val accent = when (report.state) {
+            HealthState.HEALTHY -> Color(0xFF34D399)
+            HealthState.SLOW, HealthState.AUTH_REQUIRED -> Color(0xFFFBBF24)
+            HealthState.DEGRADED, HealthState.DOWN -> Color(0xFFF87171)
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3450)), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Website Doctor", fontSize = 13.sp, color = Color(0xFF9FB3C6))
+                Text(report.headline, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = accent)
+                report.findings.forEach { f ->
+                    Text(
+                        (if (f.healthy) "✓ " else "✗ ") + f.component + " — " + f.detail,
+                        fontSize = 13.sp,
+                        color = if (f.healthy) Color(0xFFB0C4D6) else Color(0xFFFCA5A5),
+                    )
                 }
             }
         }

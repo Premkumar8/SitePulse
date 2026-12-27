@@ -43,6 +43,9 @@ data class DoctorReport(
     val siteName: String,
     val state: HealthState,
     val findings: List<Finding>,
+    val homepageCode: Int? = null,
+    val responseMs: Long = 0,
+    val checkedAt: Long = 0,
 ) {
     /** Headline such as "DEGRADED — Restaurant menu unavailable". */
     val headline: String
@@ -82,7 +85,7 @@ class WebsiteDoctor(private val client: OkHttpClient = defaultClient()) {
             homepageState == HealthState.SLOW -> HealthState.SLOW
             else -> HealthState.HEALTHY
         }
-        return DoctorReport(profile.name, state, findings)
+        return DoctorReport(profile.name, state, findings, homepage.code, homepage.elapsedMs, System.currentTimeMillis())
     }
 
     private fun evaluateHomepage(profile: SiteProfile, page: Fetched, findings: MutableList<Finding>): HealthState {
@@ -227,4 +230,75 @@ object RestaurantProfiles {
             ),
         ),
     )
+}
+
+/** Serialises a report for on-device storage. Contains only check results, never raw responses. */
+fun DoctorReport.toJson(): JSONObject = JSONObject()
+    .put("siteName", siteName)
+    .put("state", state.name)
+    .put("homepageCode", homepageCode ?: JSONObject.NULL)
+    .put("responseMs", responseMs)
+    .put("checkedAt", checkedAt)
+    .put("findings", JSONArray().also { array ->
+        findings.forEach {
+            array.put(
+                JSONObject()
+                    .put("component", it.component)
+                    .put("healthy", it.healthy)
+                    .put("detail", it.detail)
+                    .put("failureSummary", it.failureSummary ?: JSONObject.NULL)
+            )
+        }
+    })
+
+fun JSONObject.toDoctorReport(): DoctorReport {
+    val array = getJSONArray("findings")
+    val findings = (0 until array.length()).map { i ->
+        val o = array.getJSONObject(i)
+        Finding(
+            component = o.getString("component"),
+            healthy = o.getBoolean("healthy"),
+            detail = o.getString("detail"),
+            failureSummary = if (o.isNull("failureSummary")) null else o.getString("failureSummary"),
+        )
+    }
+    return DoctorReport(
+        siteName = getString("siteName"),
+        state = HealthState.valueOf(getString("state")),
+        findings = findings,
+        homepageCode = if (isNull("homepageCode")) null else getInt("homepageCode"),
+        responseMs = getLong("responseMs"),
+        checkedAt = getLong("checkedAt"),
+    )
+}
+
+/** Chooses which website gets a full profile. Other sites keep the plain HTTP check. */
+object ProfileRegistry {
+    fun profileFor(site: Site): SiteProfile? =
+        if (site.url.contains("am-one-topaz.vercel.app")) RestaurantProfiles.amuthaSurabi(site.url) else null
+}
+
+/** Runs the right check for a site, stores the result, and returns the list-level result. */
+class CheckRunner(
+    private val doctor: WebsiteDoctor = WebsiteDoctor(),
+    private val plainChecker: SiteChecker = SiteChecker(),
+) {
+    fun run(store: SiteStore, site: Site): CheckResult {
+        val profile = ProfileRegistry.profileFor(site)
+        if (profile == null) {
+            return plainChecker.check(site.url).also { store.addResult(it) }
+        }
+        val report = doctor.diagnose(profile)
+        store.saveDoctorReport(site.url, report)
+        val result = CheckResult(
+            url = site.url,
+            ok = report.state == HealthState.HEALTHY || report.state == HealthState.SLOW,
+            httpCode = report.homepageCode,
+            message = report.headline,
+            responseMs = report.responseMs,
+            checkedAt = report.checkedAt,
+        )
+        store.addResult(result)
+        return result
+    }
 }

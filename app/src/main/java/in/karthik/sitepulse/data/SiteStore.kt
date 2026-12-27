@@ -48,10 +48,18 @@ class SiteStore(context: Context) {
 
     fun latest(url: String): CheckResult? = history(url).lastOrNull()
 
+    fun saveDoctorReport(url: String, report: DoctorReport) {
+        prefs.edit().putString(KEY_DOCTOR_PREFIX + url, report.toJson().toString()).apply()
+    }
+
+    fun latestDoctorReport(url: String): DoctorReport? =
+        prefs.getString(KEY_DOCTOR_PREFIX + url, null)?.let { JSONObject(it).toDoctorReport() }
+
     companion object {
         const val MAX_HISTORY = 24
         private const val KEY_SITES = "sites"
         private const val KEY_HISTORY_PREFIX = "history:"
+        private const val KEY_DOCTOR_PREFIX = "doctor:"
 
         val DEFAULT_SITES = listOf(
             Site(
