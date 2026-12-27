@@ -4,20 +4,17 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Stores the monitored sites and the last 24 results for each, on the device. */
-class SiteStore(context: Context) {
-    private val prefs = context.getSharedPreferences("sitepulse", Context.MODE_PRIVATE)
+/**
+ * Stores monitored sites, profiles, results, uptime and incidents on the device.
+ * Keys used by earlier builds are unchanged, so saved data survives an update.
+ */
+class SiteStore(private val kv: KeyValueStore) {
+    constructor(context: Context) : this(PrefsKeyValueStore(context, "sitepulse"))
 
     fun sites(): List<Site> {
-        val raw = prefs.getString(KEY_SITES, null) ?: return DEFAULT_SITES
-        val array = JSONArray(raw)
-        return (0 until array.length()).map { i ->
-            val o = array.getJSONObject(i)
-            Site(
-                url = o.getString("url"),
-                name = o.getString("name"),
-                workflowUrl = if (o.isNull("workflowUrl")) null else o.getString("workflowUrl"),
-            )
+        val raw = kv.get(KEY_SITES) ?: return DEFAULT_SITES
+        return JSONArray(raw).objects().map { o ->
+            Site(url = o.getString("url"), name = o.getString("name"), workflowUrl = o.stringOrNull("workflowUrl"))
         }
     }
 
@@ -31,35 +28,81 @@ class SiteStore(context: Context) {
                     .put("workflowUrl", it.workflowUrl ?: JSONObject.NULL)
             )
         }
-        prefs.edit().putString(KEY_SITES, array.toString()).apply()
+        kv.put(KEY_SITES, array.toString())
     }
 
-    fun history(url: String): List<CheckResult> {
-        val raw = prefs.getString(KEY_HISTORY_PREFIX + url, null) ?: return emptyList()
-        return JSONArray(raw).toCheckResults()
-    }
+    fun profile(site: Site): SiteProfile =
+        kv.get(KEY_PROFILE_PREFIX + site.url)?.let { JSONObject(it).toSiteProfile(site) } ?: ProfileRegistry.defaultFor(site)
 
-    fun addResult(result: CheckResult) {
-        val list = (history(result.url) + result).takeLast(MAX_HISTORY)
+    fun saveProfile(site: Site, profile: SiteProfile) = kv.put(KEY_PROFILE_PREFIX + site.url, profile.toJson().toString())
+
+    fun history(url: String): List<CheckResult> =
+        kv.get(KEY_HISTORY_PREFIX + url)?.let { JSONArray(it).toCheckResults() } ?: emptyList()
+
+    fun addResult(result: CheckResult) = synchronized(LOCK) {
         val array = JSONArray()
-        list.forEach { array.put(it.toJson()) }
-        prefs.edit().putString(KEY_HISTORY_PREFIX + result.url, array.toString()).apply()
+        (history(result.url) + result).takeLast(MAX_HISTORY).forEach { array.put(it.toJson()) }
+        kv.put(KEY_HISTORY_PREFIX + result.url, array.toString())
+        kv.put(
+            KEY_UPTIME_PREFIX + result.url,
+            uptime(result.url).record(result.checkedAt, result.ok, result.responseMs).toJson().toString(),
+        )
     }
 
     fun latest(url: String): CheckResult? = history(url).lastOrNull()
 
-    fun saveDoctorReport(url: String, report: DoctorReport) {
-        prefs.edit().putString(KEY_DOCTOR_PREFIX + url, report.toJson().toString()).apply()
-    }
+    fun uptime(url: String): UptimeHistory = UptimeHistory.parse(kv.get(KEY_UPTIME_PREFIX + url))
+
+    fun saveDoctorReport(url: String, report: DoctorReport) = kv.put(KEY_DOCTOR_PREFIX + url, report.toJson().toString())
 
     fun latestDoctorReport(url: String): DoctorReport? =
-        prefs.getString(KEY_DOCTOR_PREFIX + url, null)?.let { JSONObject(it).toDoctorReport() }
+        kv.get(KEY_DOCTOR_PREFIX + url)?.let { JSONObject(it).toDoctorReport() }
+
+    /** Newest first. */
+    fun incidents(): List<Incident> =
+        kv.get(KEY_INCIDENTS)?.let { raw -> JSONArray(raw).objects().map { it.toIncident() } } ?: emptyList()
+
+    fun activeIncident(url: String): Incident? = incidents().firstOrNull { it.siteUrl == url && it.active }
+
+    /** Applies one report to the site's incident as a single step, so parallel checks cannot lose updates. */
+    fun updateIncident(site: Site, report: DoctorReport, inMaintenance: Boolean): IncidentOutcome = synchronized(LOCK) {
+        val all = incidents()
+        val current = all.firstOrNull { it.siteUrl == site.url && it.active }
+        val outcome = IncidentEngine.apply(site, report, current, inMaintenance)
+        val incident = outcome.incident
+        if (incident != null && incident != current) {
+            val array = JSONArray()
+            (listOf(incident) + all.filter { it.id != incident.id })
+                .sortedByDescending { it.openedAt }
+                .take(MAX_INCIDENTS)
+                .forEach { array.put(it.toJson()) }
+            kv.put(KEY_INCIDENTS, array.toString())
+        }
+        outcome
+    }
+
+    var intervalMinutes: Int
+        get() = kv.get(KEY_INTERVAL)?.toIntOrNull() ?: DEFAULT_INTERVAL_MINUTES
+        set(value) = kv.put(KEY_INTERVAL, value.toString())
+
+    /** When the background worker last finished, as proof that scheduling works. */
+    var lastBackgroundRun: Long?
+        get() = kv.get(KEY_LAST_BACKGROUND)?.toLongOrNull()
+        set(value) = kv.put(KEY_LAST_BACKGROUND, value?.toString())
 
     companion object {
         const val MAX_HISTORY = 24
+        const val MAX_INCIDENTS = 200
+        const val DEFAULT_INTERVAL_MINUTES = 60
+        private val LOCK = Any()
         private const val KEY_SITES = "sites"
         private const val KEY_HISTORY_PREFIX = "history:"
         private const val KEY_DOCTOR_PREFIX = "doctor:"
+        private const val KEY_PROFILE_PREFIX = "profile:"
+        private const val KEY_UPTIME_PREFIX = "uptime:"
+        private const val KEY_INCIDENTS = "incidents"
+        private const val KEY_INTERVAL = "interval_minutes"
+        private const val KEY_LAST_BACKGROUND = "last_background_run"
 
         val DEFAULT_SITES = listOf(
             Site(
@@ -67,6 +110,7 @@ class SiteStore(context: Context) {
                 name = "Amutha Surabi",
                 workflowUrl = "https://github.com/eaglegroupit-lgtm/AM/actions/workflows/ams-watch.yml",
             ),
+            Site(url = "https://amuthasurabirestaurant.in/", name = "Amutha Surabi (main domain)"),
             Site(url = "https://eagle-hub-alpha.vercel.app/", name = "Eagle Hub"),
             Site(url = "https://ams-eight-topaz.vercel.app/", name = "AMS"),
             Site(url = "https://elt-nu.vercel.app/", name = "ELT"),

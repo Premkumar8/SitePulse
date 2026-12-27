@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -30,7 +31,9 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Run unit tests
-        run: gradle --no-daemon testDebugUnitTest
+        run: |
+          set -o pipefail
+          gradle --no-daemon testDebugUnitTest 2>&1 | tee build.log
 
       - name: Decode release keystore
         env:
@@ -45,7 +48,9 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 0.1.${{ github.run_number }}
-        run: gradle --no-daemon assembleRelease
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleRelease 2>&1 | tee build.log
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -61,3 +66,13 @@ jobs:
           name: Site Pulse build ${{ github.run_number }}
           prerelease: true
           files: app/build/outputs/apk/release/*.apk
+
+      - name: Post build errors on the pull request
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          { echo "Build failed for ${{ github.event.pull_request.head.sha }}"; echo '```'
+            grep -E '^e: |FAILED|error:|Exception|^\* What|^> ' build.log | head -60; echo '```'; } > comment.md
+          gh pr comment "$PR" --repo "${{ github.repository }}" --body-file comment.md

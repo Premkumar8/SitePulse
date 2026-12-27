@@ -1,136 +1,169 @@
 package `in`.karthik.sitepulse.data
 
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
-import org.junit.After
+import `in`.karthik.sitepulse.data.FakeProbe.Companion.broken
+import `in`.karthik.sitepulse.data.FakeProbe.Companion.page
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 class WebsiteDoctorTest {
-    private lateinit var server: MockWebServer
-    private lateinit var routes: MutableMap<String, MockResponse>
-    private val doctor = WebsiteDoctor()
-
-    private val healthyHome = MockResponse().setResponseCode(200).setBody("<html>Amutha Surabi menu</html>")
-    private val healthyItems = MockResponse().setResponseCode(200)
-        .setBody("""[{"name":"Idli"},{"name":"Dosa"}]""")
-    private val healthyCategories = MockResponse().setResponseCode(200)
-        .setBody("""[{"name":"Tiffin"},{"name":"Meals"}]""")
-    private val healthySettings = MockResponse().setResponseCode(200)
-        .setBody("""{"open":true}""")
-
-    @Before
-    fun setUp() {
-        routes = mutableMapOf(
-            "/" to healthyHome,
-            "/api/items" to healthyItems,
-            "/api/categories" to healthyCategories,
-            "/api/settings" to healthySettings,
-        )
-        server = MockWebServer()
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse =
-                routes[request.path] ?: MockResponse().setResponseCode(404)
-        }
-        server.start()
-    }
-
-    @After
-    fun tearDown() {
-        server.shutdown()
-    }
-
-    private fun profile() = RestaurantProfiles.amuthaSurabi(server.url("/").toString())
+    private val probe = FakeProbe()
+    private fun diagnose(profile: SiteProfile = probe.profile()) = probe.doctor().diagnose(profile)
 
     @Test
-    fun allChecksPass_isHealthy() {
-        val report = doctor.diagnose(profile())
-
+    fun allChecksPass_isHealthy_with100() {
+        val report = diagnose()
         assertEquals(HealthState.HEALTHY, report.state)
         assertTrue(report.findings.all { it.healthy })
+        assertEquals(100, report.score)
+        assertNull(report.diagnosis)
+        assertEquals(1, report.attempts)
     }
 
     @Test
-    fun homepageOk_butMenuApiFails_isDegraded_notHealthy() {
-        routes["/api/items"] = MockResponse().setResponseCode(500).setBody("db error: password authentication failed")
-
-        val report = doctor.diagnose(profile())
+    fun homepageOk_butBackend500_isDegraded_andExplained() {
+        listOf("api/items", "api/categories", "api/settings").forEach {
+            probe.routes[it] = page("db error: password authentication failed", 500)
+        }
+        val report = diagnose()
 
         assertEquals(HealthState.DEGRADED, report.state)
         assertEquals("DEGRADED — Restaurant menu unavailable", report.headline)
-        assertFalse(report.findings.joinToString { it.detail }.contains("password"))
+        assertEquals(200, report.homepageCode)
+        assertEquals(2, report.attempts)
+        assertEquals(10, report.score)
+        assertTrue(report.diagnosis!!.confirmed.contains("backend fails"))
+        // A paused database is only ever a suspicion here.
+        assertFalse(report.diagnosis!!.confirmed.contains("paused"))
+        assertTrue(report.diagnosis!!.suspected!!.contains("only the database provider can confirm"))
+        assertFalse(report.toJson().toString().contains("password"))
     }
 
     @Test
-    fun emptyMenu_isDegraded() {
-        routes["/api/items"] = MockResponse().setResponseCode(200).setBody("[]")
-
-        val report = doctor.diagnose(profile())
-
-        assertEquals(HealthState.DEGRADED, report.state)
+    fun oneBadAnswer_thatPassesOnRetry_isHealthy() {
+        probe.beforeHomepage = { n -> probe.routes[""] = if (n == 1) page("", 502) else page("Amutha") }
+        val report = diagnose()
+        assertEquals(HealthState.HEALTHY, report.state)
+        assertEquals(2, report.attempts)
     }
 
     @Test
-    fun htmlReturnedInsteadOfJson_isDegraded() {
-        routes["/api/items"] = MockResponse().setResponseCode(200).setBody("<!DOCTYPE html><html>")
-
-        assertEquals(HealthState.DEGRADED, doctor.diagnose(profile()).state)
+    fun badApiData_isDegraded() {
+        val bad = mapOf(
+            "[]" to FailureCause.EMPTY_DATA,
+            "<!DOCTYPE html><html>" to FailureCause.NOT_JSON,
+            "[{\"name\":" to FailureCause.INVALID_JSON,
+            """[{"price":10}]""" to FailureCause.MISSING_FIELDS,
+            """[{"name":"  "}]""" to FailureCause.MISSING_FIELDS,
+            "" to FailureCause.EMPTY_BODY,
+        )
+        bad.forEach { (body, cause) ->
+            probe.routes["api/items"] = page(body)
+            val report = diagnose()
+            assertEquals(body, HealthState.DEGRADED, report.state)
+            assertEquals(body, cause, report.findings.first { it.failed }.cause)
+            assertEquals(body, 60, report.score)
+        }
     }
 
     @Test
-    fun invalidJson_isDegraded() {
-        routes["/api/categories"] = MockResponse().setResponseCode(200).setBody("[{\"name\":")
-
-        assertEquals(HealthState.DEGRADED, doctor.diagnose(profile()).state)
+    fun emptySettingsObject_andMissingEndpoint_areDegraded() {
+        probe.routes["api/settings"] = page("{}")
+        assertEquals("DEGRADED — Restaurant settings unavailable", diagnose().headline)
+        probe.routes.remove("api/settings")
+        assertEquals(HealthState.DEGRADED, diagnose().state)
     }
 
     @Test
-    fun recordsMissingRequiredField_isDegraded() {
-        routes["/api/items"] = MockResponse().setResponseCode(200).setBody("""[{"price":10}]""")
-
-        assertEquals(HealthState.DEGRADED, doctor.diagnose(profile()).state)
+    fun expiredApiToken_isExplainedAsAccessProblem() {
+        probe.routes["api/items"] = page("{}", 401)
+        assertTrue(diagnose().diagnosis!!.confirmed.contains("refuses access"))
     }
 
     @Test
-    fun emptySettingsObject_isDegraded() {
-        routes["/api/settings"] = MockResponse().setResponseCode(200).setBody("{}")
-
-        assertEquals(HealthState.DEGRADED, doctor.diagnose(profile()).state)
-    }
-
-    @Test
-    fun homepage500_isDown() {
-        routes["/"] = MockResponse().setResponseCode(500)
-
-        val report = doctor.diagnose(profile())
-
+    fun homepage500_isDown_withScore0() {
+        probe.routes[""] = page("", 500)
+        val report = diagnose()
         assertEquals(HealthState.DOWN, report.state)
+        assertEquals(0, report.score)
     }
 
     @Test
-    fun homepageWithoutExpectedContent_isDegraded() {
-        routes["/"] = MockResponse().setResponseCode(200).setBody("<html>Maintenance placeholder</html>")
-
-        assertEquals(HealthState.DEGRADED, doctor.diagnose(profile()).state)
+    fun networkFailures_areDown_withTheirOwnCause() {
+        listOf(FailureCause.TLS, FailureCause.TIMEOUT, FailureCause.CONNECTION).forEach {
+            probe.routes[""] = broken(it)
+            val report = diagnose()
+            assertEquals(HealthState.DOWN, report.state)
+            assertEquals(it, report.findings.first { f -> f.failed }.cause)
+        }
+        probe.addresses = null
+        assertEquals("DOWN — Domain name not found", diagnose().headline)
     }
 
     @Test
-    fun redirectToLogin_isAuthRequired() {
-        routes["/"] = MockResponse().setResponseCode(302).setHeader("Location", "/login")
-        routes["/login"] = MockResponse().setResponseCode(200).setBody("Sign in")
-
-        assertEquals(HealthState.AUTH_REQUIRED, doctor.diagnose(profile()).state)
+    fun phoneOffline_isNotAnOutage() {
+        probe.addresses = null
+        probe.phoneOnline = false
+        val report = diagnose()
+        assertEquals(HealthState.MONITORING_UNAVAILABLE, report.state)
+        assertNull(report.score)
     }
 
     @Test
-    fun missingEndpoint_isDegraded() {
-        routes.remove("/api/settings")
+    fun missingExpectedText_andErrorPage_areDegraded() {
+        probe.routes[""] = page("<html>Coming soon</html>")
+        assertEquals(HealthState.DEGRADED, diagnose().state)
+        probe.routes[""] = page("<h1>Amutha</h1> Application error: a client-side exception")
+        assertEquals("DEGRADED — Website showing an error page", diagnose().headline)
+    }
 
-        assertEquals(HealthState.DEGRADED, doctor.diagnose(profile()).state)
+    @Test
+    fun errorTextInsideScripts_isIgnored() {
+        probe.routes[""] = page("<script>show('Internal Server Error')</script><h1>Amutha</h1>")
+        assertEquals(HealthState.HEALTHY, diagnose().state)
+    }
+
+    @Test
+    fun loginPage_isAFailureOnlyWhenNotExpected() {
+        probe.routes[""] = page("Sign in to Amutha", finalUrl = "https://restaurant.example/login")
+        assertEquals(HealthState.AUTH_REQUIRED, diagnose().state)
+        assertEquals(HealthState.HEALTHY, diagnose(probe.profile().copy(loginPageExpected = true)).state)
+    }
+
+    @Test
+    fun slowButValidMenu_isSlow_notUnavailable() {
+        probe.routes["api/items"] = page("""[{"name":"Idli"}]""", ms = 9000)
+        val report = diagnose()
+        assertEquals(HealthState.SLOW, report.state)
+        assertEquals("SLOW — Menu items API is slow", report.headline)
+        assertEquals(95, report.score)
+    }
+
+    @Test
+    fun certificateNearExpiry_isAWarning() {
+        probe.routes[""] = page("Amutha", cert = probe.now + 5 * 86_400_000L)
+        val report = diagnose()
+        assertEquals(HealthState.HEALTHY, report.state)
+        assertEquals("HEALTHY — SSL certificate expires soon", report.headline)
+        assertEquals(90, report.score)
+    }
+
+    @Test
+    fun redirects_areValidated() {
+        probe.routes[""] = page("Amutha", finalUrl = "https://parked.example/")
+        assertTrue(diagnose().findings.any { it.cause == FailureCause.WRONG_HOST && it.warning })
+        probe.routes[""] = page("Amutha", finalUrl = "http://restaurant.example/")
+        assertEquals(HealthState.DEGRADED, diagnose().state)
+        probe.routes[""] = page("Amutha", finalUrl = "https://www.restaurant.example/")
+        assertEquals(HealthState.HEALTHY, diagnose().state)
+    }
+
+    @Test
+    fun oldResult_isShownAsStale() {
+        val report = diagnose()
+        assertEquals(HealthState.HEALTHY, report.displayState(probe.now + 60 * 60_000, 60))
+        assertEquals(HealthState.STALE_DATA, report.displayState(probe.now + 4 * 60 * 60_000, 60))
     }
 }

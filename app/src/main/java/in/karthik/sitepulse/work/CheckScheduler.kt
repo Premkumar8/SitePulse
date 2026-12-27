@@ -3,20 +3,44 @@ package `in`.karthik.sitepulse.work
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
-/** Schedules the hourly background check once. KEEP stops duplicate jobs after restarts. */
+/** Schedules the background check once. The unique name stops duplicate jobs after restarts. */
 object CheckScheduler {
     const val UNIQUE_NAME = "sitepulse-hourly-checks"
+    private const val RUN_NOW_NAME = "sitepulse-check-now"
 
-    fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<CheckWorker>(1, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+    /** Android does not run periodic work more often than every 15 minutes. */
+    val INTERVALS_MINUTES = listOf(15, 30, 60, 180, 360)
+
+    private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+    /** UPDATE applies a changed interval to the existing job, and keeps its timing when nothing changed. */
+    fun schedule(context: Context, intervalMinutes: Int) {
+        val request = PeriodicWorkRequestBuilder<CheckWorker>(intervalMinutes.toLong(), TimeUnit.MINUTES)
+            .setConstraints(online)
             .build()
         WorkManager.getInstance(context)
-            .enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            .enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
+
+    /** Runs the same worker once, to prove that background checks work on this phone. */
+    fun runNow(context: Context) {
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            RUN_NOW_NAME,
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<CheckWorker>().setConstraints(online).build(),
+        )
+    }
+
+    fun status(context: Context): Flow<WorkInfo?> =
+        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(UNIQUE_NAME).map { it.firstOrNull() }
 }
