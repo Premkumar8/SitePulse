@@ -11,4 +11,5 @@ COPY tests ./tests
 # Run as the non-root user shipped in the Playwright image.
 USER pwuser
 EXPOSE 8080
-CMD ["uvicorn", "inspector.api:app", "--host", "0.0.0.0", "--port", "8080"]
+# Serves the MCP connector at /mcp. Put it behind HTTPS (for example Caddy) before connecting Claude.
+CMD ["uvicorn", "inspector.mcp_server:app", "--host", "0.0.0.0", "--port", "8080"]

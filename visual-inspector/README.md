@@ -28,3 +28,18 @@ Results are `PASS`, `FAIL` or `INCOMPLETE`. `INCOMPLETE` means monitoring could 
 - Baseline storage and comparison API (the analysis functions exist and are tested).
 - Persistent screenshot history with retention.
 - Scheduling. The Docker image runs the API only; the backend in Milestone 4 will schedule calls.
+
+## MCP connector for Claude (Oracle VM)
+The container serves an MCP connector at `/mcp` on port 8080. Claude calls it from Anthropic's cloud, so it must be reachable on the public internet over HTTPS with a domain name.
+
+Tools:
+- `inspect_website(url, profile, required_text)`: returns `PASS`, `FAIL` or `INCOMPLETE` and findings. It never returns page content.
+- `inspector_status()`: lists allowlist names and viewport profiles.
+
+Setup on the VM:
+1. Set `INSPECTOR_TOKEN` and `INSPECTOR_ALLOWED_HOSTS` in the container environment. Do not put them in the repository.
+2. Point a domain (or a free DuckDNS name) at the VM's public IP.
+3. Put Caddy in front, for example with `reverse_proxy localhost:8080` and your domain as the site address. Caddy obtains the HTTPS certificate.
+4. In claude.ai, add a custom connector with `https://<your-domain>/mcp`, and send the token as the bearer credential.
+
+Only connect this to Claude after you've checked the allowlist and the token.
