@@ -61,13 +61,25 @@ object Sharing {
 
 /** A4 quotation. Adds pages when the content needs them. */
 object QuotePdf {
-    private const val WIDTH = 595
-    private const val HEIGHT = 842
+    const val WIDTH = 595
+    const val HEIGHT = 842
     private const val MARGIN = 48f
 
     fun create(quote: Quote, company: Company): ByteArray {
         val document = PdfDocument()
-        val writer = Writer(document)
+        var page: PdfDocument.Page? = null
+        var number = 0
+        draw(quote, company) {
+            page?.let(document::finishPage)
+            document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, ++number).create()).also { page = it }.canvas
+        }
+        page?.let(document::finishPage)
+        return ByteArrayOutputStream().also { document.writeTo(it); document.close() }.toByteArray()
+    }
+
+    /** [newPage] ends the current page and returns the canvas of the next one, in points. */
+    internal fun draw(quote: Quote, company: Company, newPage: () -> Canvas) {
+        val writer = Writer(newPage)
         val date = SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH)
         fun money(minor: Long) = Money(minor, quote.currency).toString()
 
@@ -96,29 +108,19 @@ object QuotePdf {
             writer.text("Terms", 11f, true)
             writer.text(quote.terms, 10f)
         }
-        writer.finish()
-        return ByteArrayOutputStream().also { document.writeTo(it); document.close() }.toByteArray()
     }
 
     private val GRAY = Color.parseColor("#55606E")
     private val ACCENT = Color.parseColor("#0F766E")
 
-    private class Writer(private val document: PdfDocument) {
-        private var number = 0
-        private lateinit var page: PdfDocument.Page
+    private class Writer(private val newPage: () -> Canvas) {
+        private var canvas = newPage()
         private var y = MARGIN
-        init { newPage() }
-
-        private fun newPage() {
-            number++
-            page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number).create())
-            y = MARGIN
-        }
 
         private fun need(height: Float) {
             if (y + height > HEIGHT - MARGIN && y > MARGIN) {
-                document.finishPage(page)
-                newPage()
+                canvas = newPage()
+                y = MARGIN
             }
         }
 
@@ -132,7 +134,6 @@ object QuotePdf {
         }
 
         private fun draw(layout: StaticLayout, x: Float, top: Float) {
-            val canvas: Canvas = page.canvas
             canvas.save()
             canvas.translate(x, top)
             layout.draw(canvas)
@@ -158,7 +159,7 @@ object QuotePdf {
             var x = MARGIN
             cells.zip(listOf(245f, 45f, 104f, 0f)).forEach { (cell, step) -> draw(cell, x, y + 6); x += step }
             y += height
-            page.canvas.drawLine(MARGIN, y, WIDTH - MARGIN, y, Paint().apply { color = if (header) Color.BLACK else Color.LTGRAY; strokeWidth = if (header) 1f else 0.5f })
+            canvas.drawLine(MARGIN, y, WIDTH - MARGIN, y, Paint().apply { color = if (header) Color.BLACK else Color.LTGRAY; strokeWidth = if (header) 1f else 0.5f })
         }
 
         fun sum(label: String, value: String, strong: Boolean) {
@@ -170,7 +171,5 @@ object QuotePdf {
             draw(v, WIDTH - MARGIN - 120f, y + 4)
             y += l.height + 6
         }
-
-        fun finish() = document.finishPage(page)
     }
 }
