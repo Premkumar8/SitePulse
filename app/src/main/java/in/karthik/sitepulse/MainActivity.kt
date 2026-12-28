@@ -528,7 +528,7 @@ class MainActivity : FragmentActivity() {
                         )
                         Caption("$working working, $failing failing, $notMeasured not measured")
                         Button(onClick = onCheck, enabled = checking.isEmpty()) {
-            Text(if (checking.isEmpty()) tr("Check everything") else "Checking ${checking.size}…") else "Checking ${checking.size}…")
+                            Text(if (checking.isEmpty()) tr("Check everything") else "Checking ${checking.size}…")
                         }
                     }
                     val open = store.incidents().count { it.active }
