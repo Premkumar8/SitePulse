@@ -15,7 +15,7 @@ asleep() { adb shell dumpsys deviceidle get deep | tr -d '\r'; }
 locked() { adb shell dumpsys window | grep -qE 'mDreamingLockscreen=true|isKeyguardShowing=true|mShowingLockscreen=true' || adb shell dumpsys activity activities | grep -q 'mKeyguardShowing=true'; }
 timers() { adb shell dumpsys alarm | tr -d '\r' | grep -c "$APP/.work.AlertAlarmReceiver"; }
 unlock() { adb shell input keyevent WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 1; adb shell input text $PIN; adb shell input keyevent ENTER; sleep 3; }
-sleep_phone() { adb shell input keyevent SLEEP; sleep 3; adb shell dumpsys battery unplug >/dev/null; adb shell dumpsys deviceidle force-idle deep >/dev/null; sleep 2; }
+sleep_phone() { adb shell input keyevent SLEEP; sleep 3; adb shell dumpsys battery unplug >/dev/null; adb shell dumpsys deviceidle enable all >/dev/null; adb shell dumpsys deviceidle force-idle deep >/dev/null; sleep 2; }
 close_app() { # what a person does: home, recent apps, swipe the app away
   adb shell input keyevent HOME; sleep 2; adb shell input keyevent APP_SWITCH; sleep 3; shot "$1-recents"
   adb shell input swipe 540 1100 540 100 150; sleep 3; adb shell input keyevent HOME; sleep 5
@@ -41,10 +41,6 @@ say "Android $(adb shell getprop ro.build.version.release | tr -d '\r'), restaur
 
 adb install "$APK" >/dev/null; adb logcat -c; adb shell locksettings set-pin $PIN >/dev/null
 start 8; tap "More"; tap "Cloud backend"
-field() { # taps the nth input field, replaces its text
-  local b; b=$(dump | tr '>' '\n' | grep 'class="android.widget.EditText"' | sed -n "$1p" | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p')
-  # shellcheck disable=SC2086
-  set -- $b "$2"; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 1; adb shell input keyevent MOVE_END; adb shell input text "$5"; sleep 1; }
 field 1 "10.0.2.2:8443"; adb shell input keyevent BACK; sleep 1; field 2 "$(control code)"; adb shell input keyevent BACK; sleep 1
 tap "Connect"; sleep 8; shot a1-connected; sees "Connected"
 adb shell input keyevent BACK; sleep 1; tap "Alerts with the app closed"; sleep 2; sees "Exact timers are allowed"; shot a2-before
@@ -80,7 +76,12 @@ unlock; start 12; if shade | grep -c "Practice shop: Website unavailable" >/dev/
 tap "More"; tap "Alerts with the app closed"; sleep 2; find_text "Android had stopped Site Pulse"; sees "Android had stopped Site Pulse"; shot c1-force-stop
 if [ "$(timers)" -gt 0 ]; then pass "opening the app starts the timer again"; else fail "opening the app starts the timer again"; fi
 
-say "--- 3. Restart of the phone, without opening the app"
+say "--- 3. Live watch"
+find_text "Live watch"; tap "Live watch"; sleep 3; shot d1-live-watch
+adb shell input keyevent HOME; sleep 2; adb shell input keyevent APP_SWITCH; sleep 3; adb shell input swipe 540 1100 540 100 150; sleep 3; adb shell input keyevent HOME; sleep 20
+if [ -n "$(adb shell pidof $APP)" ] && adb shell dumpsys activity services $APP | grep -A25 LiveWatchService | grep -q "isForeground=true"; then pass "live watch keeps running after the app is swiped away"; else fail "live watch keeps running after the app is swiped away"; fi
+
+say "--- 4. Restart of the phone, without opening the app"
 adb shell am kill $APP; adb reboot; sleep 20; adb wait-for-device; for _ in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done; sleep 20
 say "timers before the first unlock: $(timers)"
 adb shell input keyevent WAKEUP; sleep 2; adb shell input keyevent 82; sleep 2; adb shell input text $PIN; adb shell input keyevent ENTER

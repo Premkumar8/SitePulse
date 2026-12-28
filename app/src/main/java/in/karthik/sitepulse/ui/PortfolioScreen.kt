@@ -179,7 +179,7 @@ fun SlidesScreen(product: Product, marketing: MarketingStore, onBack: () -> Unit
                     busy = true; video = "Making the video…"
                     video = try {
                         val file = withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "share").apply { mkdirs() }.let { java.io.File(it, "reel.mp4") } }
-                        val info = withContext(Dispatchers.Default) { VideoMaker.create(slides, company.name, template, file) { p -> video = "Making the video… ${(p * 100).toInt()}%" } }
+                        val info = withContext(Dispatchers.Default) { VideoMaker.create(Decks.forVideo(slides), company.name, template, file) { p -> video = "Making the video… ${(p * 100).toInt()}%" } }
                         Sharing.existing(context, file, "video/mp4")
                         "Video ready: ${info.seconds} s, ${info.width}×${info.height}, ${info.bytes / 1024} KB, without sound."
                     } catch (e: VideoMaker.Failed) {

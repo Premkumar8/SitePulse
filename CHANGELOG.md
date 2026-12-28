@@ -2,6 +2,11 @@
 
 ## Unreleased (feature/milestones-core)
 ### Added
+- Alerts that reach a closed app: exact timer after each backend check, restart handling, optional live watch, measured arrivals, closed-app test
+- Backend and app are ready for Firebase push. The message carries no website names
+- Deployment guardian, cloud accounts, AI developer with approval (backend update needed)
+- Security check, visitor tests, free limits, sales numbers from CSV, market research, campaign results, before and after, video from slides, own AI provider
+- Tamil and Italian for the everyday screens
 - Checked features and planned features of every product, company details, marketing recommendations, announcements of new versions
 - Portfolio, case studies, presentations, carousels and phone mockups
 - Demo for customers, business health, similar past incidents with notes, campaigns in Italian, Hindi and Tanglish

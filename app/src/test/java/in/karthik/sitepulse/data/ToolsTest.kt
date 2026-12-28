@@ -121,4 +121,11 @@ class ToolsTest {
         assertNotNull(ResultStore.problem(ChannelResult("A", 1, 10, 11, 0)))
         assertNotNull(ResultStore.problem(ChannelResult("A", 1, 100, 10, 11)))
     }
+
+    @Test
+    fun video_hasNoSwipeButtonsOrPageNumbers() {
+        val slides = Decks.forVideo(Decks.carousel(Product("1", "Menu", "Owners", "A problem.", listOf("QR code", "Search")), Company("Eagle", "+39 1")))
+        assertTrue(slides.none { "Swipe" in it.button || Regex("""\d+ / \d+""").matches(it.contact) })
+        assertTrue(slides.last().button.isNotBlank())
+    }
 }

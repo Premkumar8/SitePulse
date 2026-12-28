@@ -31,15 +31,20 @@ tap "AI Agents"; tap "Generate my report"; sleep 3; sees "websites are working";
 tap "Check my databases"; sleep 12; answered "watchdog last ran"; shot 13-databases
 tap "Agents"; sees "Pause all agents"; shot 14-agents
 tap "Home"; tap "Amutha Surabi (main domain)"; sleep 8
-adb shell input swipe 540 1600 540 700 300; sleep 1; shot 21-domain
+for _ in $(seq 10); do dump | grep -qE "Renew before|The registry|The renewal" && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done; shot 21-domain
 if dump | grep -qE "Date from the registry|registry|renewal date"; then pass "shows the domain panel: $(dump | grep -oE 'Renew before [^"]+|The registry [^"]+|The renewal [^"]+' | head -1)"; else fail "shows the domain panel"; fi
 tap "Page speed"; tap "Measure now"; sleep 25; sees "First content visible"; say "speed: $(dump | grep -oE '(Main content visible|First content visible|Completely loaded|This phone.s browser)[^"]*' | tr '\n' '|')"; shot 22-speed
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 tap "Home"; find_text 'text="Eagle Hub"'; tap "Eagle Hub"; sleep 1; find_text 'text="Security check"'; tap "Security check"; tap "Check now"; sleep 10
 if dump | grep -qE "serious problem|could not be opened"; then pass "security check answers: $(dump | grep -oE '(No|[0-9]+) serious problem[^"]*|The page could not be opened' | head -1)"; else fail "security check answers"; fi; shot 44-security
 adb shell input keyevent BACK; sleep 1; find_text 'text="Visitor tests"'; tap "Visitor tests"; tap "Add a test"; sees "Name, such as Dinner menu opens"; shot 45-journey
-adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; tap "Home"
-tap "Marketing"; sees "What to do next"; shot 17-marketing; find_text "Restaurant QR Menu Software"; sees "Restaurant QR Menu Software"; find_text "Planned, not in any advertisement"; sees "Planned, not in any advertisement"; shot 42-product
+field 1 "Opens"; adb shell input keyevent BACK; sleep 1; field 3 "Eagle"; adb shell input keyevent BACK; sleep 1; tap "Save"; tap "Run test"; sleep 25; shot 49-journey-run
+JOURNEY=$(dump | grep -oE 'Passed [0-9][^"]+|Failed at step[^"]+' | head -1); if grep -q Passed <<<"$JOURNEY"; then pass "runs a visitor test: $JOURNEY"; else fail "runs a visitor test ($JOURNEY)"; fi
+ adb shell input keyevent BACK; sleep 1; tap "Home"
+tap "Marketing"; tap "Market research"; field 1 "Bari"; adb shell input keyevent BACK; sleep 1; tap "Count"; sleep 45; shot 50-research
+MARKET=$(dump | grep -oE '[0-9]+ on the map in Bari[^"]+|OpenStreetMap did not answer' | head -1); say "market research: $MARKET"; if grep -q "on the map" <<<"$MARKET"; then pass "counts businesses on OpenStreetMap"; elif [ -n "$MARKET" ]; then pass "explains that OpenStreetMap did not answer"; else fail "market research answers"; fi
+adb shell input keyevent BACK; sleep 1; for _ in 1 2 3 4 5; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
+sees "What to do next"; shot 17-marketing; find_text "Restaurant QR Menu Software"; sees "Restaurant QR Menu Software"; find_text "Planned, not in any advertisement"; sees "Planned, not in any advertisement"; shot 42-product
 for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
 adb shell input keyevent BACK; sleep 1
@@ -52,7 +57,7 @@ find_text 'text="Slides and carousel"'; tap "Slides and carousel"; sleep 8; sees
 find_text 'text="Share as video"'; tap "Share as video"; for _ in $(seq 30); do sleep 5; dump | grep -q "Making the video" || break; done; sleep 2; shot 46-video-share
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb pull /data/data/$APP/cache/share/reel.mp4 "$OUT/reel.mp4" >/dev/null 2>&1; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
 adb shell input keyevent BACK; sleep 2; dump | grep -qF "Slides for" || start 3
-VIDEO=$(dump | grep -oE 'Video ready[^"]+|This phone could not[^"]+|The video [^"]+' | head -1); if grep -q "Video ready" <<<"$VIDEO" && [ -s "$OUT/reel.mp4" ]; then pass "makes a video: $VIDEO"; else fail "makes a video ($VIDEO)"; fi
+find_text "Video ready"; VIDEO=$(dump | grep -oE 'Video ready[^"]+|This phone could not[^"]+|The video [^"]+' | head -1); if grep -q "Video ready" <<<"$VIDEO" && [ -s "$OUT/reel.mp4" ]; then pass "makes a video: $VIDEO"; else fail "makes a video ($VIDEO)"; fi
 for _ in 1 2 3; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Presentation"; sleep 8; sees "Share PDF"; shot 40-presentation; tap "Share PDF"; sleep 5; shot 41-share
 adb shell input keyevent BACK; sleep 1; dump | grep -qF "Slides for" && adb shell input keyevent BACK; sleep 1
@@ -72,7 +77,7 @@ tap "Demo for customers"; sleep 4; sees "Break the menu"; shot 33-demo
 tap "Break the menu"; sleep 2; sees "Restaurant menu unavailable"; shot 34-demo-broken
 tap "Incidents"; sees "What helped: The free database"; shot 35-demo-incidents
 tap "Business"; sees "Do this first"; shot 36-demo-business
-if dump | grep -qiE "amutha|surabi|eagle"; then fail "demo hides real websites"; else pass "demo hides real websites"; fi
+if ! dump | grep -qF "Do this first"; then fail "demo is open while looking for real names"; elif dump | grep -qiE "amutha|surabi|eagle"; then fail "demo hides real websites"; else pass "demo hides real websites"; fi
 tap "Close"; tap "Backup"; sees "Save a backup"; shot 23-backup
 adb shell input keyevent BACK; sleep 2
 tap "Notifications"; sees "Quiet hours"; shot 15-notifications

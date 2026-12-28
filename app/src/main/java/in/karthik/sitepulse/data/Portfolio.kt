@@ -43,6 +43,11 @@ data class Slide(val headline: String, val text: String = "", val points: List<S
 
 /** Builds slides from what the user entered. Missing facts lead to fewer slides and never to invented ones. */
 object Decks {
+    /** A video turns its pages by itself, so "swipe" and page numbers would confuse. */
+    fun forVideo(slides: List<Slide>): List<Slide> = slides.map { s ->
+        s.copy(button = if (s.button.startsWith("Swipe")) "" else s.button, contact = if (Regex("""\d+ / \d+""").matches(s.contact)) "" else s.contact)
+    }
+
     private const val POINTS = 5
 
     fun presentation(product: Product, company: Company, projects: List<Project>): List<Slide> = buildList {

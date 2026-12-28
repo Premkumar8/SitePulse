@@ -6,8 +6,15 @@
 | Backend | `cd backend && python -m pytest -q` | every push |
 | Inspector, with a real browser | `cd visual-inspector && TEST_CHROMIUM=/usr/bin/google-chrome python -m pytest -q` | every push |
 | Update from build 24 and a walk through the app on Android 12 | `scripts/device-check.sh OLD NEW OUT` | with `[device]` in the commit message |
+| Outage and recovery with the app closed, force stop, restart | `scripts/alert-check.sh APK OUT` | with `[alerts]` in the commit message, about an hour |
 
 CI writes results to the branches `ci-report` (tests and build) and `ci-device` (emulator report and screenshots).
+
+## Closed-app alerts on the OnePlus 7
+1. More > Alerts with the app closed. Allow everything the page marks in yellow.
+2. Start the test, close the app, lock the phone and do not touch it. An alert should arrive after about two minutes.
+3. Open the page again. It must say "Arrived by itself", "app closed" and "phone locked". "Fetched while the app was in use" does not count.
+4. Look at "Longest gap in 24 hours" the next morning. If it is above 45 minutes, switch on Live watch.
 
 ## Check on the OnePlus 7
 1. Install the APK over the existing app. Your websites and saved logins must still be there.

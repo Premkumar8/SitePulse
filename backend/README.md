@@ -61,3 +61,22 @@ Success is reported only after the APIs and the visual inspection pass.
 - Monitored addresses must be public HTTPS. Every redirect is checked again. The address is resolved separately from the connection, so
   a hostile DNS server could still change its answer in between. Add only websites you trust.
 - Provider tokens stay on the server. They are never sent to the app or written to logs.
+
+## Optional settings added on 28 December 2026
+
+None is needed for monitoring. Every token should be read-only, except the GitHub token of the developer agent.
+
+| Variable | What it switches on |
+|---|---|
+| `FCM_CREDENTIALS_JSON`, `FCM_APP_ID`, `FCM_API_KEY`, `FCM_SENDER_ID` | Instant push, see `docs/PUSH_SETUP.md` |
+| `VERCEL_READ_TOKEN`, `VERCEL_TEAM_ID` | Deployments in the app, and the check after each update |
+| `GITHUB_REPOS` | Comma-separated repositories whose workflow runs are shown |
+| `DEVELOPER_REPOS` | Repositories the AI developer may prepare draft pull requests for. Needs `GITHUB_TOKEN` with contents and pull request access to exactly these, and an AI provider |
+
+Limits of the AI developer: it reads only files you name, refuses workflows, migrations, `.env` files, keys and `vercel.json`,
+writes to a new branch, opens a draft, and never merges. The emergency stop also stops it.
+
+## Neon's free compute
+
+A check every 15 minutes keeps a 0.25 CU database awake for roughly 6 of every 15 minutes, about 75 of the 100 free CU-hours a month (an estimate).
+The app therefore asks right after a check, while the database is awake. Do not add another monitor that reads the backend at other times.

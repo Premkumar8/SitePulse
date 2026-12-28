@@ -6,25 +6,25 @@
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Website Doctor | [x] |
-| 2 | Visual inspector | [~] live with screenshots, two checks open |
+| 2 | Visual inspector | [~] live. The product check and the look after deployments are written and tested, not yet on the server |
 | 3 | Self-healing recovery | [x] through `ams-watch.yml`. Direct recovery by the backend stays off on purpose |
 | 4 | Cloud backend | [x] live on Vercel with Neon, phone paired (reported by the owner, 2026-12-27) |
-| 5 | Notifications | [~] complete except instant push, which needs a Firebase project |
+| 5 | Notifications | [~] closed-app alerts on an Android 12 emulator, see below. Not yet proven on the OnePlus 7. Instant push needs a Firebase project |
 | 6 | AI agent control center | [x] AI provider optional and not connected |
-| 7 | Cloud provider management | [~] GitHub works. Vercel, Supabase and Oracle need tokens on the backend |
-| 8 | AI developer agent | [ ] |
-| 9 | Performance and deployment guardians | [~] page speed only |
-| 10 | Security, backup and cost guardians | [~] certificates, domains and app data backup |
-| 11 | Business intelligence | [~] own leads and sales only |
-| 12 | Marketing studio | [~] no social accounts or analytics |
-| 13 | Advertisement generator | [~] everything except video |
+| 7 | Cloud provider management | [~] screens and backend written, tested with simulated providers. Needs read-only tokens and a backend update. Oracle not built |
+| 8 | AI developer agent | [~] written, tested with a simulated repository and AI. Needs a token, an AI provider and a backend update |
+| 9 | Performance and deployment guardians | [~] page speed works. Deployment guardian tested with simulated deployments, needs a token |
+| 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check of a page, free limits entered by hand |
+| 11 | Business intelligence | [~] leads, and totals from CSV exports. No direct connection to other systems |
+| 12 | Marketing studio | [~] results entered by hand. No social accounts |
+| 13 | Advertisement generator | [x] pictures, PDF and silent video |
 | 14 | Social media | [!] needs developer apps and reviews at Meta and LinkedIn. Sharing by hand works |
 | 15 | One-tap campaign | [x] English, Tamil, Tanglish, Hindi and Italian |
 | 16 | Leads and quotations | [x] |
-| 17 | Business opportunity agent | [~] fixed list of ideas, no research |
+| 17 | Business opportunity agent | [~] ideas, and counts of businesses from OpenStreetMap |
 | 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
-| 19 | Premium features | [~] widget, maintenance mode, check everything, demo, business health, past incidents, portfolio, case studies, presentations, announcements, recommendations |
-| 20 | Production quality | [~] language and AI provider settings open |
+| 19 | Premium features | [~] demo recording open. Use the screen recorder of the phone |
+| 20 | Production quality | [~] Tamil and Italian for everyday screens; long texts and notifications in English |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
@@ -51,7 +51,7 @@
 - [x] Inspections after incidents, resolved incidents and recoveries, one at a time (backend tests)
 - [x] The live server returns real screenshots, with Tamil and emoji (owner's report). The font fix is now in the Dockerfile too, so a rebuild keeps it
 - [ ] Inspection after a deployment (needs milestone 7)
-- [ ] Missing product cards as a visual check. Today covered by the menu API checks and required text
+- [~] Missing product cards: tested in Chromium. Works after the inspector on the VM is updated
 
 ## 3. Self-healing recovery
 - [x] Uses the existing `ams-watch.yml`. No second workflow was created
@@ -66,7 +66,7 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Docker files and setup guide (the image itself has not been built: no Docker in the development environment)
 - [x] Runs on Vercel with PostgreSQL and a 15-minute schedule (66 tests on both databases). Deployed: sitepulse-backend-alpha.vercel.app
 - [x] Live with Neon, pairing and 13 websites (owner's report)
-- [ ] Independent proof that Vercel's own schedule fires, not only manual runs
+- [x] Vercel's own schedule fires: production logs show runs at 14:03 and 14:18 on 28 December 2026, 15 minutes apart
 - [ ] The AI endpoint added for milestone 6 is not deployed yet. It is needed only with an AI provider
 
 ## 5. Push notifications
@@ -137,6 +137,29 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Marketing recommendations, each with the number it comes from
 - [x] Announcements of new versions from GitHub commits. The user chooses and rewords the lines
 - [ ] GitHub was unreachable from the emulator in 2 of the last 5 runs. The cause is not known. The device check now records where the connection fails
+
+## Branch feature/reliable-alerts, 28 December 2026
+### Alerts with the app closed (5)
+- [x] The phone wakes itself about a minute after each backend check, also in deep sleep. WorkManager stays as the fallback
+- [x] Every cloud alert records how it arrived: timer, background check or by hand, app open or closed, phone locked, asleep, delay
+- [x] Closed-app test, longest gap, phone settings that delay alerts, and a notice after a force stop
+- [x] Optional live watch with a permanent notification. Compiled and its switch is shown; not yet run for hours on any device
+- [x] Build 53, Android 12 emulator, app swiped away, process ended, phone locked: outage alert 64 s and recovery alert 62 s after the backend reported them
+- [x] Force stop: nothing arrives, the missed alert appears after opening. Restart: the timer returns after the first unlock
+- [~] OnePlus 7: only the owner can test it there
+- [!] Instant push: code is ready in the app and the backend, see docs/PUSH_SETUP.md. Never run against real Firebase
+
+### Other milestones
+- [x] Video from slides, made on the phone. The file was read back outside the app: H.264, 720 x 1280, 30 s, 450 frames
+- [x] Security check of one page: headers, unencrypted parts, published keys and passwords (unit tests, emulator)
+- [~] Visitor tests: rules tested, editor opened on the emulator. A whole journey has not been run yet
+- [x] Free limits with warnings at 50, 75, 90 and 100%, also in the morning briefing. Numbers are entered by hand
+- [x] Sales totals from CSV files in English, Indian and Italian notation (unit tests). Customers are never stored
+- [~] Market research with OpenStreetMap: query and counting tested; the real service has not been called from the app
+- [x] Campaign results per channel. No conclusion before the numbers allow one (unit tests)
+- [~] Before and after slider for customers: compiled, not tried with real pictures
+- [~] Own AI provider on the phone, key encrypted: tested with a simulated provider
+- [~] Deployment guardian, cloud accounts and AI developer: tested with simulated services, not deployed
 
 ## Next task
 The product features the owner chooses first. After that the app language (20).
