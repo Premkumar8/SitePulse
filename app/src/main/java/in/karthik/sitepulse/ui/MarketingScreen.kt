@@ -244,6 +244,7 @@ private fun CampaignForm(product: Product, company: Company, onCancel: () -> Uni
                 FilterChip(selected = l in languages, onClick = { languages = if (l in languages) (languages - l).ifEmpty { languages } else languages + l }, label = { Text(l.label) })
             }
         }
+        if (languages != listOf(Language.ENGLISH)) Caption("Let somebody who speaks the language read the texts before you post them. Features appear exactly as you entered them.")
         Caption("Duration")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(14, 30, 60).forEach { FilterChip(selected = days == it, onClick = { days = it }, label = { Text("$it days") }) }

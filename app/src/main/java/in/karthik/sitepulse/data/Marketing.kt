@@ -17,7 +17,7 @@ data class Product(
 /** The user's own business, printed on ads, campaigns and proposals. */
 data class Company(val name: String = "", val phone: String = "", val email: String = "", val website: String = "", val address: String = "", val taxId: String = "")
 
-enum class Language(val label: String) { ENGLISH("English"), TAMIL("Tamil") }
+enum class Language(val label: String) { ENGLISH("English"), TAMIL("Tamil"), TANGLISH("Tanglish"), HINDI("Hindi"), ITALIAN("Italian") }
 
 enum class AssetType(val label: String) {
     STRATEGY("Strategy"), PERSONAS("Customer personas"), FACEBOOK("Facebook post"), INSTAGRAM("Instagram post"), LINKEDIN("LinkedIn post"),
@@ -112,25 +112,27 @@ object CampaignWriter {
         val who = audience.ifBlank { p.audience }
         val feature = if (p.features.isEmpty()) null else p.features[variant % p.features.size]
         val source = type.name.lowercase()
+        val words = CampaignTexts.of(language, p.name, place, feature)
         val contact = buildList {
             if (p.link.isNotBlank()) add(tracked(p.link, source, p.name))
             whatsApp(c, p.name)?.let { add("WhatsApp: $it") }
-            if (isEmpty()) add(if (tamil) "விவரங்களுக்கு எங்களுக்கு message அனுப்புங்கள்." else "Send us a message to see it.")
+            if (isEmpty()) add(words?.contact ?: if (tamil) "விவரங்களுக்கு எங்களுக்கு message அனுப்புங்கள்." else "Send us a message to see it.")
         }.joinToString("\n")
         val tags = "#" + p.name.filter { it.isLetterOrDigit() } + " #SmallBusiness" + place.split(",").first().filter { it.isLetterOrDigit() }.let { if (it.isEmpty()) "" else " #$it" }
         val list = p.features.joinToString("\n") { "• $it" }
         return when (type) {
             AssetType.FACEBOOK, AssetType.INSTAGRAM -> {
-                val texts = if (tamil) tamilPosts(p, who, place, feature) else englishPosts(p, who, place, feature)
+                val texts = words?.posts ?: if (tamil) tamilPosts(p, who, place, feature) else englishPosts(p, who, place, feature)
                 texts[variant % texts.size] + "\n\n" + contact + if (type == AssetType.INSTAGRAM) "\n\n$tags" else ""
             }
             AssetType.LINKEDIN -> linkedIn(p, who, feature).let { it[variant % it.size] } + "\n\n" + contact
-            AssetType.VIDEO -> video(p, who, feature, tamil, variant) + "\n" + contact
+            AssetType.VIDEO -> video(p, feature, tamil, words, variant) + "\n" + contact
             AssetType.PITCH ->
-                if (tamil) "வணக்கம். நாங்கள் ${p.name} உருவாக்குகிறோம்.\n${p.problem}\nஇதற்கான தீர்வை 10 நிமிடத்தில் உங்களுக்கு நேரில் காட்ட விரும்புகிறேன். இந்த வாரம் எந்த நேரம் உங்களுக்கு வசதி?"
+                if (words != null) words.pitch
+                else if (tamil) "வணக்கம். நாங்கள் ${p.name} உருவாக்குகிறோம்.\n${p.problem}\nஇதற்கான தீர்வை 10 நிமிடத்தில் உங்களுக்கு நேரில் காட்ட விரும்புகிறேன். இந்த வாரம் எந்த நேரம் உங்களுக்கு வசதி?"
                 else "Hello, I build ${p.name} for ${who.lowercase()}.\n${p.problem}\n" + (if (list.isEmpty()) "" else "What it does today:\n$list\n") +
                     "I would like to show it to you in 10 minutes, with your own business as the example. Which day this week suits you?"
-            AssetType.FOLLOW_UP -> followUps(p, tamil).let { it[variant % it.size] }
+            AssetType.FOLLOW_UP -> (words?.followUps ?: followUps(p, tamil)).let { it[variant % it.size] }
             AssetType.STRATEGY -> "Goal: demo meetings with ${who.lowercase()}" + (if (place.isBlank()) "" else " in $place") + ".\nBudget: 0. Only your own accounts and direct contacts.\n\n" +
                 "Week 1: show the problem. \"${p.problem}\"\nWeek 2: show the product with real screenshots and a short screen recording.\n" +
                 "Week 3: answer common doubts and invite people to a demo.\nWeek 4: follow up with everyone who answered.\n\n" +
@@ -186,9 +188,9 @@ object CampaignWriter {
         "Buying software from a small team has one clear advantage: you talk to the person who builds it. It also has a risk: ask for a written agreement about support and your data. I offer both.",
     )
 
-    private fun video(p: Product, who: String, feature: String?, tamil: Boolean, variant: Int): String {
+    private fun video(p: Product, feature: String?, tamil: Boolean, words: CampaignTexts?, variant: Int): String {
         val shown = feature ?: "the main screen"
-        val (hook, end) = if (tamil) "\"இந்த வேலை தினமும் உங்கள் நேரத்தை எடுக்கிறதா?\"" to "\"Demo பார்க்க message அனுப்புங்கள்.\""
+        val (hook, end) = if (words != null) words.hook to words.end else if (tamil) "\"இந்த வேலை தினமும் உங்கள் நேரத்தை எடுக்கிறதா?\"" to "\"Demo பார்க்க message அனுப்புங்கள்.\""
         else "\"${p.problem}\"" to "\"Send us a message for a demo.\""
         return when (variant % 3) {
             0 -> "30 SECONDS: THE PROBLEM\n0–5 s: You, looking at the camera. $hook\n5–12 s: The old way: paper, calls, waiting.\n12–24 s: Screen recording of ${p.name}: $shown.\n24–30 s: $end"

@@ -47,7 +47,7 @@ fun BusinessScreen(areas: List<HealthArea>, onClose: () -> Unit) = FormPage("Bus
 private fun HealthAreas(areas: List<HealthArea>) {
     val actions = areas.flatMap { it.actions }
     Panel {
-        PanelTitle(if (actions.isEmpty()) "Nothing needs your attention" else "Do this first")
+        PanelTitle(if (actions.isEmpty()) "Nothing urgent in the data so far" else "Do this first")
         actions.forEach { BodyText("• $it", Palette.Amber) }
     }
     areas.forEach { area ->

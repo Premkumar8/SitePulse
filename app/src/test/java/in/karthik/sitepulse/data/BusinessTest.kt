@@ -30,6 +30,22 @@ class BusinessTest {
     }
 
     @Test
+    fun everyLanguage_hasItsOwnTexts_withoutRepeats() {
+        Language.entries.forEach { language ->
+            listOf(qr, MarketingStore.DEFAULT_PRODUCTS[1]).forEach { product ->
+                val c = CampaignWriter.create(product, company, "Restaurant owners", "Bari", listOf(language), 30, 1000)
+                val posts = c.of(AssetType.FACEBOOK)
+                assertEquals("$language", 10, posts.map { it.text }.toSet().size)
+                assertTrue("$language", posts.all { it.language == language })
+                assertTrue("$language", c.assets.none { "null" in it.text })
+                assertTrue("$language", c.of(AssetType.VIDEO).size == 3 && c.of(AssetType.FOLLOW_UP).size == 3)
+            }
+        }
+        val pitches = Language.entries.map { l -> CampaignWriter.create(qr, company, "", "", listOf(l), 30, 1).of(AssetType.PITCH).single().text }
+        assertEquals(Language.entries.size, pitches.toSet().size)
+    }
+
+    @Test
     fun productWithoutFeatures_makesNoFeatureClaims() {
         val crm = MarketingStore.DEFAULT_PRODUCTS[1]
         assertTrue(crm.features.isEmpty())

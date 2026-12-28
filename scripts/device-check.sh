@@ -22,6 +22,9 @@ tap() { # taps the centre of the last element with this text, because the bottom
   set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2
 }
 
+# scrolls down until the text is on the screen
+find_text() { for _ in 1 2 3 4 5 6 7 8; do dump | grep -qF "$1" && return; adb shell input swipe 540 1500 540 1000 300; sleep 1; done; }
+
 adb logcat -c
 adb install "$OLD" >/dev/null && start && alive "previous release opens"
 tap "Check all now"; sleep 45
@@ -54,12 +57,12 @@ adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 tap "Marketing"; sees "Restaurant QR Menu Software"; shot 17-marketing
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
 adb shell input keyevent BACK; sleep 1
-adb shell input swipe 540 1500 540 900 300; sleep 1; tap "Market this software"; sees "Prepare campaign"; tap "Prepare campaign"; sleep 2; sees "Design a poster for this"; shot 19-campaign
+adb shell input swipe 540 1500 540 900 300; sleep 1; tap "Market this software"; sees "Prepare campaign"; tap "Italian"; sees "Let somebody who speaks"; find_text 'text="Prepare campaign"'; tap "Prepare campaign"; sleep 2; sees "Design a poster for this"; shot 19-campaign
 adb shell input keyevent BACK; sleep 1
 adb shell input swipe 540 800 540 1700 300; adb shell input swipe 540 800 540 1700 300; sleep 1
 tap "Leads and quotations"; tap "Add lead"; sees "Phone with country code"; shot 20-lead
 adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
-tap "More"; sees "Background checks"; shot 09-more
+tap "More"; shot 09-more; find_text "Background checks"; sees "Background checks"
 for _ in 1 2 3; do dump | grep -qF "Schedule: active" && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done
 sees "Schedule: active"
 adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"
@@ -76,9 +79,9 @@ tap "GitHub and app updates"; sleep 15; answered "Site Pulse app"; shot 16-githu
 adb shell input keyevent BACK; sleep 2
 tap "Cloud backend"; sees "Pairing code"; shot 10-cloud
 adb shell input keyevent BACK; sleep 2
-adb shell input swipe 540 1500 540 700 300; sleep 1; tap "Run a background check"; sleep 100
+find_text 'text="Run a background check"'; tap "Run a background check"; sleep 100
 if adb shell dumpsys jobscheduler | grep -q "$APP"; then pass "a background job is registered with Android"; else fail "a background job is registered with Android"; fi
-shot 11-background
+find_text "Last background check: "; shot 11-background
 if dump | grep -qE "Last background check: [0-9]"; then pass "background check ran"; else fail "background check ran"; fi
 adb shell am force-stop $APP; start 4; tap "More"
 for _ in 1 2 3 4 5 6 7 8; do dump | grep -qF 'text="Light"' && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done
