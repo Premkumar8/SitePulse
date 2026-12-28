@@ -2,6 +2,7 @@
 
 ## Unreleased (feature/milestones-core)
 ### Added
+- Checked features and planned features of every product, company details, marketing recommendations, announcements of new versions
 - Portfolio, case studies, presentations, carousels and phone mockups
 - Demo for customers, business health, similar past incidents with notes, campaigns in Italian, Hindi and Tanglish
 - Light mode, limit for how long history is kept, names for screen readers

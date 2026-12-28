@@ -23,7 +23,7 @@
 | 16 | Leads and quotations | [x] |
 | 17 | Business opportunity agent | [~] fixed list of ideas, no research |
 | 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
-| 19 | Premium features | [~] widget, maintenance mode, check everything, demo, business health, past incidents, portfolio, case studies, presentations |
+| 19 | Premium features | [~] widget, maintenance mode, check everything, demo, business health, past incidents, portfolio, case studies, presentations, announcements, recommendations |
 | 20 | Production quality | [~] language and AI provider settings open |
 
 ## 1. Website Doctor
@@ -127,9 +127,17 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Case studies can print uptime and speed, only as measured by Site Pulse
 - [x] Presentation as PDF and carousel as pictures, from the software catalogue. Sharing the PDF opens Android's share sheet on the emulator; posting a carousel has not been tried
 - [x] Screenshots inside a drawn phone in the advertisement designer
-- [ ] Of 19: journey testing, before and after slider for customers, release announcements, marketing recommendations, demo recording
+- [ ] Of 19: journey testing, before and after slider for customers, demo recording
 - [ ] Of 13: video
 
+## Build 52: parts of 12, 17 and 19
+- [x] Company details of Eagle Innovations, taken from its public website, on ads, slides, quotations and the portfolio
+- [x] Features of every product, read in the source code on 28 December 2026. The applications were read, not run. Simulated parts are not listed
+- [x] Planned features per product. A test makes sure that they never reach a text for customers
+- [x] Marketing recommendations, each with the number it comes from
+- [x] Announcements of new versions from GitHub commits. The user chooses and rewords the lines
+- [ ] GitHub was unreachable from the emulator in 2 of the last 5 runs. The cause is not known. The device check now records where the connection fails
+
 ## Next task
-Milestone 19: release announcements from GitHub releases, marketing recommendations from your own numbers. Then the app language in 20.
+The product features the owner chooses first. After that the app language (20).
 Milestones 7, 8 and the deployment part of 9 need tokens or an AI key first. The watchdog decision (milestone 3) is postponed by the owner.

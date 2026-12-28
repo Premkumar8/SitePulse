@@ -67,7 +67,7 @@ find_text 'text="Slides and carousel"'; tap "Slides and carousel"; sleep 8; sees
 tap "Presentation"; sleep 8; sees "Share PDF"; shot 40-presentation; tap "Share PDF"; sleep 5; shot 41-share
 adb shell input keyevent BACK; sleep 1; dump | grep -qF "Slides for" && adb shell input keyevent BACK; sleep 1
 for _ in 1 2 3; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
-find_text 'text="What is new"'; tap "What is new"; sleep 6; sees "News, one per line"; shot 43-news; adb shell input keyevent BACK; sleep 1
+find_text 'text="What is new"'; tap "What is new"; sleep 6; find_text "News, one per line"; sees "News, one per line"; shot 43-news; adb shell input keyevent BACK; sleep 1
 for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 find_text "Leads and quotations"; tap "Leads and quotations"; tap "Add lead"; sees "Phone with country code"; shot 20-lead
 adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
