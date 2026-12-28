@@ -16,7 +16,7 @@ enum class Delivery(val label: String) {
 data class Alert(
     val id: String,
     val at: Long,
-    /** CRITICAL, HIGH, WARNING or INFO. */
+    /** CRITICAL, HIGH, WARNING, INFO, or TEST for a test that you asked for. */
     val severity: String,
     val title: String,
     val body: String,
@@ -25,6 +25,9 @@ data class Alert(
     val incidentId: String? = null,
     val delivery: Delivery = Delivery.SHOWN,
     val read: Boolean = false,
+    /** How it reached the phone. Only for alerts from the backend. */
+    val arrival: String? = null,
+    val handsFree: Boolean = false,
 )
 
 /** Hours are in the phone's own time. The same hour twice means quiet hours are off. */
@@ -67,6 +70,8 @@ class AlertStore(private val kv: KeyValueStore) {
     /** Records the alert once and returns how to deliver it. [show] posts it and reports whether Android accepted it. */
     fun deliver(alert: Alert, hour: Int, show: (Alert) -> Boolean): Delivery = synchronized(LOCK) {
         val history = all()
+        // The timer and the background check can fetch the same message at the same moment.
+        history.firstOrNull { it.id == alert.id }?.let { return@synchronized it.delivery }
         val delivery = when (val decision = decide(alert, history, hour)) {
             Delivery.SHOWN -> if (show(alert)) Delivery.SHOWN else Delivery.BLOCKED
             else -> decision
@@ -81,7 +86,7 @@ class AlertStore(private val kv: KeyValueStore) {
             it.title.equals(alert.title, ignoreCase = true) && it.source != alert.source && alert.at - it.at < DUPLICATE_MS
         }
         val level = alert.siteUrl?.let(::level) ?: AlertLevel.ALL
-        val critical = alert.severity == "CRITICAL"
+        val critical = alert.severity == "CRITICAL" || alert.severity == "TEST"
         return when {
             repeated -> Delivery.DUPLICATE
             level == AlertLevel.NONE || (level == AlertLevel.CRITICAL && !critical) -> Delivery.SITE_SETTING
@@ -103,9 +108,11 @@ private fun Alert.toJson(): JSONObject = JSONObject()
     .put("id", id).put("at", at).put("severity", severity).put("title", title).put("body", body).put("source", source)
     .put("siteUrl", siteUrl ?: JSONObject.NULL).put("incidentId", incidentId ?: JSONObject.NULL)
     .put("delivery", delivery.name).put("read", read)
+    .put("arrival", arrival ?: JSONObject.NULL).put("handsFree", handsFree)
 
 private fun JSONObject.toAlert() = Alert(
     id = getString("id"), at = getLong("at"), severity = getString("severity"), title = getString("title"),
     body = getString("body"), source = getString("source"), siteUrl = stringOrNull("siteUrl"),
     incidentId = stringOrNull("incidentId"), delivery = Delivery.valueOf(getString("delivery")), read = getBoolean("read"),
+    arrival = stringOrNull("arrival"), handsFree = optBoolean("handsFree"),
 )

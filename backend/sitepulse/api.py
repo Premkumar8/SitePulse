@@ -43,9 +43,10 @@ class Services:
         self.db = Database(config.database)
         if inspector is None and config.inspector_url and config.inspector_token:
             inspector = InspectorClient(config.inspector_url, config.inspector_token)
-        if push is None and config.fcm_credentials_file:
-            push = FirebasePush(config.fcm_credentials_file)
+        if push is None and (config.fcm_credentials_json or config.fcm_credentials_file):
+            push = FirebasePush(config.fcm_credentials_json or config.fcm_credentials_file)
         self.push_configured = push is not None
+        self.push_project = getattr(push, "project_id", "")
         self.github = github or GitHub(config.github_token)
         self.supabase = supabase or Supabase(config.supabase_token)
         self.ai = ai or AiRouter(config.ai_provider, config.ai_base_url, config.ai_key, config.ai_model)
@@ -200,6 +201,14 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
     def push_token(body: PushBody, who: dict = Depends(device)) -> None:
         db.execute("UPDATE devices SET push_token = ? WHERE id = ?", body.token, who["id"])
 
+    @app.get("/v1/push-config")
+    def push_config(_who: dict = Depends(device)) -> dict:
+        """Public settings that the app needs to receive push messages."""
+        c = services.config
+        if not (services.push_project and c.fcm_app_id and c.fcm_api_key and c.fcm_sender_id):
+            raise HTTPException(404, "Push is not set up")
+        return {"project_id": services.push_project, "app_id": c.fcm_app_id, "api_key": c.fcm_api_key, "sender_id": c.fcm_sender_id}
+
     @app.get("/v1/status")
     def status(_who: dict = Depends(device)) -> dict:
         return {
@@ -335,6 +344,7 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
     @app.post("/v1/notifications/test", status_code=204)
     def test_notification(who: dict = Depends(device)) -> None:
         services.notifier.add("test", "INFO", "Site Pulse backend test", f"Requested by {who['name']}", dedupe=f"test:{services.clock()}")
+        services.notifier.deliver()
 
     @app.put("/v1/quiet-hours", status_code=204)
     def quiet_hours(body: QuietHours, _who: dict = Depends(device)) -> None:

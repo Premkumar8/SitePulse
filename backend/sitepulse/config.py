@@ -24,5 +24,11 @@ class Config:
     ai_model: str = field(default_factory=lambda: _env("AI_MODEL"))
     ai_daily_limit: int = field(default_factory=lambda: int(_env("AI_DAILY_LIMIT") or 100))
     fcm_credentials_file: str = field(default_factory=lambda: _env("FCM_CREDENTIALS_FILE"))
+    # On Vercel there is no file to point to, so the same JSON can be pasted into this variable.
+    fcm_credentials_json: str = field(default_factory=lambda: _env("FCM_CREDENTIALS_JSON"), repr=False)
+    # Public identifiers of the Firebase project, sent to paired phones only.
+    fcm_app_id: str = field(default_factory=lambda: _env("FCM_APP_ID"))
+    fcm_api_key: str = field(default_factory=lambda: _env("FCM_API_KEY"))
+    fcm_sender_id: str = field(default_factory=lambda: _env("FCM_SENDER_ID"))
     retention_days: int = field(default_factory=lambda: int(_env("RETENTION_DAYS") or 90))
     screenshots_per_view: int = field(default_factory=lambda: int(_env("SCREENSHOTS_PER_VIEW") or 8))

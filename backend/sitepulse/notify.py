@@ -52,9 +52,14 @@ class Notifier:
 class FirebasePush:
     """Firebase Cloud Messaging HTTP v1."""
 
-    def __init__(self, credentials_file: str, client: httpx.Client | None = None):
-        with open(credentials_file, encoding="utf-8") as f:
-            self._account = json.load(f)
+    def __init__(self, credentials: str, client: httpx.Client | None = None):
+        """credentials is the service account JSON itself, or the path of its file."""
+        if credentials.lstrip().startswith("{"):
+            self._account = json.loads(credentials)
+        else:
+            with open(credentials, encoding="utf-8") as f:
+                self._account = json.load(f)
+        self.project_id = self._account["project_id"]
         self._client = client or httpx.Client(timeout=15)
         self._token, self._expires = "", 0.0
 
@@ -89,9 +94,11 @@ class FirebasePush:
                 headers={"Authorization": f"Bearer {self._access_token()}"},
                 json={"message": {
                     "token": push_token,
-                    "notification": {"title": n["title"], "body": n["body"]},
-                    "data": {"id": str(n["id"]), "kind": n["kind"], "link": n["link"]},
-                    "android": {"priority": "high" if n["severity"] == "CRITICAL" else "normal"},
+                    # Only a wake-up call. The app fetches the text itself, so website names do not pass through Google.
+                    "data": {"id": str(n["id"])},
+                    # A recovery is as urgent as the outage: "normal" would wait until the phone wakes up.
+                    "android": {"priority": "high" if n["severity"] in ("CRITICAL", "HIGH") or n["kind"] in ("resolved", "test") else "normal",
+                                "ttl": "86400s"},
                 }})
             return response.status_code == 200
         except (httpx.HTTPError, KeyError, ValueError):

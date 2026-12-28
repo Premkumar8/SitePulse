@@ -8,13 +8,11 @@ import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.AlertStore
 import `in`.karthik.sitepulse.data.RetentionStore
-import `in`.karthik.sitepulse.data.BackendClient
-import `in`.karthik.sitepulse.data.BackendException
-import `in`.karthik.sitepulse.data.BackendStore
 import `in`.karthik.sitepulse.data.CheckRunner
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
 import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.SiteStore
+import `in`.karthik.sitepulse.data.Wake
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,7 +26,10 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             val working = checks.count { it.report.state.usable }
             agents.log(AgentRun(Agent.DOCTOR, System.currentTimeMillis(), checks.isNotEmpty(), "$working of ${checks.size} websites work", "Schedule"))
         }
-        fetchBackendNotifications()
+        withContext(Dispatchers.IO) { AlertPoller.poll(applicationContext, if (inputData.getBoolean(BY_HAND, false)) Wake.MANUAL else Wake.WORKER) }
+        // Repairs the timer if anything removed it.
+        AlertAlarm.schedule(applicationContext)
+        LiveWatchService.keep(applicationContext)
         SalesStore(PrefsKeyValueStore(applicationContext, "sales")).takeReminders(System.currentTimeMillis())
             .forEach { Notifier.showFollowUp(applicationContext, it) }
         withContext(Dispatchers.IO) { RenewalCheck.run(applicationContext, store) }
@@ -38,19 +39,13 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         return Result.success()
     }
 
-    /** Shows what the backend queued since the last run. Works without Firebase, but only as often as this worker runs. */
-    private suspend fun fetchBackendNotifications() = withContext(Dispatchers.IO) {
-        val backend = BackendStore(applicationContext)
-        val connection = backend.connection() ?: return@withContext
-        try {
-            val sites = SiteStore(applicationContext).sites()
-            val last = backend.lastNotificationId
-            val new = BackendClient(connection).notifications(last ?: 0)
-            // Right after pairing, older messages are history and not news.
-            if (last != null) new.reversed().forEach { Notifier.showFromBackend(applicationContext, it, sites) }
-            backend.lastNotificationId = new.firstOrNull()?.id ?: last ?: 0
-        } catch (e: BackendException) {
-            // The local checks above already ran. The backend is tried again next time.
-        }
+    companion object { const val BY_HAND = "by_hand" }
+}
+
+/** Asks only for alerts, as soon as Android gives the app a network. */
+class PollWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        if (AlertPoller.poll(applicationContext, Wake.WORKER)) { AlertAlarm.schedule(applicationContext); Result.success() }
+        else if (runAttemptCount < 3) Result.retry() else Result.success()
     }
 }

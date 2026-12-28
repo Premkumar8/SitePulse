@@ -92,6 +92,7 @@ fun NotificationsScreen(alerts: AlertStore, sites: List<Site>, onOpen: (Alert) -
                 }
                 Text(alert.title, color = Palette.Strong, fontWeight = if (alert.read) FontWeight.Normal else FontWeight.Bold)
                 if (alert.body.isNotBlank()) BodyText(alert.body)
+                alert.arrival?.let { Caption(it) }
                 if (alert.delivery != Delivery.SHOWN) Caption(alert.delivery.label)
             }
         }

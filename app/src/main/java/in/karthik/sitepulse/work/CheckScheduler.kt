@@ -9,6 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
@@ -37,7 +38,14 @@ object CheckScheduler {
         WorkManager.getInstance(context).enqueueUniqueWork(
             RUN_NOW_NAME,
             ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<CheckWorker>().setConstraints(online).build(),
+            OneTimeWorkRequestBuilder<CheckWorker>().setConstraints(online).setInputData(workDataOf(CheckWorker.BY_HAND to true)).build(),
+        )
+    }
+
+    /** Fallback for a timer that fired without network. */
+    fun pollWhenOnline(context: Context) {
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "sitepulse-alerts", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<PollWorker>().setConstraints(online).build(),
         )
     }
 

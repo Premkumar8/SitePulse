@@ -64,7 +64,10 @@ data class ProviderStatus(val database: String?, val databaseError: String?, val
 
 data class WorkflowRun(val id: Long, val status: String, val conclusion: String?, val createdAt: Long)
 
-data class BackendNotification(val id: Int, val severity: String, val title: String, val body: String)
+data class BackendNotification(val id: Int, val severity: String, val title: String, val body: String, val at: Long = 0, val kind: String = "")
+
+/** Public settings of the owner's Firebase project. They identify it and give no access. */
+data class PushConfig(val projectId: String, val appId: String, val apiKey: String, val senderId: String)
 
 data class AuditEntry(val at: Long, val actor: String, val action: String, val detail: String)
 
@@ -85,7 +88,11 @@ class BackendStore(context: Context) {
         kv.put("last_notification", null)
     }
 
-    fun clear() = listOf("token", "url", "last_notification").forEach { kv.put(it, null) }
+    fun clear() = listOf("token", "url", "last_notification", "push").forEach { kv.put(it, null) }
+
+    var pushConfig: PushConfig?
+        get() = kv.get("push")?.let { JSONObject(it) }?.let { PushConfig(it.getString("project"), it.getString("app"), it.getString("key"), it.getString("sender")) }
+        set(value) = kv.put("push", value?.let { JSONObject().put("project", it.projectId).put("app", it.appId).put("key", it.apiKey).put("sender", it.senderId).toString() })
 
     var lastNotificationId: Int?
         get() = kv.get("last_notification")?.toIntOrNull()
@@ -162,9 +169,18 @@ class BackendClient(private val connection: BackendConnection, private val http:
 
     fun sendTestNotification() { call("POST", "/v1/notifications/test") }
 
+    /** Null when push is not set up, or the backend is older than this feature. */
+    fun pushConfig(): PushConfig? = try {
+        JSONObject(call("GET", "/v1/push-config")).let { PushConfig(it.getString("project_id"), it.getString("app_id"), it.getString("api_key"), it.getString("sender_id")) }
+    } catch (e: BackendException) {
+        null
+    }
+
+    fun savePushToken(token: String) { call("PUT", "/v1/push-token", JSONObject().put("token", token)) }
+
     /** Newest first. */
     fun notifications(after: Int): List<BackendNotification> = list("/v1/notifications?after=$after").map {
-        BackendNotification(it.getInt("id"), it.getString("severity"), it.getString("title"), it.getString("body"))
+        BackendNotification(it.getInt("id"), it.getString("severity"), it.getString("title"), it.getString("body"), it.millis("at"), it.optString("kind"))
     }
 
     fun audit(): List<AuditEntry> = list("/v1/audit").map {

@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import `in`.karthik.sitepulse.data.AuditEntry
 import `in`.karthik.sitepulse.data.BackendClient
@@ -35,6 +36,9 @@ import `in`.karthik.sitepulse.data.ProviderStatus
 import `in`.karthik.sitepulse.data.Recovery
 import `in`.karthik.sitepulse.data.RecoverySettings
 import `in`.karthik.sitepulse.data.SiteStore
+import `in`.karthik.sitepulse.data.Wake
+import `in`.karthik.sitepulse.work.AlertAlarm
+import `in`.karthik.sitepulse.work.AlertPoller
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,6 +60,7 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
     var editing by remember { mutableStateOf<BackendSite?>(null) }
     var disconnecting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current.applicationContext
 
     fun run(success: String? = null, work: (BackendClient) -> Unit = {}) {
         val current = connection ?: return
@@ -105,7 +110,11 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
                     scope.launch {
                         try {
                             val paired = withContext(Dispatchers.IO) {
-                                BackendClient.pair(clean, code, "${Build.MANUFACTURER} ${Build.MODEL}").also(backend::save)
+                                BackendClient.pair(clean, code, "${Build.MANUFACTURER} ${Build.MODEL}").also(backend::save).also {
+                                    // Marks older messages as history, and starts the timer.
+                                    AlertPoller.poll(context, Wake.OPENED)
+                                    AlertAlarm.schedule(context)
+                                }
                             }
                             busy = false
                             connection = paired

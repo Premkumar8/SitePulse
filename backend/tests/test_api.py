@@ -185,3 +185,25 @@ def test_scheduled_runs_do_not_overlap(world, services):
     world.now += 291  # a run that was cut off must not block the next ones
     assert services.monitor.run_once() is True
     assert services.monitor.run_once() is True
+
+
+def test_push_message_wakes_the_phone_without_the_text(tmp_path):
+    from sitepulse.notify import FirebasePush
+    seen = []
+    push = FirebasePush('{"project_id": "p1"}', client_for(lambda r: seen.append(r) or httpx.Response(200, json={})))
+    push._token, push._expires = "at", 9e12
+    for severity, kind, priority in (("CRITICAL", "outage", "high"), ("INFO", "resolved", "high"), ("WARNING", "visual", "normal")):
+        assert push("phone", {"id": 7, "title": "Secret client", "body": "B", "kind": kind, "link": "", "severity": severity})
+        assert b"Secret client" not in seen[-1].content
+        assert f'"priority":"{priority}"'.encode() in seen[-1].content.replace(b": ", b":")
+
+
+def test_push_settings_are_sent_only_when_complete_and_only_to_paired_phones(world, services, api):
+    assert api.get("/v1/push-config").status_code == 404
+    services.push_project = "p1"
+    object.__setattr__(services.config, "fcm_app_id", "1:2:android:3")
+    object.__setattr__(services.config, "fcm_api_key", "public")
+    assert api.get("/v1/push-config").status_code == 404
+    object.__setattr__(services.config, "fcm_sender_id", "2")
+    assert api.get("/v1/push-config").json() == {"project_id": "p1", "app_id": "1:2:android:3", "api_key": "public", "sender_id": "2"}
+    assert api.get("/v1/push-config", headers={"Authorization": "Bearer wrong"}).status_code == 401

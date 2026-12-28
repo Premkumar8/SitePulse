@@ -166,3 +166,42 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add . && git commit -qm "Device check: ${{ job.status }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-device
+
+  # Closed-app alerts take an hour in real time. Put [alerts] in the commit message.
+  alerts:
+    needs: build
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[alerts]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q -r backend/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: SitePulse-apk
+          path: new
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Simulated outage and recovery with the app closed on Android 12
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: ./scripts/alert-check.sh new/app-release.apk alert-report
+      - name: Record the result on the ci-alerts branch
+        if: always()
+        run: |
+          mkdir -p alert-report && cd alert-report
+          { echo "commit: ${{ github.sha }}"; echo "status: ${{ job.status }}"; } >> alerts.txt
+          git init -q -b ci-alerts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Alert check: ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-alerts

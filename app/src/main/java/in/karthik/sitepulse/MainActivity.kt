@@ -54,6 +54,7 @@ import `in`.karthik.sitepulse.data.Agent
 import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.AlertStore
+import `in`.karthik.sitepulse.data.BackendClient
 import `in`.karthik.sitepulse.data.BackendStore
 import `in`.karthik.sitepulse.data.CheckRunner
 import `in`.karthik.sitepulse.data.DoctorReport
@@ -69,10 +70,15 @@ import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteStore
 import `in`.karthik.sitepulse.data.VaultEntry
 import `in`.karthik.sitepulse.data.VaultStore
+import `in`.karthik.sitepulse.data.Wake
 import `in`.karthik.sitepulse.ui.*
+import `in`.karthik.sitepulse.work.AlertAlarm
+import `in`.karthik.sitepulse.work.AlertPoller
 import `in`.karthik.sitepulse.work.BriefingWorker
 import `in`.karthik.sitepulse.work.CheckScheduler
+import `in`.karthik.sitepulse.work.LiveWatchService
 import `in`.karthik.sitepulse.work.Notifier
+import `in`.karthik.sitepulse.work.Push
 import `in`.karthik.sitepulse.work.StatusWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,6 +112,7 @@ class MainActivity : FragmentActivity() {
     private var healthOpen by mutableStateOf(false)
     private var demoOpen by mutableStateOf(false)
     private var measuring by mutableStateOf<Site?>(null)
+    private var closedAppOpen by mutableStateOf(false)
     private var incidentsOpen by mutableStateOf(false)
     private var themeMode by mutableStateOf(ThemeMode.DARK)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -156,6 +163,9 @@ class MainActivity : FragmentActivity() {
         CheckScheduler.schedule(this, store.intervalMinutes)
         BriefingWorker.schedule(this, agents.briefingHour)
         Notifier.createChannels(this)
+        AlertAlarm.noticeForceStop(this)
+        AlertAlarm.schedule(this)
+        LiveWatchService.keep(this)
         if (Build.VERSION.SDK_INT >= 33 && !Notifier.canNotify(this)) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         if (savedInstanceState == null) follow(intent)
         setContent {
@@ -172,6 +182,23 @@ class MainActivity : FragmentActivity() {
                 SitePulseApp()
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AlertPoller.appOnScreen = true
+        val app = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (backend.connection() == null) return@launch
+            AlertPoller.poll(app, Wake.OPENED)
+            AlertAlarm.schedule(app)
+            backend.connection()?.let { Push.register(app, BackendClient(it)) }
+        }
+    }
+
+    override fun onStop() {
+        AlertPoller.appOnScreen = false
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -236,6 +263,12 @@ class MainActivity : FragmentActivity() {
         val siteBeingInspected = inspecting
         if (cloudOpen) {
             FullScreen(onBack = { cloudOpen = false }) { CloudScreen(store, backend, onClose = { cloudOpen = false }) }
+            return
+        }
+        if (closedAppOpen) {
+            FullScreen(onBack = { closedAppOpen = false }) {
+                ClosedAppScreen(backend, alerts, onConnect = { closedAppOpen = false; cloudOpen = true }, onClose = { closedAppOpen = false })
+            }
             return
         }
         if (dataOpen) {
@@ -738,6 +771,10 @@ class MainActivity : FragmentActivity() {
             Panel(onClick = { alertsOpen = true }) {
                 PanelTitle("Notifications")
                 Caption("Alert history, quiet hours and settings per website.")
+            }
+            Panel(onClick = { closedAppOpen = true }) {
+                PanelTitle("Alerts with the app closed")
+                Caption("Test them, and see whether Android delays them.")
             }
             Panel(onClick = { dataOpen = true }) {
                 PanelTitle("Backup")

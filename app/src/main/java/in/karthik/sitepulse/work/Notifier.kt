@@ -15,6 +15,7 @@ import `in`.karthik.sitepulse.MainActivity
 import `in`.karthik.sitepulse.R
 import `in`.karthik.sitepulse.data.Alert
 import `in`.karthik.sitepulse.data.AlertStore
+import `in`.karthik.sitepulse.data.Arrival
 import `in`.karthik.sitepulse.data.BackendNotification
 import `in`.karthik.sitepulse.data.Delivery
 import `in`.karthik.sitepulse.data.IncidentChange
@@ -66,10 +67,19 @@ object Notifier {
         deliver(context, alert, incident.id.hashCode(), CHANNEL_MONITORING)
     }
 
-    fun showFromBackend(context: Context, n: BackendNotification, sites: List<Site>) {
+    fun showFromBackend(context: Context, n: BackendNotification, sites: List<Site>, arrival: Arrival) {
         val site = sites.filter { n.title.startsWith(it.name) }.maxByOrNull { it.name.length }
-        val alert = Alert("backend-${n.id}", System.currentTimeMillis(), n.severity, n.title, n.body, "Backend", site?.url)
+        val alert = Alert(
+            "backend-${n.id}-${n.at}", System.currentTimeMillis(), if (n.kind == "test") "TEST" else n.severity, n.title, n.body, "Backend", site?.url,
+            arrival = arrival.text(), handsFree = arrival.handsFree,
+        )
         deliver(context, alert, alert.id.hashCode(), CHANNEL_BACKEND)
+    }
+
+    fun showBackendSilent(context: Context) {
+        val now = System.currentTimeMillis()
+        val alert = Alert("silent-$now", now, "WARNING", "Cloud backend does not answer", "Alerts from the backend cannot arrive until it answers again. This phone keeps checking by itself.", "This phone")
+        deliver(context, alert, 4, CHANNEL_BACKEND)
     }
 
     fun showFollowUp(context: Context, lead: Lead) {
