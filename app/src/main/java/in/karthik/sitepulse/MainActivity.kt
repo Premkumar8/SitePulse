@@ -60,6 +60,8 @@ import `in`.karthik.sitepulse.data.DoctorReport
 import `in`.karthik.sitepulse.data.HealthState
 import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.BusinessHealth
+import `in`.karthik.sitepulse.data.DomainNames
 import `in`.karthik.sitepulse.data.RenewalStore
 import `in`.karthik.sitepulse.data.SpeedStore
 import `in`.karthik.sitepulse.data.SalesStore
@@ -101,6 +103,8 @@ class MainActivity : FragmentActivity() {
     private var alertsOpen by mutableStateOf(false)
     private var githubOpen by mutableStateOf(false)
     private var dataOpen by mutableStateOf(false)
+    private var healthOpen by mutableStateOf(false)
+    private var demoOpen by mutableStateOf(false)
     private var measuring by mutableStateOf<Site?>(null)
     private var incidentsOpen by mutableStateOf(false)
     private var themeMode by mutableStateOf(ThemeMode.DARK)
@@ -246,13 +250,27 @@ class MainActivity : FragmentActivity() {
             }
             return
         }
+        if (demoOpen) {
+            FullScreen(onBack = { demoOpen = false }) { DemoScreen(onClose = { demoOpen = false }) }
+            return
+        }
+        if (healthOpen) {
+            FullScreen(onBack = { healthOpen = false }) {
+                val areas = remember(version) {
+                    val domains = sites.mapNotNull { DomainNames.registered(it.url) }.distinct().mapNotNull { d -> renewals.record(d)?.expiresAt?.let { d to it } }.toMap()
+                    BusinessHealth.areas(store, sales, marketing, domains, PrefsKeyValueStore(this, "backup_info").get("last")?.toLongOrNull(), System.currentTimeMillis())
+                }
+                BusinessScreen(areas, onClose = { healthOpen = false })
+            }
+            return
+        }
         measuring?.let { site ->
             FullScreen(onBack = { measuring = null }) { SpeedScreen(site, speeds, onClose = { measuring = null }) }
             return
         }
         if (incidentsOpen) {
             val close = { incidentsOpen = false; requestedIncident = null }
-            FullScreen(onBack = close) { IncidentsScreen(incidents, requestedIncident, onOpenSite = { close(); showSite(it) }) }
+            FullScreen(onBack = close) { IncidentsScreen(incidents, requestedIncident, store, onOpenSite = { close(); showSite(it) }) }
             return
         }
         if (githubOpen) {
@@ -457,6 +475,7 @@ class MainActivity : FragmentActivity() {
                     Panel(onClick = { incidentsOpen = true }) {
                         BodyText(if (open == 0) "Incidents: none open" else "Incidents: $open open", if (open == 0) Palette.Body else Palette.Coral)
                     }
+                    Panel(onClick = { healthOpen = true }) { BodyText("Business health") }
                     Caption("All sites")
                 }
             }
@@ -722,6 +741,10 @@ class MainActivity : FragmentActivity() {
             Panel(onClick = { dataOpen = true }) {
                 PanelTitle("Backup")
                 Caption("Save your websites, leads and campaigns in a file, or restore them.")
+            }
+            Panel(onClick = { demoOpen = true }) {
+                PanelTitle("Demo for customers")
+                Caption("Shows the app with invented websites. Your own data stays hidden.")
             }
             Panel(onClick = { githubOpen = true }) {
                 PanelTitle("GitHub and app updates")

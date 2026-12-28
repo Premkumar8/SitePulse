@@ -90,6 +90,10 @@ class SiteStore(private val kv: KeyValueStore) {
     fun incidents(): List<Incident> =
         kv.get(KEY_INCIDENTS)?.let { raw -> JSONArray(raw).objects().map { it.toIncident() } } ?: emptyList()
 
+    /** What the user wrote about how an incident was solved. */
+    fun solution(incidentId: String): String? = kv.get("solution:$incidentId")
+    fun saveSolution(incidentId: String, text: String) = kv.put("solution:$incidentId", text.trim().take(500).ifEmpty { null })
+
     fun activeIncident(url: String): Incident? = incidents().firstOrNull { it.siteUrl == url && it.active }
 
     /** Applies one report to the site's incident as a single step, so parallel checks cannot lose updates. */
@@ -113,6 +117,7 @@ class SiteStore(private val kv: KeyValueStore) {
     fun forgetIncidents(before: Long): Int = synchronized(LOCK) {
         val all = incidents()
         val keep = all.filter { it.active || (it.resolvedAt ?: it.openedAt) >= before }
+        (all - keep.toSet()).forEach { kv.put("solution:${it.id}", null) }
         if (keep.size < all.size) kv.put(KEY_INCIDENTS, JSONArray().also { a -> keep.forEach { a.put(it.toJson()) } }.toString())
         all.size - keep.size
     }

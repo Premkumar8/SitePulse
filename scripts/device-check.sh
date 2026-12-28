@@ -31,6 +31,7 @@ say "before: $BEFORE"; say "after: $(adb shell dumpsys package $APP | grep -m1 v
 start; alive "updated app opens"; shot 01-after-update
 tap "Check everything"; sleep 100; shot 02-home
 sees "Amutha Surabi"
+tap "Business health"; sees "Domains and certificates"; shot 37-business; adb shell input keyevent BACK; sleep 1
 tap "Amutha Surabi"; shot 03-site
 tap "Visual inspection"; sees "Connect the backend"; shot 04-visual
 adb shell input keyevent BACK; sleep 2
@@ -62,7 +63,12 @@ tap "More"; sees "Background checks"; shot 09-more
 for _ in 1 2 3; do dump | grep -qF "Schedule: active" && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done
 sees "Schedule: active"
 adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"
-tap "Backup"; sees "Save a backup"; shot 23-backup
+tap "Demo for customers"; sleep 4; sees "Break the menu"; shot 33-demo
+tap "Break the menu"; sleep 2; sees "Restaurant menu unavailable"; shot 34-demo-broken
+tap "Incidents"; sees "What helped: The free database"; shot 35-demo-incidents
+tap "Business"; sees "Do this first"; shot 36-demo-business
+if dump | grep -qiE "amutha|surabi|eagle"; then fail "demo hides real websites"; else pass "demo hides real websites"; fi
+tap "Close"; tap "Backup"; sees "Save a backup"; shot 23-backup
 adb shell input keyevent BACK; sleep 2
 tap "Notifications"; sees "Quiet hours"; shot 15-notifications
 adb shell input keyevent BACK; sleep 2
