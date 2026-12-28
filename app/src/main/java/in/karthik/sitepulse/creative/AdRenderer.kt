@@ -30,6 +30,8 @@ enum class AdFont(val label: String, val family: String) { SANS("Modern", "sans-
 data class AdContent(
     val brand: String, val headline: String, val subline: String, val points: List<String>, val price: String, val button: String, val contact: String,
     val qrLink: String = "", val picture: Bitmap? = null, val logo: Bitmap? = null, val accent: Int? = null, val font: AdFont = AdFont.SANS,
+    /** Shows the picture on the screen of a drawn phone. */
+    val phone: Boolean = false,
 )
 
 private fun c(hex: String) = Color.parseColor(hex)
@@ -57,27 +59,58 @@ object AdRenderer {
 
     fun render(template: AdTemplate, content: AdContent, size: AdSize): Bitmap {
         val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val w = size.width.toFloat()
-        val h = size.height.toFloat()
+        draw(Canvas(bitmap), template, content, size.width.toFloat(), size.height.toFloat())
+        return bitmap
+    }
+
+    /** Draws on any canvas, also on the page of a PDF. */
+    fun draw(canvas: Canvas, template: AdTemplate, content: AdContent, w: Float, h: Float) {
         val unit = minOf(w, h) / 100f
         backdrop(canvas, template, w, h, unit)
 
         val margin = unit * if (template.backdrop == Backdrop.CARD || template.backdrop == Backdrop.FRAME) 13 else 8
         val left = margin + if (template.backdrop == Backdrop.STRIPE) unit * 4 else 0f
         val area = RectF(left, margin, w - margin, h - margin)
-        val media = listOfNotNull(content.picture, qr(content.qrLink))
+        val inPhone = content.phone && content.picture != null
+        val media = listOfNotNull(content.picture?.let { if (inPhone) phone(it) else it }, qr(content.qrLink))
+        val share = if (inPhone) 0.52f else 0.36f
         val text = RectF(area)
         if (media.isNotEmpty()) {
             val space = if (w > h * 1.2f) {
-                RectF(area.right - area.width() * 0.36f, area.top, area.right, area.bottom).also { text.right = it.left - unit * 4 }
+                RectF(area.right - area.width() * if (inPhone) 0.4f else share, area.top, area.right, area.bottom).also { text.right = it.left - unit * 4 }
             } else {
-                RectF(area.left, area.bottom - area.height() * 0.36f, area.right, area.bottom).also { text.bottom = it.top - unit * 3 }
+                RectF(area.left, area.bottom - area.height() * share, area.right, area.bottom).also { text.bottom = it.top - unit * 3 }
             }
-            drawMedia(canvas, media, space, unit)
+            drawMedia(canvas, media, space, unit, frameless = if (inPhone) media.first() else null)
         }
         drawText(canvas, template, content, text, unit)
-        return bitmap
+    }
+
+    /** A drawn, brandless phone. The screenshot is never stretched: what does not fit at the bottom is left out. */
+    fun phone(screenshot: Bitmap): Bitmap {
+        val width = 540
+        val height = 1130
+        val edge = 22f
+        val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(image)
+        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), 74f, 74f, fill(c("#94A3B8")))
+        canvas.drawRoundRect(RectF(5f, 5f, width - 5f, height - 5f), 70f, 70f, fill(c("#0B1220")))
+        val screen = RectF(edge, edge, width - edge, height - edge)
+        canvas.save()
+        canvas.clipPath(Path().apply { addRoundRect(screen, 54f, 54f, Path.Direction.CW) })
+        canvas.drawColor(Color.WHITE)
+        // Portrait screenshots fill the screen. Wide ones are shown whole in the middle.
+        val fillScale = maxOf(screen.width() / screenshot.width, screen.height() / screenshot.height)
+        val widthScale = screen.width() / screenshot.width
+        val scale = if (fillScale <= widthScale * 1.15f) fillScale else widthScale
+        val w = screenshot.width * scale
+        val h = screenshot.height * scale
+        val left = screen.centerX() - w / 2
+        val top = if (h >= screen.height()) screen.top else screen.centerY() - h / 2
+        canvas.drawBitmap(screenshot, null, RectF(left, top, left + w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
+        canvas.restore()
+        canvas.drawCircle(width / 2f, edge + 24f, 11f, fill(c("#0B1220")))
+        return image
     }
 
     fun qr(link: String): Bitmap? {
@@ -182,7 +215,7 @@ object AdRenderer {
             .build()
     }
 
-    private fun drawMedia(canvas: Canvas, media: List<Bitmap>, area: RectF, unit: Float) {
+    private fun drawMedia(canvas: Canvas, media: List<Bitmap>, area: RectF, unit: Float, frameless: Bitmap?) {
         val across = area.width() > area.height()
         val gap = unit * 3
         val n = media.size
@@ -195,7 +228,7 @@ object AdRenderer {
             val halfH = image.height * scale / 2
             val box = RectF(cell.centerX() - halfW, cell.centerY() - halfH, cell.centerX() + halfW, cell.centerY() + halfH)
             val frame = RectF(box).apply { inset(-border, -border) }
-            canvas.drawRoundRect(frame, unit * 2, unit * 2, fill(if (image.width == image.height) Color.WHITE else c("#0B1220")))
+            if (image !== frameless) canvas.drawRoundRect(frame, unit * 2, unit * 2, fill(if (image.width == image.height) Color.WHITE else c("#0B1220")))
             canvas.drawBitmap(image, null, box, Paint(Paint.FILTER_BITMAP_FLAG))
         }
     }

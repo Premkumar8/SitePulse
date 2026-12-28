@@ -79,7 +79,7 @@ object Backup {
         }
         SiteStore(kv("sitepulse")).apply { sites().forEach { profile(it); history(it.url); latestDoctorReport(it.url); uptime(it.url) }; incidents() }
         SalesStore(kv("sales")).apply { leads(); quotes() }
-        MarketingStore(kv("marketing")).apply { company; products(); campaigns() }
+        MarketingStore(kv("marketing")).apply { company; products(); campaigns(); projects() }
         AlertStore(kv("alerts")).all()
         AgentStore(kv("agents")).runs()
     }

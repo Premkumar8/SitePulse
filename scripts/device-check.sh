@@ -60,6 +60,12 @@ adb shell input keyevent BACK; sleep 1
 adb shell input swipe 540 1500 540 900 300; sleep 1; tap "Market this software"; sees "Prepare campaign"; tap "Italian"; sees "Let somebody who speaks"; find_text 'text="Prepare campaign"'; tap "Prepare campaign"; sleep 2; sees "Design a poster for this"; shot 19-campaign
 adb shell input keyevent BACK; sleep 1
 adb shell input swipe 540 800 540 1700 300; adb shell input swipe 540 800 540 1700 300; sleep 1
+tap "Portfolio and case studies"; tap "Add a project"; sees "The customer allowed me to use their name"; shot 38-project
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
+find_text 'text="Slides and carousel"'; tap "Slides and carousel"; sleep 8; sees "Share 7 pictures"; shot 39-carousel
+tap "Presentation"; sleep 8; sees "Share PDF"; shot 40-presentation; tap "Share PDF"; sleep 5; shot 41-share
+adb shell input keyevent BACK; sleep 1; dump | grep -qF "Slides for" && adb shell input keyevent BACK; sleep 1
+for _ in 1 2 3; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Leads and quotations"; tap "Add lead"; sees "Phone with country code"; shot 20-lead
 adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
 tap "More"; shot 09-more; find_text "Background checks"; sees "Background checks"

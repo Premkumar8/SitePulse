@@ -261,6 +261,20 @@ class MarketingStore(private val kv: KeyValueStore) {
     }.toString())
 
     /** Newest first. */
+    fun projects(): List<Project> = kv.get("projects")?.let { raw ->
+        JSONArray(raw).objects().map {
+            Project(it.getString("id"), it.getString("title"), it.getString("customer"), it.getString("description"), it.getBoolean("mayName"),
+                it.getString("problem"), it.getString("solution"), it.getString("result"), it.getString("year"), it.getString("siteUrl"))
+        }
+    } ?: emptyList()
+
+    fun saveProjects(projects: List<Project>) = kv.put("projects", JSONArray().also { a ->
+        projects.forEach {
+            a.put(JSONObject().put("id", it.id).put("title", it.title).put("customer", it.customer).put("description", it.description).put("mayName", it.mayName)
+                .put("problem", it.problem).put("solution", it.solution).put("result", it.result).put("year", it.year).put("siteUrl", it.siteUrl))
+        }
+    }.toString())
+
     fun campaigns(): List<Campaign> = kv.get("campaigns")?.let { raw ->
         JSONArray(raw).objects().map { o ->
             Campaign(

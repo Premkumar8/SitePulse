@@ -11,7 +11,9 @@ import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import `in`.karthik.sitepulse.data.Company
 import `in`.karthik.sitepulse.data.Currency
+import `in`.karthik.sitepulse.data.Decks
 import `in`.karthik.sitepulse.data.MarketingStore
+import `in`.karthik.sitepulse.data.Project
 import `in`.karthik.sitepulse.data.Quote
 import `in`.karthik.sitepulse.data.QuoteItem
 import `in`.karthik.sitepulse.data.QuoteType
@@ -96,5 +98,36 @@ class CreativeTest {
         val long = pages(25, 30)
         assertTrue(long.size >= 2)
         sheet("quotation", short + long, 4, 800)
+    }
+
+    private val shop = MarketingStore.DEFAULT_PRODUCTS.first()
+
+    @Test
+    fun slides_andPhone_areDrawn() {
+        val projects = listOf(Project("1", "Digital menu", "Green Leaf", "A restaurant in Bari", problem = "Printed menus were outdated.", solution = "A menu that opens in the phone browser.", result = "Prices change in a minute."))
+        sheet("carousel", Decks.carousel(shop, company).map { SlideRenderer.image(it, company.name, AD_TEMPLATES[3], AdSize.PORTRAIT) }, 6, 400)
+        sheet("presentation", Decks.presentation(shop, company, projects).map { SlideRenderer.image(it, company.name, AD_TEMPLATES[0], AdSize.WIDE) }, 3, 700)
+        fun screenshot(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { image ->
+            Canvas(image).apply { drawColor(Color.parseColor("#FEF3C7")); drawRect(0f, 0f, w.toFloat(), h / 8f, Paint().apply { color = Color.parseColor("#B45309") }) }
+        }
+        val phones = listOf(1080 to 2340, 1080 to 1920, 1600 to 900).map { (w, h) -> ad.copy(picture = screenshot(w, h), phone = true) }
+        sheet("phones", phones.map { AdRenderer.render(AD_TEMPLATES[8], it, AdSize.PORTRAIT) } + phones.take(1).flatMap { p -> listOf(AdSize.STORY, AdSize.WIDE, AdSize.SQUARE).map { AdRenderer.render(AD_TEMPLATES[2], p, it) } }, 6, 400)
+    }
+
+    @Test
+    fun portfolio_isDrawn_andRefusesToNameACustomerWithoutPermission() {
+        val project = Project("1", "Digital menu", "Green Leaf", "A restaurant in Bari", problem = "Printed menus were outdated and expensive to change. ".repeat(4), solution = "A menu that opens in the phone browser. ".repeat(5), result = "Prices change in a minute.", year = "2026")
+        fun pages(projects: List<Project>): List<Bitmap> {
+            val out = mutableListOf<Bitmap>()
+            PortfolioPdf.draw(projects.map { it to "99.9% of the checks in the last 30 days passed. Measured by Site Pulse." }, company) {
+                val page = Bitmap.createBitmap(QuotePdf.WIDTH * 2, QuotePdf.HEIGHT * 2, Bitmap.Config.ARGB_8888).also { out += it }
+                Canvas(page).apply { drawColor(Color.WHITE); scale(2f, 2f) }
+            }
+            return out
+        }
+        val many = pages(List(5) { project })
+        assertTrue(many.size >= 2)
+        sheet("portfolio", pages(listOf(project)) + many, 4, 800)
+        assertTrue(runCatching { pages(listOf(project.copy(title = "Menu for Green Leaf"))) }.isFailure)
     }
 }

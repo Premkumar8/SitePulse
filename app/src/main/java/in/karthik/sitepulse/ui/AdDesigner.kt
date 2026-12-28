@@ -147,10 +147,11 @@ fun AdDesigner(product: Product?, company: Company, onBack: () -> Unit) {
             OutlinedButton(onClick = { if (content.picture == null) picture.launch("image/*") else content = content.copy(picture = null) }) { Text(if (content.picture == null) "Add picture" else "Remove picture") }
             OutlinedButton(onClick = { if (content.logo == null) logo.launch("image/*") else content = content.copy(logo = null) }) { Text(if (content.logo == null) "Add logo" else "Remove logo") }
         }
+        if (content.picture != null) SwitchRow("Show the picture on a phone", content.phone) { content = content.copy(phone = it) }
         Caption("Use only screenshots you may show in public, without customer data.")
     }
 }
 
 @Composable
-private fun ScrollRow(content: @Composable () -> Unit) =
+internal fun ScrollRow(content: @Composable () -> Unit) =
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }

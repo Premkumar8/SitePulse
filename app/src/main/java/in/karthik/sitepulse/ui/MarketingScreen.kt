@@ -41,6 +41,7 @@ import `in`.karthik.sitepulse.data.Language
 import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.Product
 import `in`.karthik.sitepulse.data.SalesStore
+import `in`.karthik.sitepulse.data.SiteStore
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -55,11 +56,13 @@ private sealed interface Page {
     data object MyCompany : Page
     data object Leads : Page
     data object Opportunities : Page
+    data object Portfolio : Page
+    data class Slides(val product: Product) : Page
 }
 
 /** Everything here stays on the phone until the user shares it. */
 @Composable
-fun MarketingScreen(marketing: MarketingStore, sales: SalesStore) {
+fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteStore) {
     var page by remember { mutableStateOf<Page>(Page.Home) }
     var version by remember { mutableStateOf(0) }
     val home: () -> Unit = { page = Page.Home; version += 1 }
@@ -82,11 +85,14 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore) {
         is Page.Show -> CampaignPage(now.campaignId, marketing, onBack = home, onDesign = { page = Page.Design(it) })
         is Page.Design -> AdDesigner(now.product, marketing.company, onBack = home)
         Page.MyCompany -> CompanyEditor(marketing.company, onCancel = home) { marketing.company = it; home() }
+        Page.Portfolio -> PortfolioScreen(marketing, sites, home)
+        is Page.Slides -> SlidesScreen(now.product, marketing, home)
         Page.Opportunities -> IdeasPage(marketing, home)
         Page.Leads -> LeadsScreen(sales, marketing, onBack = home)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version: Int, onOpen: (Page) -> Unit) {
     val products = remember(version) { marketing.products() }
@@ -115,6 +121,12 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 Caption("Posters, stories and banners from 15 templates. Works offline and is free.")
             }
         }
+        item {
+            Panel(onClick = { onOpen(Page.Portfolio) }) {
+                PanelTitle("Portfolio and case studies")
+                Caption("Show finished work to new customers.")
+            }
+        }
         item { Caption("Software you sell") }
         items(products, key = { it.id }) { product ->
             Panel {
@@ -122,7 +134,10 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 Caption("For ${product.audience.lowercase()}")
                 BodyText(if (product.features.isEmpty()) "No confirmed features yet, so texts stay general." else product.features.joinToString("\n") { "✓ $it" })
                 Button(onClick = { onOpen(Page.Market(product)) }) { Text("Market this software") }
-                Column { TextButton(onClick = { onOpen(Page.EditProduct(product)) }) { Text("Edit") } }
+                FlowRow {
+                    TextButton(onClick = { onOpen(Page.Slides(product)) }) { Text("Slides and carousel") }
+                    TextButton(onClick = { onOpen(Page.EditProduct(product)) }) { Text("Edit") }
+                }
             }
         }
         item { OutlinedButton(onClick = { onOpen(Page.EditProduct(null)) }) { Text("Add software") } }

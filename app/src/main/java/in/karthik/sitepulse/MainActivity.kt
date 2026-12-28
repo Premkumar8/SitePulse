@@ -368,7 +368,7 @@ class MainActivity : FragmentActivity() {
                         onShow = ::showSite,
                     )
                     2 -> AgentsScreen(store, agents, backend, chat, onShowSite = ::showSite, onChanged = { version++ })
-                    3 -> MarketingScreen(marketing, sales)
+                    3 -> MarketingScreen(marketing, sales, store)
                     else -> SettingsScreen(onOpenGithub = ::open)
                 }
             }

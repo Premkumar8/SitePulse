@@ -53,6 +53,15 @@ object Sharing {
         context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** Several pictures at once, for a carousel. */
+    fun files(context: Context, files: List<Pair<String, ByteArray>>, mime: String) {
+        val folder = File(context.cacheDir, "share").apply { mkdirs() }
+        val uris = ArrayList(files.map { (name, bytes) -> FileProvider.getUriForFile(context, context.packageName + ".files", File(folder, name).apply { writeBytes(bytes) }) })
+        val intent = Intent(Intent.ACTION_SEND_MULTIPLE).setType(mime).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        intent.clipData = ClipData.newRawUri(null, uris.first()).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     fun text(context: Context, text: String) {
         val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -113,7 +122,7 @@ object QuotePdf {
     private val GRAY = Color.parseColor("#55606E")
     private val ACCENT = Color.parseColor("#0F766E")
 
-    private class Writer(private val newPage: () -> Canvas) {
+    internal class Writer(private val newPage: () -> Canvas) {
         private var canvas = newPage()
         private var y = MARGIN
 
@@ -141,6 +150,9 @@ object QuotePdf {
         }
 
         fun space(height: Float) { y += height }
+
+        /** Starts a new page when less than [height] is left, so that a heading never stands alone. */
+        fun keepTogether(height: Float) = need(height)
 
         fun text(text: String, size: Float, bold: Boolean = false, color: Int = Color.BLACK) {
             // One paragraph at a time, so that long terms continue on the next page.
