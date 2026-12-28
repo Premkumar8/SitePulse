@@ -79,7 +79,7 @@ fun AdDesigner(product: Product?, company: Company, onBack: () -> Unit) {
         mutableStateOf(
             AdContent(
                 brand = company.name, headline = product?.name ?: "Your headline", subline = product?.problem ?: "One sentence about the customer's problem.",
-                points = product?.features ?: emptyList(), price = "", button = "Book a free demo", contact = listOf(company.phone, company.email).filter { it.isNotBlank() }.joinToString("  ·  "),
+                points = product?.features?.take(3) ?: emptyList(), price = "", button = "Book a free demo", contact = listOf(company.phone, company.email).filter { it.isNotBlank() }.joinToString("  ·  "),
             )
         )
     }

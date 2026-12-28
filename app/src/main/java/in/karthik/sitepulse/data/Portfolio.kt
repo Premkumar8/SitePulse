@@ -52,7 +52,7 @@ object Decks {
         product.features.chunked(POINTS).forEachIndexed { i, part -> add(Slide(if (i == 0) "What it does today" else "What else it does", points = part)) }
         projects.forEach { p -> add(Slide(p.title, (listOf(p.shownCustomer) + listOf("Problem" to p.problem, "What we did" to p.solution, "Result" to p.result).filter { it.second.isNotBlank() }.map { "${it.first}: ${it.second}" }).joinToString("\n"))) }
         add(Slide("How we start", STEPS))
-        add(Slide("Shall we look at your business together?", button = "Book a free demo", contact = contact))
+        add(Slide("Shall we look at your business together?", company.tagline, button = "Book a free demo", contact = contact))
     }
 
     fun carousel(product: Product, company: Company): List<Slide> {

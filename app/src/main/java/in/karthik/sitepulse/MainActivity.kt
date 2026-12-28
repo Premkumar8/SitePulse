@@ -149,6 +149,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        marketing.upgrade()
         themeMode = ThemeMode.entries.firstOrNull { it.name == settingsPrefs.getString("theme", null) } ?: ThemeMode.DARK
         store.correctAddress(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
         vault.move(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)

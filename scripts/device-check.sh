@@ -54,19 +54,22 @@ adb shell input swipe 540 1600 540 700 300; sleep 1; shot 21-domain
 if dump | grep -qE "Date from the registry|registry|renewal date"; then pass "shows the domain panel: $(dump | grep -oE 'Renew before [^"]+|The registry [^"]+|The renewal [^"]+' | head -1)"; else fail "shows the domain panel"; fi
 tap "Page speed"; tap "Measure now"; sleep 25; sees "First content visible"; say "speed: $(dump | grep -oE '(Main content visible|First content visible|Completely loaded|This phone.s browser)[^"]*' | tr '\n' '|')"; shot 22-speed
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
-tap "Marketing"; sees "Restaurant QR Menu Software"; shot 17-marketing
+tap "Marketing"; sees "What to do next"; shot 17-marketing; find_text "Restaurant QR Menu Software"; sees "Restaurant QR Menu Software"; find_text "Planned, not in any advertisement"; sees "Planned, not in any advertisement"; shot 42-product
+for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
 adb shell input keyevent BACK; sleep 1
-adb shell input swipe 540 1500 540 900 300; sleep 1; tap "Market this software"; sees "Prepare campaign"; tap "Italian"; sees "Let somebody who speaks"; find_text 'text="Prepare campaign"'; tap "Prepare campaign"; sleep 2; sees "Design a poster for this"; shot 19-campaign
+find_text 'text="Market this software"'; tap "Market this software"; sees "Prepare campaign"; tap "Italian"; sees "Let somebody who speaks"; find_text 'text="Prepare campaign"'; tap "Prepare campaign"; sleep 2; sees "Design a poster for this"; shot 19-campaign
 adb shell input keyevent BACK; sleep 1
 adb shell input swipe 540 800 540 1700 300; adb shell input swipe 540 800 540 1700 300; sleep 1
-tap "Portfolio and case studies"; tap "Add a project"; sees "The customer allowed me to use their name"; shot 38-project
+find_text "Portfolio and case studies"; tap "Portfolio and case studies"; tap "Add a project"; sees "The customer allowed me to use their name"; shot 38-project
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 find_text 'text="Slides and carousel"'; tap "Slides and carousel"; sleep 8; sees "slides, written from your software"; shot 39-carousel
 tap "Presentation"; sleep 8; sees "Share PDF"; shot 40-presentation; tap "Share PDF"; sleep 5; shot 41-share
 adb shell input keyevent BACK; sleep 1; dump | grep -qF "Slides for" && adb shell input keyevent BACK; sleep 1
 for _ in 1 2 3; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
-tap "Leads and quotations"; tap "Add lead"; sees "Phone with country code"; shot 20-lead
+find_text 'text="What is new"'; tap "What is new"; sleep 6; sees "News, one per line"; shot 43-news; adb shell input keyevent BACK; sleep 1
+for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
+find_text "Leads and quotations"; tap "Leads and quotations"; tap "Add lead"; sees "Phone with country code"; shot 20-lead
 adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
 tap "More"; shot 09-more; find_text "Background checks"; sees "Background checks"
 for _ in 1 2 3; do dump | grep -qF "Schedule: active" && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done

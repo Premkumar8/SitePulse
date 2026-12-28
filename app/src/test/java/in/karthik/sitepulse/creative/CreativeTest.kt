@@ -33,9 +33,9 @@ import java.io.File
 class CreativeTest {
     private val folder = File("build/creative").apply { mkdirs() }
     private val product = MarketingStore.DEFAULT_PRODUCTS.first()
-    private val company = Company("Example Software", "+39 333 000 1111", "info@example.com", "https://example.com", "Via Example 1\n70100 Bari", "IT000")
+    private val company = Company("Example Software", "+39 333 000 1111", "info@example.com", "https://example.com", "Via Example 1\n70100 Bari", "IT000", "Slogan of the company")
     private val link = "https://wa.me/393330001111?text=Hello"
-    private val ad = AdContent(company.name, product.name, product.problem, product.features, "₹14,999", "Book a free demo", company.phone + "  ·  " + company.email)
+    private val ad = AdContent(company.name, product.name, product.problem, product.features.take(3), "₹14,999", "Book a free demo", company.phone + "  ·  " + company.email)
     private val long = ad.copy(
         headline = "உணவகங்களுக்கான டிஜிட்டல் மெனு மென்பொருள் மற்றும் மேலாண்மை அமைப்பு",
         subline = "அச்சிட்ட மெனுவில் விலை மாறியதும் பழையதாகிவிடும். ".repeat(4), points = List(8) { "Point ${it + 1}: " + product.features[it % 2] }, qrLink = link,

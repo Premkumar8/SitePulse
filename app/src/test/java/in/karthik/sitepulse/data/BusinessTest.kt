@@ -47,7 +47,7 @@ class BusinessTest {
 
     @Test
     fun productWithoutFeatures_makesNoFeatureClaims() {
-        val crm = MarketingStore.DEFAULT_PRODUCTS[1]
+        val crm = MarketingStore.DEFAULT_PRODUCTS.first { it.id == "erp" }
         assertTrue(crm.features.isEmpty())
         val c = campaign(crm)
         assertTrue("Only confirmed features" in c.of(AssetType.BROCHURE).single().text)

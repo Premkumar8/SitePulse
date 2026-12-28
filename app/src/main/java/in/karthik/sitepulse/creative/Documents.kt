@@ -93,6 +93,7 @@ object QuotePdf {
         fun money(minor: Long) = Money(minor, quote.currency).toString()
 
         writer.text(company.name.ifBlank { " " }, 20f, true)
+        if (company.tagline.isNotBlank()) writer.text(company.tagline, 10.5f, color = ACCENT)
         writer.text(listOf(company.address, company.phone, company.email, company.website, company.taxId.let { if (it.isBlank()) "" else "Tax ID: $it" }).filter { it.isNotBlank() }.joinToString("\n"), 9.5f, color = GRAY)
         writer.space(22f)
         writer.text(quote.type.title, 17f, true, ACCENT)

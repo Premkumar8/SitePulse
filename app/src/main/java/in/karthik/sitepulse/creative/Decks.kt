@@ -48,6 +48,7 @@ object PortfolioPdf {
         require(projects.all { it.first.leaks().isEmpty() }) { "A customer who did not agree would be named" }
         val writer = QuotePdf.Writer(newPage)
         writer.text(company.name.ifBlank { " " }, 20f, true)
+        if (company.tagline.isNotBlank()) writer.text(company.tagline, 10.5f, color = ACCENT)
         writer.text(listOf(company.phone, company.email, company.website).filter { it.isNotBlank() }.joinToString("  ·  "), 9.5f, color = GRAY)
         writer.space(20f)
         writer.text(if (projects.size == 1) "Case study" else "Our work", 17f, true, ACCENT)

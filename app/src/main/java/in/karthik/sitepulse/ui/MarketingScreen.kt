@@ -38,6 +38,7 @@ import `in`.karthik.sitepulse.data.CampaignWriter
 import `in`.karthik.sitepulse.data.Company
 import `in`.karthik.sitepulse.data.Ideas
 import `in`.karthik.sitepulse.data.Language
+import `in`.karthik.sitepulse.data.MarketingAdvice
 import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.Product
 import `in`.karthik.sitepulse.data.SalesStore
@@ -57,6 +58,7 @@ private sealed interface Page {
     data object Leads : Page
     data object Opportunities : Page
     data object Portfolio : Page
+    data class News(val product: Product) : Page
     data class Slides(val product: Product) : Page
 }
 
@@ -86,6 +88,7 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteSto
         is Page.Design -> AdDesigner(now.product, marketing.company, onBack = home)
         Page.MyCompany -> CompanyEditor(marketing.company, onCancel = home) { marketing.company = it; home() }
         Page.Portfolio -> PortfolioScreen(marketing, sites, home)
+        is Page.News -> AnnouncementScreen(now.product, marketing.company, home)
         is Page.Slides -> SlidesScreen(now.product, marketing, home)
         Page.Opportunities -> IdeasPage(marketing, home)
         Page.Leads -> LeadsScreen(sales, marketing, onBack = home)
@@ -99,6 +102,7 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
     val campaigns = remember(version) { marketing.campaigns() }
     val company = remember(version) { marketing.company }
     val numbers = remember(version) { sales.numbers() }
+    val advice = remember(version) { MarketingAdvice.from(marketing, sales, System.currentTimeMillis()) }
     val due = remember(version) { sales.due(System.currentTimeMillis()).size }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -108,6 +112,7 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 BodyText("Add your business name and phone number first. They appear on posts, ads and quotations.", Palette.Amber)
             }
         }
+        item { AdvicePanel(advice) }
         item {
             Panel(onClick = { onOpen(Page.Leads) }) {
                 PanelTitle("Leads and quotations")
@@ -133,9 +138,11 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 PanelTitle(product.name)
                 Caption("For ${product.audience.lowercase()}")
                 BodyText(if (product.features.isEmpty()) "No confirmed features yet, so texts stay general." else product.features.joinToString("\n") { "✓ $it" })
+                if (product.planned.isNotEmpty()) Caption("Planned, not in any advertisement: ${product.planned.joinToString()}")
                 Button(onClick = { onOpen(Page.Market(product)) }) { Text("Market this software") }
                 FlowRow {
                     TextButton(onClick = { onOpen(Page.Slides(product)) }) { Text("Slides and carousel") }
+                    TextButton(onClick = { onOpen(Page.News(product)) }) { Text("What is new") }
                     TextButton(onClick = { onOpen(Page.EditProduct(product)) }) { Text("Edit") }
                 }
             }
@@ -207,6 +214,7 @@ private fun ProductEditor(product: Product?, onCancel: () -> Unit, onDelete: () 
     var problem by remember { mutableStateOf(product?.problem ?: "") }
     var features by remember { mutableStateOf(product?.features?.joinToString("\n") ?: "") }
     var link by remember { mutableStateOf(product?.link ?: "") }
+    var planned by remember { mutableStateOf(product?.planned?.joinToString("\n") ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
     FormPage(if (product == null) "Add software" else "Edit software", onCancel) {
         Field("Name", name) { name = it }
@@ -214,6 +222,8 @@ private fun ProductEditor(product: Product?, onCancel: () -> Unit, onDelete: () 
         LongField("Which problem does it solve?", problem) { problem = it }
         LongField("Features that work today, one per line", features) { features = it }
         Caption("Campaigns repeat these as facts. Do not name a client or show a client's brand without permission.")
+        LongField("Planned features, one per line", planned) { planned = it }
+        Caption("Only a list for you. Move a line up when it works.")
         Field("Web page for customers (optional)", link) { link = it }
         error?.let { BodyText(it, Palette.Coral) }
         Button(onClick = {
@@ -221,7 +231,8 @@ private fun ProductEditor(product: Product?, onCancel: () -> Unit, onDelete: () 
                 name.isBlank() || audience.isBlank() || problem.isBlank() -> error = "Fill in the name, the buyer and the problem."
                 link.isNotBlank() && !link.trim().startsWith("https://") -> error = "The web page must start with https://"
                 else -> onSave(Product(product?.id ?: "p${System.currentTimeMillis()}", name.trim(), audience.trim(), problem.trim(),
-                    features.lines().map { it.trim() }.filter { it.isNotEmpty() }, link.trim()))
+                    features.lines().map { it.trim() }.filter { it.isNotEmpty() }, link.trim(),
+                    planned.lines().map { it.trim() }.filter { it.isNotEmpty() }))
             }
         }) { Text("Save") }
         if (product != null) TextButton(onClick = onDelete) { Text("Remove from the catalogue", color = Palette.Coral) }
@@ -233,13 +244,14 @@ private fun CompanyEditor(company: Company, onCancel: () -> Unit, onSave: (Compa
     var c by remember { mutableStateOf(company) }
     FormPage("My business", onCancel) {
         Field("Business name", c.name) { c = c.copy(name = it) }
+        Field("Slogan", c.tagline) { c = c.copy(tagline = it) }
         Field("Phone with country code, such as +39", c.phone) { c = c.copy(phone = it) }
         if (c.phone.isNotBlank() && CampaignWriter.whatsApp(c, "x") == null) BodyText("Start with + and the country code, otherwise there is no WhatsApp link.", Palette.Amber)
         Field("Email", c.email) { c = c.copy(email = it) }
         Field("Website", c.website) { c = c.copy(website = it) }
         LongField("Address", c.address) { c = c.copy(address = it) }
         Field("Tax number on quotations (optional)", c.taxId) { c = c.copy(taxId = it) }
-        Button(onClick = { onSave(Company(c.name.trim(), c.phone.trim(), c.email.trim(), c.website.trim(), c.address.trim(), c.taxId.trim())) }) { Text("Save") }
+        Button(onClick = { onSave(Company(c.name.trim(), c.phone.trim(), c.email.trim(), c.website.trim(), c.address.trim(), c.taxId.trim(), c.tagline.trim())) }) { Text("Save") }
     }
 }
 

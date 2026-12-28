@@ -12,10 +12,12 @@ data class Product(
     val problem: String,
     val features: List<String>,
     val link: String = "",
+    /** Ideas that do not exist yet. Shown to the user only, never in a text for customers. */
+    val planned: List<String> = emptyList(),
 )
 
 /** The user's own business, printed on ads, campaigns and proposals. */
-data class Company(val name: String = "", val phone: String = "", val email: String = "", val website: String = "", val address: String = "", val taxId: String = "")
+data class Company(val name: String = "", val phone: String = "", val email: String = "", val website: String = "", val address: String = "", val taxId: String = "", val tagline: String = "")
 
 enum class Language(val label: String) { ENGLISH("English"), TAMIL("Tamil"), TANGLISH("Tanglish"), HINDI("Hindi"), ITALIAN("Italian") }
 
@@ -242,23 +244,32 @@ ${if (p.features.isEmpty()) "" else "<ul>\n" + p.features.joinToString("\n") { "
 class MarketingStore(private val kv: KeyValueStore) {
     var company: Company
         get() = kv.get("company")?.let { JSONObject(it) }?.let {
-            Company(it.getString("name"), it.getString("phone"), it.getString("email"), it.getString("website"), it.getString("address"), it.getString("taxId"))
+            Company(it.getString("name"), it.getString("phone"), it.getString("email"), it.getString("website"), it.getString("address"), it.getString("taxId"), it.optString("tagline"))
         } ?: Company()
         set(c) = kv.put("company", JSONObject().put("name", c.name).put("phone", c.phone).put("email", c.email).put("website", c.website)
-            .put("address", c.address).put("taxId", c.taxId).toString())
+            .put("address", c.address).put("taxId", c.taxId).put("tagline", c.tagline).toString())
 
     fun products(): List<Product> = kv.get("products")?.let { raw ->
         JSONArray(raw).objects().map {
-            Product(it.getString("id"), it.getString("name"), it.getString("audience"), it.getString("problem"), it.getJSONArray("features").strings(), it.getString("link"))
+            Product(it.getString("id"), it.getString("name"), it.getString("audience"), it.getString("problem"), it.getJSONArray("features").strings(), it.getString("link"),
+                it.optJSONArray("planned")?.strings() ?: emptyList())
         }
     } ?: DEFAULT_PRODUCTS
 
     fun saveProducts(products: List<Product>) = kv.put("products", JSONArray().also { a ->
         products.forEach {
             a.put(JSONObject().put("id", it.id).put("name", it.name).put("audience", it.audience).put("problem", it.problem)
-                .put("features", JSONArray(it.features)).put("link", it.link))
+                .put("features", JSONArray(it.features)).put("link", it.link).put("planned", JSONArray(it.planned)))
         }
     }.toString())
+
+    /** Once per store: brings the checked features and the company details into lists that were saved earlier. */
+    fun upgrade() {
+        if (kv.get("catalogue") == CATALOGUE) return
+        company = Catalogue.merge(company)
+        if (kv.get("products") != null) saveProducts(Catalogue.merge(products()))
+        kv.put("catalogue", CATALOGUE)
+    }
 
     /** Newest first. */
     fun projects(): List<Project> = kv.get("projects")?.let { raw ->
@@ -308,16 +319,8 @@ class MarketingStore(private val kv: KeyValueStore) {
     }.toString())
 
     companion object {
-        /** Features are listed only where this app or its checks prove them. The others are for the user to fill in. */
-        val DEFAULT_PRODUCTS = listOf(
-            Product("qr-menu", "Restaurant QR Menu Software", "Restaurant owners", "Printed menus are out of date the day a price changes.",
-                listOf("Digital menu with items and categories", "Opens in the guest's phone browser, with no app to install")),
-            Product("jewellery-crm", "Jewellery CRM", "Jewellery shop owners", "Customer enquiries get lost between WhatsApp, calls and paper notes.", emptyList()),
-            Product("erp", "Custom ERP Development", "Small manufacturers and distributors", "Stock, orders and invoices live in separate Excel files that never agree.", emptyList()),
-            Product("site-pulse", "Site Pulse Website Monitoring", "Businesses that depend on their website", "Most owners hear from a customer that their website is down.",
-                listOf("Checks that the website really works, not only that it opens", "Explains the problem in plain words", "Alerts on your phone")),
-            Product("custom-ai", "Custom AI Software Development", "Business owners with repeated office work", "The same office work is done by hand again every day.", emptyList()),
-        )
+        private const val CATALOGUE = "2"
+        val DEFAULT_PRODUCTS get() = Catalogue.PRODUCTS
     }
 }
 
