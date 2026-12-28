@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-28. Branch `feature/milestones-core`, based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
+Updated 2026-12-28. Branch `feature/reliable-alerts` (build 57, pre-release), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
 
 ## Audit of the starting point
 - Newest release was build 24. `main`, not the default branch `phase-1`, had the newest merged code.
@@ -10,8 +10,11 @@ Updated 2026-12-28. Branch `feature/milestones-core`, based on `main` + `feature
 - Placeholder: AI Agents. It says "Not connected" and is not counted as a feature.
 
 ## Waiting for you
-1. Postponed by you: the watchdog. it runs every 4 to 8 hours instead of hourly (MILESTONES.md, milestone 3).
-2. Marketing: enter your business name and phone, and the real features of the Jewellery CRM, ERP and AI products.
-3. Firebase project, for instant push.
-4. Optional: an AI provider key, and read-only tokens for Vercel, Supabase and private GitHub repositories, entered in Vercel.
-5. Merge `feature/milestones-core` into `main`.
+1. Closed-app test on the OnePlus 7 (TESTING.md).
+2. Approval to update the backend on Vercel. Until then cloud accounts, deployment checks, AI developer and push stay off.
+3. Optional and free: Firebase project (docs/PUSH_SETUP.md).
+4. Optional: read-only tokens for Vercel, Supabase and private GitHub repositories, and an AI provider, entered in Vercel.
+5. Optional: approval to update the visual inspector on the VM, for the product check.
+6. Meta and LinkedIn developer accounts and reviews, for posting.
+7. Postponed by you: the watchdog interval.
+8. Merge into `main`.

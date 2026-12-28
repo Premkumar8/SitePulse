@@ -143,24 +143,24 @@ stay paused that long. Every one of those runs succeeded.
 - [x] The phone wakes itself about a minute after each backend check, also in deep sleep. WorkManager stays as the fallback
 - [x] Every cloud alert records how it arrived: timer, background check or by hand, app open or closed, phone locked, asleep, delay
 - [x] Closed-app test, longest gap, phone settings that delay alerts, and a notice after a force stop
-- [x] Optional live watch with a permanent notification. Compiled and its switch is shown; not yet run for hours on any device
-- [x] Build 53, Android 12 emulator, app swiped away, process ended, phone locked: outage alert 64 s and recovery alert 62 s after the backend reported them
+- [x] Optional live watch with a permanent notification. Compiled and its switch is shown; not yet run for hours
+- [x] Build 56, Android 12 emulator, app swiped away, process ended, phone locked, deep sleep (IDLE): outage alert 67 s and recovery alert 65 s after the backend reported them. 17 of 17 checks passed. Build 57 differs only in the order of entries under Marketing
 - [x] Force stop: nothing arrives, the missed alert appears after opening. Restart: the timer returns after the first unlock
+- [x] Live watch keeps running after the app is swiped away
 - [~] OnePlus 7: only the owner can test it there
 - [!] Instant push: code is ready in the app and the backend, see docs/PUSH_SETUP.md. Never run against real Firebase
 
 ### Other milestones
 - [x] Video from slides, made on the phone. The file was read back outside the app: H.264, 720 x 1280, 30 s, 450 frames
 - [x] Security check of one page: headers, unencrypted parts, published keys and passwords (unit tests, emulator)
-- [~] Visitor tests: rules tested, editor opened on the emulator. A whole journey has not been run yet
+- [x] Visitor tests: a test was created and passed on the emulator
 - [x] Free limits with warnings at 50, 75, 90 and 100%, also in the morning briefing. Numbers are entered by hand
 - [x] Sales totals from CSV files in English, Indian and Italian notation (unit tests). Customers are never stored
-- [~] Market research with OpenStreetMap: query and counting tested; the real service has not been called from the app
+- [x] Market research: a real count for Bari ran on the emulator. At most 600 businesses are counted, and the screen does not say so yet
 - [x] Campaign results per channel. No conclusion before the numbers allow one (unit tests)
 - [~] Before and after slider for customers: compiled, not tried with real pictures
 - [~] Own AI provider on the phone, key encrypted: tested with a simulated provider
 - [~] Deployment guardian, cloud accounts and AI developer: tested with simulated services, not deployed
 
 ## Next task
-The product features the owner chooses first. After that the app language (20).
-Milestones 7, 8 and the deployment part of 9 need tokens or an AI key first. The watchdog decision (milestone 3) is postponed by the owner.
+The owner's closed-app test on the OnePlus 7. Then, with his approval, the backend update and Firebase.
