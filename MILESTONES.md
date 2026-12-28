@@ -201,5 +201,12 @@ The plan was read line by line and every item was searched in the code, not in t
 - [x] Tokens encrypted on the backend, never sent to the phone. Setup: docs/SOCIAL_SETUP.md
 - [!] The new backend part is not deployed. The owner asked not to deploy over the Firebase settings
 
+### Build 61, 28 December 2026
+- [x] Walkthrough on Android 12 with upgrade from build 24: 73 of 73. OpenStreetMap did not answer in this run; the city research was not run on the emulator
+- [x] Closed-app test: 25 of 25, outage alert 68 s and recovery alert 66 s after the backend reported them, phone in deep sleep
+- [x] Demo recording: 22 seconds, H.264, 908 x 1920, watched frame by frame. How smooth it is on a real phone is not known
+- [x] Same certificate as build 24, no secret in the APK
+- [ ] Small: if the sample restaurant was broken by hand before, the guided tour starts with it broken
+
 ## Next task
 Deploy the backend part when the owner agrees. Then tokens, developer apps, and the test on the OnePlus 7.
