@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.selection.selectableGroup
@@ -322,7 +323,11 @@ class MainActivity : FragmentActivity() {
                                     Icon(icon, contentDescription = null)
                                 }
                             },
-                            label = { Text(label, fontSize = 11.sp) },
+                            label = {
+                                // Five labels share the width, so they grow only a little with the text size of the phone.
+                                val scale = LocalDensity.current.fontScale
+                                Text(label, fontSize = (11f * minOf(scale, 1.15f) / scale).sp, maxLines = 1, softWrap = false)
+                            },
                         )
                     }
                 }
@@ -722,6 +727,7 @@ class MainActivity : FragmentActivity() {
                 PanelTitle("GitHub and app updates")
                 Caption("Workflow runs, commits, and new versions of Site Pulse.")
             }
+            MonitoringSettings(store)
             Panel {
                 PanelTitle("Appearance")
                 Column(Modifier.selectableGroup()) {
@@ -731,7 +737,6 @@ class MainActivity : FragmentActivity() {
                 }
             }
             RetentionPanel()
-            MonitoringSettings(store)
             var lockMode by remember { mutableStateOf(vaultLockMode()) }
             Panel {
                 PanelTitle("Login vault lock")
