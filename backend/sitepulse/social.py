@@ -144,17 +144,32 @@ class Social:
         self._db.set_setting("social_accounts", left)
         for post in self.posts():  # an approval for an account that is gone must not come back with a new connection
             if account_id in post["accounts"] and post["status"] in ("DRAFT", "APPROVED"):
-                self._save(post | {"accounts": [a for a in post["accounts"] if a != account_id], "status": "DRAFT", "approval": None})
+                try:
+                    self._save(post, accounts=[a for a in post["accounts"] if a != account_id], status="DRAFT", approval=None)
+                except Refused:
+                    pass  # it is being sent right now, and fails there because the access is gone
         return changed
 
     # --- posts -------------------------------------------------------------------------------------------------
     def posts(self) -> list[dict]:
-        return self._db.setting("social_posts", [])
+        """Newest first."""
+        found = [json.loads(r["value"]) for r in self._db.all("SELECT value FROM settings WHERE key LIKE ?", "social_post:%")]
+        return sorted(found, key=lambda p: -p["id"])[:200]
 
-    def _save(self, post: dict) -> dict:
-        others = [p for p in self.posts() if p["id"] != post["id"]]
-        self._db.set_setting("social_posts", sorted(others + [post], key=lambda p: -p["id"])[:200])
-        return post
+    def _save(self, old: dict, **changes) -> dict:
+        """Succeeds only if nobody changed the post since [old] was read, also across several server instances.
+
+        So two schedulers can never send the same post, and "stop" never gets lost behind "send"."""
+        new = old | changes
+        if self._db.execute("UPDATE settings SET value = ? WHERE key = ? AND value = ?", json.dumps(new), f"social_post:{old['id']}", json.dumps(old)) != 1:
+            raise Refused("The post was changed at the same moment. Look at it again")
+        return new
+
+    def _add(self, post: dict) -> dict:
+        while True:
+            new = {"id": max([p["id"] for p in self.posts()], default=0) + 1} | post
+            if self._db.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING", f"social_post:{new['id']}", json.dumps(new)) == 1:
+                return new
 
     def _get(self, post_id: int) -> dict:
         post = next((p for p in self.posts() if p["id"] == post_id), None)
@@ -202,11 +217,11 @@ class Social:
                 raise Refused("The picture must be a JPG")
             name = "social-" + secrets.token_hex(24) + ".jpg"
             self._db.execute("INSERT INTO files (name, data) VALUES (?, ?)", name, image)
+        fields = {"text": text, "accounts": sorted(set(accounts)), "publish_at": publish_at, "image": name, "status": "DRAFT", "approval": None, "results": {}}
+        saved = self._save(old, **fields) if old else self._add(fields | {"created_at": self._clock(), "stats": {}})
         if old and old["image"] and old["image"] != name:
             self._db.execute("DELETE FROM files WHERE name = ?", old["image"])
-        new_id = post_id or max([p["id"] for p in self.posts()], default=0) + 1
-        return self._save({"id": new_id, "text": text, "accounts": sorted(set(accounts)), "publish_at": publish_at, "image": name, "status": "DRAFT",
-                           "approval": None, "created_at": old["created_at"] if old else self._clock(), "results": {}, "stats": old["stats"] if old else {}})
+        return saved
 
     def approve(self, post_id: int, fingerprint: str) -> dict:
         post = self._get(post_id)
@@ -216,24 +231,28 @@ class Social:
             raise Refused("The post was changed after you saw it. Look at it again")
         if problems := self.problems(post):
             raise Refused("; ".join(problems))
-        return self._save(post | {"status": "APPROVED", "approval": {"fingerprint": fingerprint, "at": self._clock()}})
+        return self._save(post, status="APPROVED", approval={"fingerprint": fingerprint, "at": self._clock()})
 
     def withdraw(self, post_id: int) -> dict:
         post = self._get(post_id)
         if post["status"] != "APPROVED":
             raise Refused("Only an approved post can be stopped")
-        return self._save(post | {"status": "DRAFT", "approval": None})
+        return self._save(post, status="DRAFT", approval=None)
 
     def delete(self, post_id: int) -> None:
         post = self._get(post_id)
         if post["status"] == "SENDING":
             raise Refused("This post is being sent")
+        if self._db.execute("DELETE FROM settings WHERE key = ? AND value = ?", f"social_post:{post_id}", json.dumps(post)) != 1:
+            raise Refused("The post was changed at the same moment. Look at it again")
         if post["image"]:
             self._db.execute("DELETE FROM files WHERE name = ?", post["image"])
-        self._db.set_setting("social_posts", [p for p in self.posts() if p["id"] != post_id])
 
     def mark_by_hand(self, post_id: int) -> dict:
-        return self._save(self._get(post_id) | {"status": "BY_HAND", "approval": None, "sent_at": self._clock()})
+        post = self._get(post_id)
+        if post["status"] not in ("DRAFT", "APPROVED", "FAILED"):
+            raise Refused("This post was already sent, or is being sent")
+        return self._save(post, status="BY_HAND", approval=None, sent_at=self._clock())
 
     def image(self, post_id: int) -> bytes | None:
         name = next((p["image"] for p in self.posts() if p["id"] == post_id), None)
@@ -265,23 +284,30 @@ class Social:
     def run(self) -> None:
         for post in self.posts():
             if post["status"] == "APPROVED" and self.may_send(post) is None:
-                self._send(post)
+                try:
+                    claimed = self._save(post, status="SENDING")
+                except Refused:
+                    continue  # another instance was faster, or the owner stopped it
+                self._send(claimed)
 
     def _send(self, post: dict) -> None:
-        # Saved before the first request. After a crash the post stays in SENDING for a person to check, and is never sent twice.
-        post = self._save(post | {"status": "SENDING"})
+        # SENDING was saved before the first request. After a crash it stays that way for a person to check, and is never sent twice.
         known, results = {a["id"]: a for a in self._accounts()}, {}
         for account_id in post["accounts"]:
-            account = known[account_id]
+            account = known.get(account_id)
+            if account is None:
+                results[account_id] = {"ok": False, "error": "This account was disconnected"}
+                post = self._save(post, results=dict(results))
+                continue
             try:
                 results[account_id] = {"ok": True, "ref": getattr(self, "_send_" + account["network"])(account, post)}
             except ProviderError as error:
                 results[account_id] = {"ok": False, "error": str(error)}
             except (KeyError, ValueError, TypeError):
                 results[account_id] = {"ok": False, "error": "The network answered in an unknown format. Check there whether the post exists"}
-            post = self._save(post | {"results": results})
-        failed = [known[a]["name"] for a, r in results.items() if not r["ok"]]
-        self._save(post | {"status": "PARTLY" if failed and len(failed) < len(results) else "FAILED" if failed else "SENT", "sent_at": self._clock()})
+            post = self._save(post, results=dict(results))
+        failed = [known[a]["name"] if a in known else "a removed account" for a, r in results.items() if not r["ok"]]
+        self._save(post, status="PARTLY" if failed and len(failed) < len(results) else "FAILED" if failed else "SENT", sent_at=self._clock())
         self._db.audit(self._clock(), "social", "social.sent", f"post {post['id']}: {len(results) - len(failed)} of {len(results)} accounts")
         if failed:
             self._notifier.add("marketing", "HIGH", "A post could not be published", ", ".join(failed), "sitepulse://social", f"social:{post['id']}")
@@ -337,7 +363,7 @@ class Social:
                 except (ProviderError, KeyError, TypeError, ValueError):
                     gaps.add(f"{account['name']}: the numbers could not be read")
             if stats != post["stats"]:
-                self._save(post | {"stats": stats})
+                self._save(post, stats=stats)
         return sorted(gaps)
 
     def expiring(self, days: int = 7) -> list[dict]:

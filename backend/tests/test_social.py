@@ -116,9 +116,8 @@ def test_every_change_removes_the_approval(world, services, api, networks):
     assert approve(api, post).status_code == 409  # the old preview cannot approve the new text
     # Even a change behind the back of the API is not sent.
     approve(api, changed)
-    posts = services.db.setting("social_posts")
-    posts[0]["text"] = "Manipulated"
-    services.db.set_setting("social_posts", posts)
+    stored = services.db.setting(f"social_post:{post['id']}")
+    services.db.set_setting(f"social_post:{post['id']}", stored | {"text": "Manipulated"})
     world.now += 700
     services.monitor.tick()
     assert networks.sent == []
@@ -196,3 +195,26 @@ def test_withdraw_delete_and_only_jpg(world, api, networks):
 def test_networks_without_an_app_explain_the_setup(api):
     assert api.get("/v1/social").json()["ready"] == {"facebook": False, "instagram": False, "linkedin": False}
     assert "SOCIAL_SETUP" in api.post("/v1/social/connect/linkedin").json()["detail"]
+
+
+def test_two_schedulers_and_a_late_stop_cannot_send_twice(world, services, api, networks):
+    connect(api, "facebook")
+    post = draft(api, world, ["facebook:77"])
+    approve(api, post)
+    world.now += 700
+    social = services.social
+    seen = social.posts()  # what both schedulers read at the same moment
+    social.posts = lambda: seen
+    social.run()
+    social.run()
+    del social.posts
+    assert len(networks.sent) == 1
+    second = draft(api, world, ["facebook:77"], publish_at=world.now)
+    approve(api, second)
+    seen = social.posts()
+    api.post(f"/v1/social/posts/{second['id']}/withdraw")
+    social.posts = lambda: seen
+    social.run()  # read the post before the owner stopped it
+    del social.posts
+    assert len(networks.sent) == 1
+    assert api.post(f"/v1/social/posts/{post['id']}/by-hand").status_code == 409

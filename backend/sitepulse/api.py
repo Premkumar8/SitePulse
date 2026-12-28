@@ -470,7 +470,7 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
 
     @app.post("/v1/social/stats")
     def social_stats(_who: dict = Depends(device)) -> dict:
-        return {"gaps": services.social.refresh_stats()}
+        return {"gaps": social_or_409(services.social.refresh_stats)}
 
     @app.get("/v1/time-machine")
     def time_machine(at: float, _who: dict = Depends(device)) -> dict:

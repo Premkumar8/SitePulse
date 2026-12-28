@@ -197,7 +197,7 @@ The plan was read line by line and every item was searched in the code, not in t
 ### Social media, not live
 - [x] `SOCIAL_PUBLISHING` is off by default. Without it nothing is sent, whatever was approved
 - [x] An approval belongs to exactly one text, picture, set of accounts and time. A test changes a stored post and proves that it is not sent
-- [x] Sent once, never repeated after a failure. Emergency stop and a limit of one day for late posts
+- [x] Sent once, also when two schedulers run at the same moment or the owner stops it at the last second (tested on SQLite and PostgreSQL). Never repeated after a failure. Emergency stop and a limit of one day for late posts
 - [x] Tokens encrypted on the backend, never sent to the phone. Setup: docs/SOCIAL_SETUP.md
 - [!] The new backend part is not deployed. The owner asked not to deploy over the Firebase settings
 
