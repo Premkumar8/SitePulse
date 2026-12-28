@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-28. Branch `feature/reliable-alerts` (build 57, pre-release), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
+Updated 2026-12-28. Branch `feature/reliable-alerts` (build 58, pre-release), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
 
 ## Audit of the starting point
 - Newest release was build 24. `main`, not the default branch `phase-1`, had the newest merged code.

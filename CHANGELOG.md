@@ -6,7 +6,8 @@
 - Backend and app are ready for Firebase push. The message carries no website names
 - Deployment guardian, cloud accounts, AI developer with approval (backend update needed)
 - Security check, visitor tests, free limits, sales numbers from CSV, market research, campaign results, before and after, video from slides, own AI provider
-- Tamil and Italian for the everyday screens
+- Tamil and Italian for menus, buttons and alerts
+- Oracle servers in the cloud overview, measured Neon usage, sales from your own system
 - Checked features and planned features of every product, company details, marketing recommendations, announcements of new versions
 - Portfolio, case studies, presentations, carousels and phone mockups
 - Demo for customers, business health, similar past incidents with notes, campaigns in Italian, Hindi and Tanglish

@@ -11,11 +11,11 @@
 | 4 | Cloud backend | [x] live on Vercel with Neon, phone paired (reported by the owner, 2026-12-27) |
 | 5 | Notifications | [~] closed-app alerts on an Android 12 emulator, see below. Not yet proven on the OnePlus 7. Instant push needs a Firebase project |
 | 6 | AI agent control center | [x] AI provider optional and not connected |
-| 7 | Cloud provider management | [~] screens and backend written, tested with simulated providers. Live, needs read-only tokens. Oracle not built |
+| 7 | Cloud provider management | [~] Vercel, Supabase, GitHub and Oracle, tested with simulated providers. Needs read-only tokens. Oracle also needs a backend update |
 | 8 | AI developer agent | [~] written, tested with a simulated repository and AI. Live, needs a token and an AI provider |
 | 9 | Performance and deployment guardians | [~] page speed works. Deployment guardian tested with simulated deployments, needs a token |
-| 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check of a page, free limits entered by hand |
-| 11 | Business intelligence | [~] leads, and totals from CSV exports. No direct connection to other systems |
+| 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check, free limits. Neon is measured after a backend update, the others are entered by hand |
+| 11 | Business intelligence | [~] leads, CSV files, and a sales export at a web address. No real system connected yet |
 | 12 | Marketing studio | [~] results entered by hand. No social accounts |
 | 13 | Advertisement generator | [x] pictures, PDF and silent video |
 | 14 | Social media | [!] needs developer apps and reviews at Meta and LinkedIn. Sharing by hand works |
@@ -24,7 +24,7 @@
 | 17 | Business opportunity agent | [~] ideas, and counts of businesses from OpenStreetMap |
 | 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
 | 19 | Premium features | [~] demo recording open. Use the screen recorder of the phone |
-| 20 | Production quality | [~] Tamil and Italian for everyday screens; long texts and notifications in English |
+| 20 | Production quality | [~] Tamil and Italian for menus, buttons and alerts. Not yet read by a second speaker. Open: merge into `main` and a release that is not a pre-release |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
@@ -144,6 +144,7 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Every cloud alert records how it arrived: timer, background check or by hand, app open or closed, phone locked, asleep, delay
 - [x] Closed-app test, longest gap, phone settings that delay alerts, and a notice after a force stop
 - [x] Optional live watch with a permanent notification. Compiled and its switch is shown; not yet run for hours
+- [x] Build 58, same test: outage 70 s and recovery 68 s, 17 of 17 checks passed
 - [x] Build 56, Android 12 emulator, app swiped away, process ended, phone locked, deep sleep (IDLE): outage alert 67 s and recovery alert 65 s after the backend reported them. 17 of 17 checks passed. Build 57 differs only in the order of entries under Marketing
 - [x] Force stop: nothing arrives, the missed alert appears after opening. Restart: the timer returns after the first unlock
 - [x] Live watch keeps running after the app is swiped away
@@ -156,11 +157,17 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Visitor tests: a test was created and passed on the emulator
 - [x] Free limits with warnings at 50, 75, 90 and 100%, also in the morning briefing. Numbers are entered by hand
 - [x] Sales totals from CSV files in English, Indian and Italian notation (unit tests). Customers are never stored
-- [x] Market research: a real count for Bari ran on the emulator. At most 600 businesses are counted, and the screen does not say so yet
+- [x] Market research: a real count for Bari ran on the emulator. At most 600 entries are counted, and the screen says so
 - [x] Campaign results per channel. No conclusion before the numbers allow one (unit tests)
 - [~] Before and after slider for customers: compiled, not tried with real pictures
 - [~] Own AI provider on the phone, key encrypted: tested with a simulated provider
 - [~] Deployment guardian, cloud accounts and AI developer: tested with simulated services. Live on the backend since 28 December 2026, waiting for tokens
+
+### Build 58
+- [x] Walkthrough 55 of 55, including Tamil and Italian. Upgrade from build 24, same certificate
+- [x] Sales export from a web address: read-only, the key is encrypted and never follows a redirect, customers are dropped (tests with a simulated server)
+- [~] Oracle: signed requests verified against the public key in a test, never sent to Oracle
+- [~] Neon usage: tested with simulated answers
 
 ## Next task
 The owner's closed-app test on the OnePlus 7. Then Firebase and the tokens.
