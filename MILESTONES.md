@@ -23,7 +23,7 @@
 | 16 | Leads and quotations | [x] |
 | 17 | Business opportunity agent | [~] fixed list of ideas, no research |
 | 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
-| 19 | Premium features | [~] widget, maintenance mode, check everything, demo, business health, past incidents |
+| 19 | Premium features | [~] widget, maintenance mode, check everything, demo, business health, past incidents, portfolio, case studies, presentations |
 | 20 | Production quality | [~] language and AI provider settings open |
 
 ## 1. Website Doctor
@@ -122,6 +122,14 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Campaigns also in Italian, Hindi and Tanglish. Not yet read by a native speaker
 - [ ] Of 19: journey testing, comparison slider for customers, portfolio, presentations, case studies, release announcements
 
+## Build 49: parts of 12, 13 and 19
+- [x] Portfolio and case studies as PDF. A customer is named only after you confirm their permission, and a hidden name left in a text blocks saving
+- [x] Case studies can print uptime and speed, only as measured by Site Pulse
+- [x] Presentation as PDF and carousel as pictures, from the software catalogue. Sharing the PDF opens Android's share sheet on the emulator; posting a carousel has not been tried
+- [x] Screenshots inside a drawn phone in the advertisement designer
+- [ ] Of 19: journey testing, before and after slider for customers, release announcements, marketing recommendations, demo recording
+- [ ] Of 13: video
+
 ## Next task
-Milestone 19: portfolio, case studies and presentations from real data, with permission per customer. Then 13: carousels and device mockups.
+Milestone 19: release announcements from GitHub releases, marketing recommendations from your own numbers. Then the app language in 20.
 Milestones 7, 8 and the deployment part of 9 need tokens or an AI key first. The watchdog decision (milestone 3) is postponed by the owner.

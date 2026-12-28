@@ -2,6 +2,7 @@
 
 ## Unreleased (feature/milestones-core)
 ### Added
+- Portfolio, case studies, presentations, carousels and phone mockups
 - Demo for customers, business health, similar past incidents with notes, campaigns in Italian, Hindi and Tanglish
 - Light mode, limit for how long history is kept, names for screen readers
 - Domain expiry with reminders, page speed test, backup and restore, home screen widget, business ideas
