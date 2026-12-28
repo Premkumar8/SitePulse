@@ -73,7 +73,7 @@ fun CloudAccountsScreen(backend: BackendStore, onConnect: () -> Unit, onClose: (
 
     FormPage("Cloud accounts", onClose) {
         Caption("Reads your providers through the backend. It cannot change, buy or delete anything there.")
-        if (client == null) { Button(onClick = onConnect) { Text("Connect the backend") }; return@FormPage }
+        if (client == null) { Button(onClick = onConnect) { Text(tr("Connect the backend")) }; return@FormPage }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         message?.let { BodyText(it, Palette.Amber) }
         parts.forEach { part ->
@@ -91,7 +91,7 @@ fun CloudAccountsScreen(backend: BackendStore, onConnect: () -> Unit, onClose: (
                 if (linking?.id == site.id) {
                     var project by remember(site.id) { mutableStateOf(links[site.id].orEmpty()) }
                     Field("Vercel project name or ID (empty turns it off)", project) { project = it }
-                    Button(onClick = { scope.launch { message = ask { client.linkDeployments(site.id, project) }.second; linking = null; if (message == null) load() } }) { Text("Save") }
+                    Button(onClick = { scope.launch { message = ask { client.linkDeployments(site.id, project) }.second; linking = null; if (message == null) load() } }) { Text(tr("Save")) }
                 }
             }
         }
@@ -102,7 +102,7 @@ fun CloudAccountsScreen(backend: BackendStore, onConnect: () -> Unit, onClose: (
                 r.problems.forEach { BodyText(it, Palette.Coral) }
             }
         }
-        OutlinedButton(enabled = !busy, onClick = { load() }) { Text("Refresh") }
+        OutlinedButton(enabled = !busy, onClick = { load() }) { Text(tr("Refresh")) }
     }
 }
 
@@ -129,7 +129,7 @@ fun DeveloperScreen(backend: BackendStore, onConnect: () -> Unit, onClose: () ->
 
     FormPage("AI developer", onClose) {
         Caption("Describe a small change. The AI suggests it, you read it, and only your approval opens a draft pull request on GitHub. It cannot merge or publish.")
-        if (client == null) { Button(onClick = onConnect) { Text("Connect the backend") }; return@FormPage }
+        if (client == null) { Button(onClick = onConnect) { Text(tr("Connect the backend")) }; return@FormPage }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         message?.let { BodyText(it, Palette.Amber) }
         if (repos.isEmpty()) BodyText("No repository is allowed yet. The backend needs an AI provider, GitHub access and the setting DEVELOPER_REPOS.")
@@ -140,7 +140,7 @@ fun DeveloperScreen(backend: BackendStore, onConnect: () -> Unit, onClose: () ->
             Caption("These files are sent to your AI provider. Files with keys or settings are refused.")
             Button(enabled = !busy && request.length >= 5 && files.isNotBlank(), onClick = {
                 work { client.planCode(repo, request.trim(), files.lines().map { it.trim() }.filter { it.isNotEmpty() }) }
-            }) { Text("Suggest a change") }
+            }) { Text(tr("Suggest a change")) }
         }
         tasks.forEach { t ->
             Panel {
@@ -153,10 +153,10 @@ fun DeveloperScreen(backend: BackendStore, onConnect: () -> Unit, onClose: () ->
                     Text(e.new.lines().joinToString("\n") { "+ $it" }, color = Palette.Emerald, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                 }
                 if (t.status == "WAITING") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = !busy, onClick = { work { client.answerCodeTask(t.id, true) } }) { Text("Open draft on GitHub") }
-                    OutlinedButton(enabled = !busy, onClick = { work { client.answerCodeTask(t.id, false) } }) { Text("Reject") }
+                    Button(enabled = !busy, onClick = { work { client.answerCodeTask(t.id, true) } }) { Text(tr("Open draft on GitHub")) }
+                    OutlinedButton(enabled = !busy, onClick = { work { client.answerCodeTask(t.id, false) } }) { Text(tr("Reject")) }
                 }
-                t.pullRequest?.let { link -> TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) } }) { Text("See it on GitHub") } }
+                t.pullRequest?.let { link -> TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) } }) { Text(tr("See it on GitHub")) } }
             }
         }
     }

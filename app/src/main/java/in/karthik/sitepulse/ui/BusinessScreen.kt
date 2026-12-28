@@ -84,8 +84,8 @@ fun DemoScreen(onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(Palette.Said).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("DEMO. Invented sample data", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Close", color = androidx.compose.ui.graphics.Color.White) }
+            Text(tr("DEMO. Invented sample data"), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = onClose) { Text(tr("Close"), color = androidx.compose.ui.graphics.Color.White) }
         }
         TabRow(selectedTabIndex = tab, containerColor = Palette.NavyDeep) {
             listOf("Websites", "Incidents", "Business").forEachIndexed { i, label -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label) }) }
@@ -109,9 +109,9 @@ fun DemoScreen(onClose: () -> Unit) {
                 Caption("Breaks the sample restaurant. The app then checks it with its real rules.")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (world.fault == null) {
-                        OutlinedButton(enabled = !busy, onClick = { simulate(DemoFault.MENU) }) { Text("Break the menu") }
-                        OutlinedButton(enabled = !busy, onClick = { simulate(DemoFault.OFFLINE) }) { Text("Take it offline") }
-                    } else Button(enabled = !busy, onClick = { simulate(null) }) { Text("Repair it") }
+                        OutlinedButton(enabled = !busy, onClick = { simulate(DemoFault.MENU) }) { Text(tr("Break the menu")) }
+                        OutlinedButton(enabled = !busy, onClick = { simulate(DemoFault.OFFLINE) }) { Text(tr("Take it offline")) }
+                    } else Button(enabled = !busy, onClick = { simulate(null) }) { Text(tr("Repair it")) }
                 }
             }
             restaurant?.let { report ->

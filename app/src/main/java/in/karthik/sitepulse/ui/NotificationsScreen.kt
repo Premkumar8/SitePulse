@@ -44,7 +44,7 @@ fun NotificationsScreen(alerts: AlertStore, sites: List<Site>, onOpen: (Alert) -
     DisposableEffect(Unit) { onDispose { alerts.markAllRead() } }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { TextButton(onClick = onClose) { Text("Back") } }
+        item { TextButton(onClick = onClose) { Text(tr("Back")) } }
         item { ScreenTitle("Notifications") }
         item {
             Panel {
@@ -77,7 +77,7 @@ fun NotificationsScreen(alerts: AlertStore, sites: List<Site>, onOpen: (Alert) -
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Caption(if (list.isEmpty()) "No alerts yet" else "Last ${list.size} alerts") }
-                if (list.isNotEmpty()) TextButton(onClick = { alerts.clear(); list = emptyList() }) { Text("Clear list") }
+                if (list.isNotEmpty()) TextButton(onClick = { alerts.clear(); list = emptyList() }) { Text(tr("Clear list")) }
             }
         }
         items(list, key = { it.id + it.at }) { alert ->

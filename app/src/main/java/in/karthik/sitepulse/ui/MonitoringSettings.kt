@@ -59,7 +59,7 @@ fun MonitoringSettings(store: SiteStore) {
         )
         BodyText("Last background check: " + (lastRun?.let { formatTime(it) } ?: "none yet"))
         OutlinedButton(onClick = { CheckScheduler.runNow(context) }, enabled = !manualActive) {
-            Text(if (manualActive) "Checking in the background…" else "Run a background check")
+            Text(tr(if (manualActive) "Checking in the background…" else "Run a background check"))
         }
     }
     Panel {
@@ -67,7 +67,7 @@ fun MonitoringSettings(store: SiteStore) {
         Caption("You get one alert when an incident opens and one when it is resolved.")
         OutlinedButton(onClick = {
             message = if (Notifier.showTest(context)) "Test notification sent." else "Notifications are off for Site Pulse in Android settings."
-        }) { Text("Send a test notification") }
+        }) { Text(tr("Send a test notification")) }
         message?.let { BodyText(it) }
     }
 }

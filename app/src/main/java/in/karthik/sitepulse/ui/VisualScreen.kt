@@ -92,7 +92,7 @@ fun VisualScreen(site: Site, store: SiteStore, backend: BackendStore, onClose: (
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = { if (selected != null) selected = null else onClose() }) { Text("Back") }
+        TextButton(onClick = { if (selected != null) selected = null else onClose() }) { Text(tr("Back")) }
         ScreenTitle("Visual inspection")
         Caption(site.name)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -102,7 +102,7 @@ fun VisualScreen(site: Site, store: SiteStore, backend: BackendStore, onClose: (
         when {
             client == null -> Panel {
                 BodyText("Visual inspections run through your cloud backend, so that the inspector's password is never stored on this phone. Connect the backend first.")
-                Button(onClick = onConnect) { Text("Connect the backend") }
+                Button(onClick = onConnect) { Text(tr("Connect the backend")) }
             }
             open != null -> InspectionDetail(client, open, busy) {
                 run {
@@ -172,16 +172,16 @@ private fun InspectionDetail(client: BackendClient, item: Inspection, busy: Bool
     }
     var mode by remember(item.id) { mutableStateOf("current") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = mode == "current", onClick = { mode = "current" }, label = { Text("Screenshot") })
-        if (item.hasBaseline) FilterChip(selected = mode == "compare", onClick = { mode = "compare" }, label = { Text("Before and after") })
-        if (item.hasDiff) FilterChip(selected = mode == "diff", onClick = { mode = "diff" }, label = { Text("Changes") })
+        FilterChip(selected = mode == "current", onClick = { mode = "current" }, label = { Text(tr("Screenshot")) })
+        if (item.hasBaseline) FilterChip(selected = mode == "compare", onClick = { mode = "compare" }, label = { Text(tr("Before and after")) })
+        if (item.hasDiff) FilterChip(selected = mode == "diff", onClick = { mode = "diff" }, label = { Text(tr("Changes")) })
     }
     when (mode) {
         "compare" -> CompareSlider(client, item.id)
         else -> RemoteImage(client, item.id, mode)
     }
     if (item.state == "PASS" && !item.isBaseline) {
-        OutlinedButton(onClick = onApprove, enabled = !busy) { Text("Approve as the correct look") }
+        OutlinedButton(onClick = onApprove, enabled = !busy) { Text(tr("Approve as the correct look")) }
         Caption("Later inspections are compared with the approved screenshot.")
     }
 }

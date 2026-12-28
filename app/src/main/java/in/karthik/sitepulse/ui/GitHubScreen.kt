@@ -66,7 +66,7 @@ fun GitHubScreen(agents: AgentStore, onOpenUrl: (String) -> Unit, onClose: () ->
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onClose) { Text("Back") }
+        TextButton(onClick = onClose) { Text(tr("Back")) }
         ScreenTitle("GitHub")
         if (!allowed) {
             Panel { BodyText("GitHub Watch is switched off or all agents are paused.", Palette.Amber) }
@@ -79,7 +79,7 @@ fun GitHubScreen(agents: AgentStore, onOpenUrl: (String) -> Unit, onClose: () ->
             PanelTitle("Site Pulse app")
             if (newest.build!! > installed) {
                 BodyText("Build ${newest.build} is available. You have build $installed.", Palette.Amber)
-                Button(onClick = { onOpenUrl(newest.apkUrl ?: newest.url) }) { Text("Download the update") }
+                Button(onClick = { onOpenUrl(newest.apkUrl ?: newest.url) }) { Text(tr("Download the update")) }
             } else BodyText("You have the newest build, $installed.", Palette.Emerald)
         }
         current?.forEach { view ->
@@ -96,6 +96,6 @@ fun GitHubScreen(agents: AgentStore, onOpenUrl: (String) -> Unit, onClose: () ->
                 view.commits.take(3).forEach { BodyText("${it.sha}  ${it.message}") }
             }
         }
-        if (current != null) TextButton(onClick = { round++ }) { Text("Refresh") }
+        if (current != null) TextButton(onClick = { round++ }) { Text(tr("Refresh")) }
     }
 }

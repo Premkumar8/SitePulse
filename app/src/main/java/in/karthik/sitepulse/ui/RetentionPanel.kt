@@ -49,9 +49,9 @@ fun RetentionPanel() {
         AlertDialog(
             onDismissRequest = { asked = null },
             title = { Text("Delete history older than ${choice.label}?") },
-            text = { Text("Older entries are deleted now, and again whenever they pass this age. This cannot be undone.") },
-            confirmButton = { TextButton(onClick = { choose(choice); asked = null }) { Text("Delete", color = Palette.Coral) } },
-            dismissButton = { TextButton(onClick = { asked = null }) { Text("Cancel") } },
+            text = { Text(tr("Older entries are deleted now, and again whenever they pass this age. This cannot be undone.")) },
+            confirmButton = { TextButton(onClick = { choose(choice); asked = null }) { Text(tr("Delete"), color = Palette.Coral) } },
+            dismissButton = { TextButton(onClick = { asked = null }) { Text(tr("Cancel")) } },
         )
     }
 }

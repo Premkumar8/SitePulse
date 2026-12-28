@@ -72,8 +72,8 @@ fun PortfolioScreen(marketing: MarketingStore, sites: SiteStore, onBack: () -> U
 
     FormPage("Portfolio", onBack) {
         Caption("Finished work, as a PDF for new customers. A customer's name is printed only if you confirm that they allowed it.")
-        Button(onClick = { editing = Project("w${System.currentTimeMillis()}", "") }) { Text("Add a project") }
-        if (projects.size > 1) OutlinedButton(onClick = { share(projects, "portfolio") }) { Text("Share all as PDF") }
+        Button(onClick = { editing = Project("w${System.currentTimeMillis()}", "") }) { Text(tr("Add a project")) }
+        if (projects.size > 1) OutlinedButton(onClick = { share(projects, "portfolio") }) { Text(tr("Share all as PDF")) }
         projects.forEach { p ->
             Panel {
                 PanelTitle(p.title)
@@ -81,8 +81,8 @@ fun PortfolioScreen(marketing: MarketingStore, sites: SiteStore, onBack: () -> U
                 if (!p.mayName && p.customer.isNotBlank()) BodyText("The name stays hidden", Palette.Emerald)
                 if (p.result.isNotBlank()) BodyText(p.result)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { share(listOf(p), "case-study") }) { Text("Share case study") }
-                    TextButton(onClick = { editing = p }) { Text("Edit") }
+                    OutlinedButton(onClick = { share(listOf(p), "case-study") }) { Text(tr("Share case study")) }
+                    TextButton(onClick = { editing = p }) { Text(tr("Edit")) }
                 }
             }
         }
@@ -106,7 +106,7 @@ private fun ProjectEditor(project: Project, sites: SiteStore, onCancel: () -> Un
         Field("Year", p.year) { p = p.copy(year = it) }
         Caption("Print measured uptime and speed of")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = p.siteUrl.isBlank(), onClick = { p = p.copy(siteUrl = "") }, label = { Text("None") })
+            FilterChip(selected = p.siteUrl.isBlank(), onClick = { p = p.copy(siteUrl = "") }, label = { Text(tr("None")) })
             sites.sites().forEach { s -> FilterChip(selected = p.siteUrl == s.url, onClick = { p = p.copy(siteUrl = s.url) }, label = { Text(s.name) }) }
         }
         if (p.siteUrl.isNotBlank()) Caption(p.measured(sites, System.currentTimeMillis()) ?: "Not enough checks yet, so nothing is printed.")
@@ -119,8 +119,8 @@ private fun ProjectEditor(project: Project, sites: SiteStore, onCancel: () -> Un
                 else -> null
             }
             if (error == null) onSave(p.copy(title = p.title.trim(), customer = p.customer.trim(), description = p.description.trim(), problem = p.problem.trim(), solution = p.solution.trim(), result = p.result.trim(), year = p.year.trim()))
-        }) { Text("Save") }
-        if (project.title.isNotEmpty()) TextButton(onClick = onDelete) { Text("Delete project", color = Palette.Coral) }
+        }) { Text(tr("Save")) }
+        if (project.title.isNotEmpty()) TextButton(onClick = onDelete) { Text(tr("Delete project"), color = Palette.Coral) }
     }
 }
 
@@ -153,8 +153,8 @@ fun SlidesScreen(product: Product, marketing: MarketingStore, onBack: () -> Unit
 
     FormPage("Slides for ${product.name}", onBack) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = carousel, onClick = { carousel = true }, label = { Text("Carousel for Instagram") })
-            FilterChip(selected = !carousel, onClick = { carousel = false }, label = { Text("Presentation") })
+            FilterChip(selected = carousel, onClick = { carousel = true }, label = { Text(tr("Carousel for Instagram")) })
+            FilterChip(selected = !carousel, onClick = { carousel = false }, label = { Text(tr("Presentation")) })
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             previews?.forEachIndexed { i, image -> Image(image, contentDescription = "Slide ${i + 1}: ${slides.getOrNull(i)?.headline}", contentScale = ContentScale.Fit, modifier = Modifier.height(if (carousel) 300.dp else 170.dp).aspectRatio(image.width.toFloat() / image.height)) }
@@ -187,7 +187,7 @@ fun SlidesScreen(product: Product, marketing: MarketingStore, onBack: () -> Unit
                     }
                     busy = false
                 }
-            }) { Text("Share as video") }
+            }) { Text(tr("Share as video")) }
             video?.let { BodyText(it) }
         }
         if (product.features.isEmpty()) BodyText("Add the features of this software first. Without them the slides stay general.", Palette.Amber)

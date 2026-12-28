@@ -90,14 +90,14 @@ fun ProfileEditor(profile: SiteProfile, onSave: (SiteProfile) -> Unit, onCancel:
                 Field("Required fields, separated by commas", api.fields) { api.fields = it }
                 Field("Slow after (ms)", api.maxMs, number = true) { api.maxMs = it }
                 Field("Score points lost when it fails (0–100)", api.weight, number = true) { api.weight = it }
-                TextButton(onClick = { apis.remove(api) }) { Text("Remove this check", color = Palette.Coral) }
+                TextButton(onClick = { apis.remove(api) }) { Text(tr("Remove this check"), color = Palette.Coral) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { apis.add(ApiDraft(null)) }) { Text("Add API check") }
+            OutlinedButton(onClick = { apis.add(ApiDraft(null)) }) { Text(tr("Add API check")) }
             if (apis.isEmpty()) {
                 OutlinedButton(onClick = { apis.addAll(RestaurantProfiles.restaurantApis().map { ApiDraft(it) }) }) {
-                    Text("Use restaurant checks")
+                    Text(tr("Use restaurant checks"))
                 }
             }
         }
@@ -122,8 +122,8 @@ fun ProfileEditor(profile: SiteProfile, onSave: (SiteProfile) -> Unit, onCancel:
                         )
                     )
                 }
-            }) { Text("Save") }
-            TextButton(onClick = onCancel) { Text("Cancel") }
+            }) { Text(tr("Save")) }
+            TextButton(onClick = onCancel) { Text(tr("Cancel")) }
         }
     }
 }

@@ -94,7 +94,7 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onClose) { Text("Back") }
+        TextButton(onClick = onClose) { Text(tr("Back")) }
         ScreenTitle("Cloud backend")
         if (busy) LinearProgressIndicator()
         message?.let { Panel { BodyText(it, Palette.Amber) } }
@@ -148,8 +148,8 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
                     BodyText(recovery.reason)
                     Caption("This starts the website's existing GitHub recovery workflow. It resumes the database only if it is really paused.")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { run("Recovery approved.") { it.answerRecovery(recovery.id, true) } }, enabled = !busy) { Text("Approve") }
-                        OutlinedButton(onClick = { run("Recovery rejected.") { it.answerRecovery(recovery.id, false) } }, enabled = !busy) { Text("Reject") }
+                        Button(onClick = { run("Recovery approved.") { it.answerRecovery(recovery.id, true) } }, enabled = !busy) { Text(tr("Approve")) }
+                        OutlinedButton(onClick = { run("Recovery rejected.") { it.answerRecovery(recovery.id, false) } }, enabled = !busy) { Text(tr("Reject")) }
                     }
                 }
             }
@@ -177,7 +177,7 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
                 cloud.audit.take(20).forEach { Caption("${formatTime(it.at)}  ${it.action}  ${it.detail}") }
             }
         }
-        if (connection != null) TextButton(onClick = { disconnecting = true }) { Text("Disconnect this phone", color = Palette.Coral) }
+        if (connection != null) TextButton(onClick = { disconnecting = true }) { Text(tr("Disconnect this phone"), color = Palette.Coral) }
     }
 
     val site = editing
@@ -193,8 +193,8 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
     }
     if (disconnecting) AlertDialog(
         onDismissRequest = { disconnecting = false },
-        title = { Text("Disconnect this phone?") },
-        text = { Text("The backend keeps monitoring. You need a new pairing code to connect again.") },
+        title = { Text(tr("Disconnect this phone?")) },
+        text = { Text(tr("The backend keeps monitoring. You need a new pairing code to connect again.")) },
         confirmButton = {
             TextButton(onClick = {
                 backend.clear()
@@ -202,9 +202,9 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
                 connection = null
                 data = null
                 disconnecting = false
-            }) { Text("Disconnect", color = Palette.Coral) }
+            }) { Text(tr("Disconnect"), color = Palette.Coral) }
         },
-        dismissButton = { TextButton(onClick = { disconnecting = false }) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { disconnecting = false }) { Text(tr("Cancel")) } },
     )
 }
 
@@ -219,7 +219,7 @@ private fun PairPanel(onPair: (String, String) -> Unit) {
         BodyText("The backend checks your websites when this phone is off, stores screenshots and runs approved recoveries. It has to run on a server first. The setup steps are in backend/README.md in the SitePulse repository.")
         Field("Backend address", url) { url = it }
         Field("Pairing code", code) { code = it }
-        Button(onClick = { onPair(url, code) }, enabled = code.isNotBlank()) { Text("Connect") }
+        Button(onClick = { onPair(url, code) }, enabled = code.isNotBlank()) { Text(tr("Connect")) }
     }
 }
 
@@ -238,10 +238,10 @@ private fun StatusPanel(status: BackendStatus, onRefresh: () -> Unit, onSync: ()
             "Supabase status" to status.supabase, "Push notifications" to status.push, "AI provider" to status.ai,
         ).forEach { (name, ready) -> BodyText((if (ready) "✓ " else "– ") + name + if (ready) "" else ": not set up on the server") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSync) { Text("Send websites") }
-            OutlinedButton(onClick = onRefresh) { Text("Refresh") }
+            Button(onClick = onSync) { Text(tr("Send websites")) }
+            OutlinedButton(onClick = onRefresh) { Text(tr("Refresh")) }
         }
-        TextButton(onClick = onTest) { Text("Send a test notification") }
+        TextButton(onClick = onTest) { Text(tr("Send a test notification")) }
     }
 }
 
@@ -298,14 +298,14 @@ private fun RecoveryDialog(
                 Field("Workflow file", workflow) { workflow = it }
                 Field("Supabase project reference", projectRef) { projectRef = it }
                 Field("Supabase project name", projectName) { projectName = it }
-                TextButton(onClick = onRemove) { Text("Remove from the backend", color = Palette.Coral) }
+                TextButton(onClick = onRemove) { Text(tr("Remove from the backend"), color = Palette.Coral) }
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 onSave(site.recovery.copy(level = level, repo = repo.trim(), workflow = workflow.trim(), supabaseRef = projectRef.trim(), supabaseName = projectName.trim()))
-            }) { Text("Save") }
+            }) { Text(tr("Save")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }

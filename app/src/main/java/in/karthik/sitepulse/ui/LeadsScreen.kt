@@ -77,7 +77,7 @@ private fun Pipeline(sales: SalesStore, marketing: MarketingStore, onBack: () ->
     var stage by remember { mutableStateOf<Stage?>(null) }
     val now = System.currentTimeMillis()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { TextButton(onClick = onBack) { Text("Back") } }
+        item { TextButton(onClick = onBack) { Text(tr("Back")) } }
         item { ScreenTitle("Leads") }
         item {
             Panel {
@@ -86,7 +86,7 @@ private fun Pipeline(sales: SalesStore, marketing: MarketingStore, onBack: () ->
                 Caption(numbers.conversion?.let { "$it% of closed leads were won" } ?: "The success rate appears after ${SalesStore.MIN_CLOSED} closed leads")
             }
         }
-        item { Button(onClick = { onOpen(null) }) { Text("Add lead") } }
+        item { Button(onClick = { onOpen(null) }) { Text(tr("Add lead")) } }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = stage == null, onClick = { stage = null }, label = { Text("All ${leads.size}") })
@@ -113,7 +113,7 @@ private fun Pipeline(sales: SalesStore, marketing: MarketingStore, onBack: () ->
             Panel {
                 PanelTitle("${quote.number}, ${quote.customer}")
                 BodyText("${quote.type.title}, ${Money(quote.total, quote.currency)}" + if (quote.monthly) " per month" else "")
-                OutlinedButton(onClick = { Sharing.file(context, "${quote.number}.pdf", QuotePdf.create(quote, marketing.company), "application/pdf") }) { Text("Share PDF") }
+                OutlinedButton(onClick = { Sharing.file(context, "${quote.number}.pdf", QuotePdf.create(quote, marketing.company), "application/pdf") }) { Text(tr("Share PDF")) }
             }
         }
     }
@@ -167,16 +167,16 @@ private fun LeadEditor(original: Lead?, sales: SalesStore, marketing: MarketingS
             listOf(1L to "Tomorrow", 3L to "3 days", 7L to "1 week", 14L to "2 weeks").forEach { (days, label) ->
                 FilterChip(selected = lead.followUpAt == morning(days), onClick = { lead = lead.copy(followUpAt = morning(days)) }, label = { Text(label) })
             }
-            if (lead.followUpAt != null) TextButton(onClick = { lead = lead.copy(followUpAt = null) }) { Text("No reminder") }
+            if (lead.followUpAt != null) TextButton(onClick = { lead = lead.copy(followUpAt = null) }) { Text(tr("No reminder")) }
         }
         LongField("Add a note", note) { note = it }
         error?.let { BodyText(it, Palette.Coral) }
-        Button(onClick = { if (save() != null) onBack() }) { Text("Save") }
+        Button(onClick = { if (save() != null) onBack() }) { Text(tr("Save")) }
 
         if (original != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { save()?.let(onQuote) }) { Text("Write quotation") }
-                if (lead.phone.isNotBlank()) OutlinedButton(onClick = { start(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(lead.phone)))) }) { Text("Call") }
+                OutlinedButton(onClick = { save()?.let(onQuote) }) { Text(tr("Write quotation")) }
+                if (lead.phone.isNotBlank()) OutlinedButton(onClick = { start(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(lead.phone)))) }) { Text(tr("Call")) }
                 OutlinedButton(onClick = {
                     start(
                         Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
@@ -185,7 +185,7 @@ private fun LeadEditor(original: Lead?, sales: SalesStore, marketing: MarketingS
                             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, morning(1) + 2 * 3_600_000L)
                             .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, morning(1) + 2 * 3_600_000L + 30 * 60_000L)
                     )
-                }) { Text("Plan demo") }
+                }) { Text(tr("Plan demo")) }
             }
             Panel {
                 PanelTitle("Why the score is ${LeadScore.score(lead, System.currentTimeMillis())}")
@@ -195,16 +195,16 @@ private fun LeadEditor(original: Lead?, sales: SalesStore, marketing: MarketingS
                 PanelTitle("History")
                 lead.notes.reversed().forEach { BodyText("${formatTime(it.at)}  ${it.text}") }
             }
-            TextButton(onClick = { deleting = true }) { Text("Delete lead", color = Palette.Coral) }
+            TextButton(onClick = { deleting = true }) { Text(tr("Delete lead"), color = Palette.Coral) }
         }
         Caption("Leads are stored only on this phone.")
     }
     if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },
         title = { Text("Delete ${lead.name}?") },
-        text = { Text("The lead, its notes and its quotations are removed. This cannot be undone.") },
-        confirmButton = { TextButton(onClick = { sales.deleteLead(lead.id); onBack() }) { Text("Delete", color = Palette.Coral) } },
-        dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } },
+        text = { Text(tr("The lead, its notes and its quotations are removed. This cannot be undone.")) },
+        confirmButton = { TextButton(onClick = { sales.deleteLead(lead.id); onBack() }) { Text(tr("Delete"), color = Palette.Coral) } },
+        dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancel")) } },
     )
 }
 
@@ -244,10 +244,10 @@ private fun QuoteEditor(lead: Lead, sales: SalesStore, marketing: MarketingStore
                 Field("Description", item.description) { item.description = it }
                 Field("Quantity", item.quantity, number = true) { item.quantity = it }
                 Field("Price each", item.price, number = true) { item.price = it }
-                if (items.size > 1) TextButton(onClick = { items.remove(item) }) { Text("Remove") }
+                if (items.size > 1) TextButton(onClick = { items.remove(item) }) { Text(tr("Remove")) }
             }
         }
-        OutlinedButton(onClick = { items.add(ItemDraft()) }) { Text("Add line") }
+        OutlinedButton(onClick = { items.add(ItemDraft()) }) { Text(tr("Add line")) }
         Field("Tax in %", tax, number = true) { tax = it }
         SwitchRow("Price per month", monthly) { monthly = it }
         Field("Valid for days", valid, number = true) { valid = it }
@@ -276,7 +276,7 @@ private fun QuoteEditor(lead: Lead, sales: SalesStore, marketing: MarketingStore
                 Sharing.file(context, "${quote.number}.pdf", QuotePdf.create(quote, marketing.company), "application/pdf")
                 onDone()
             }
-        }) { Text("Save and share PDF") }
+        }) { Text(tr("Save and share PDF")) }
         Caption("You are responsible for prices, tax and terms. This is not a tax invoice.")
     }
 }

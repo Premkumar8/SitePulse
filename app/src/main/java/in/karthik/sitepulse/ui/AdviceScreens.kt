@@ -82,10 +82,10 @@ fun AnnouncementScreen(product: Product, company: Company, onBack: () -> Unit) {
             }
         }
         LongField("News, one per line", news) { news = it }
-        Button(enabled = news.isNotBlank(), onClick = { text = Announcement.write(product, company, news.lines()) }) { Text("Write announcement") }
+        Button(enabled = news.isNotBlank(), onClick = { text = Announcement.write(product, company, news.lines()) }) { Text(tr("Write announcement")) }
         text?.let { ready ->
             Panel { BodyText(ready, Palette.Strong) }
-            OutlinedButton(onClick = { Sharing.text(context, ready) }) { Text("Share") }
+            OutlinedButton(onClick = { Sharing.text(context, ready) }) { Text(tr("Share")) }
         }
     }
 }

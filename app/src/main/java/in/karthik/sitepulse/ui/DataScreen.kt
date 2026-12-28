@@ -89,7 +89,7 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
         Panel {
             PanelTitle("Restore a backup")
             Caption("Replaces the data in this app with the data in the file.")
-            OutlinedButton(enabled = !busy, onClick = { open.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) { Text("Choose file") }
+            OutlinedButton(enabled = !busy, onClick = { open.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) { Text(tr("Choose file")) }
         }
         message?.let { Panel { BodyText(it, Palette.Amber) } }
     }
@@ -100,10 +100,10 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
         var problem by remember(text) { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { if (!busy) opened = null },
-            title = { Text("Replace the data in this app?") },
+            title = { Text(tr("Replace the data in this app?")) },
             text = {
                 androidx.compose.foundation.layout.Column {
-                    Text("Everything listed above is replaced by the backup. This cannot be undone, so save a backup of the current data first if you need it.")
+                    Text(tr("Everything listed above is replaced by the backup. This cannot be undone, so save a backup of the current data first if you need it."))
                     if (locked) PasswordField("Password of this backup", secret) { secret = it }
                     problem?.let { BodyText(it, Palette.Coral) }
                 }
@@ -124,9 +124,9 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
                         busy = false
                         if (problem == null) { opened = null; onRestored() }
                     }
-                }) { Text("Replace", color = Palette.Coral) }
+                }) { Text(tr("Replace"), color = Palette.Coral) }
             },
-            dismissButton = { TextButton(enabled = !busy, onClick = { opened = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { opened = null }) { Text(tr("Cancel")) } },
         )
     }
 }

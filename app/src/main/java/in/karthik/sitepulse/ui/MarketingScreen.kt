@@ -180,15 +180,15 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 Caption("For ${product.audience.lowercase()}")
                 BodyText(if (product.features.isEmpty()) "No confirmed features yet, so texts stay general." else product.features.joinToString("\n") { "✓ $it" })
                 if (product.planned.isNotEmpty()) Caption("Planned, not in any advertisement: ${product.planned.joinToString()}")
-                Button(onClick = { onOpen(Page.Market(product)) }) { Text("Market this software") }
+                Button(onClick = { onOpen(Page.Market(product)) }) { Text(tr("Market this software")) }
                 FlowRow {
-                    TextButton(onClick = { onOpen(Page.Slides(product)) }) { Text("Slides and carousel") }
-                    TextButton(onClick = { onOpen(Page.News(product)) }) { Text("What is new") }
-                    TextButton(onClick = { onOpen(Page.EditProduct(product)) }) { Text("Edit") }
+                    TextButton(onClick = { onOpen(Page.Slides(product)) }) { Text(tr("Slides and carousel")) }
+                    TextButton(onClick = { onOpen(Page.News(product)) }) { Text(tr("What is new")) }
+                    TextButton(onClick = { onOpen(Page.EditProduct(product)) }) { Text(tr("Edit")) }
                 }
             }
         }
-        item { OutlinedButton(onClick = { onOpen(Page.EditProduct(null)) }) { Text("Add software") } }
+        item { OutlinedButton(onClick = { onOpen(Page.EditProduct(null)) }) { Text(tr("Add software")) } }
         item {
             Panel(onClick = { onOpen(Page.Opportunities) }) {
                 PanelTitle("Business ideas")
@@ -210,7 +210,7 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 BodyText(AssetStatus.entries.filter { it in counts }.joinToString(", ") { "${counts[it]} ${it.label.lowercase()}" })
             }
         }
-        item { TextButton(onClick = { onOpen(Page.MyCompany) }) { Text("My business details") } }
+        item { TextButton(onClick = { onOpen(Page.MyCompany) }) { Text(tr("My business details")) } }
     }
 }
 
@@ -231,7 +231,7 @@ private fun IdeasPage(marketing: MarketingStore, onBack: () -> Unit) {
                 idea.firstSteps.forEachIndexed { i, step -> BodyText("${i + 1}. $step") }
                 val product = Ideas.product(idea)
                 if (product.id in known) Caption("In your software list")
-                else OutlinedButton(onClick = { marketing.saveProducts(marketing.products() + product); known = known + product.id }) { Text("Add to my software") }
+                else OutlinedButton(onClick = { marketing.saveProducts(marketing.products() + product); known = known + product.id }) { Text(tr("Add to my software")) }
             }
         }
     }
@@ -243,7 +243,7 @@ fun FormPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit)
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onBack) { Text("Back") }
+        TextButton(onClick = onBack) { Text(tr("Back")) }
         ScreenTitle(title)
         content()
     }
@@ -281,8 +281,8 @@ private fun ProductEditor(product: Product?, onCancel: () -> Unit, onDelete: () 
                     features.lines().map { it.trim() }.filter { it.isNotEmpty() }, link.trim(),
                     planned.lines().map { it.trim() }.filter { it.isNotEmpty() }))
             }
-        }) { Text("Save") }
-        if (product != null) TextButton(onClick = onDelete) { Text("Remove from the catalogue", color = Palette.Coral) }
+        }) { Text(tr("Save")) }
+        if (product != null) TextButton(onClick = onDelete) { Text(tr("Remove from the catalogue"), color = Palette.Coral) }
     }
 }
 
@@ -298,7 +298,7 @@ private fun CompanyEditor(company: Company, onCancel: () -> Unit, onSave: (Compa
         Field("Website", c.website) { c = c.copy(website = it) }
         LongField("Address", c.address) { c = c.copy(address = it) }
         Field("Tax number on quotations (optional)", c.taxId) { c = c.copy(taxId = it) }
-        Button(onClick = { onSave(Company(c.name.trim(), c.phone.trim(), c.email.trim(), c.website.trim(), c.address.trim(), c.taxId.trim(), c.tagline.trim())) }) { Text("Save") }
+        Button(onClick = { onSave(Company(c.name.trim(), c.phone.trim(), c.email.trim(), c.website.trim(), c.address.trim(), c.taxId.trim(), c.tagline.trim())) }) { Text(tr("Save")) }
     }
 }
 
@@ -324,7 +324,7 @@ private fun CampaignForm(product: Product, company: Company, onCancel: () -> Uni
             listOf(14, 30, 60).forEach { FilterChip(selected = days == it, onClick = { days = it }, label = { Text("$it days") }) }
         }
         BodyText("Budget: 0. The campaign uses only your own accounts and contacts.")
-        Button(onClick = { onCreate(CampaignWriter.create(product, company, audience.trim(), place.trim(), languages, days, System.currentTimeMillis())) }) { Text("Prepare campaign") }
+        Button(onClick = { onCreate(CampaignWriter.create(product, company, audience.trim(), place.trim(), languages, days, System.currentTimeMillis())) }) { Text(tr("Prepare campaign")) }
         Caption("You get a strategy, 25 posts on a calendar, video scripts, a brochure text, a landing page, a sales pitch and follow-up messages. All are drafts from templates that you check first.")
     }
 }
@@ -350,20 +350,20 @@ private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Un
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { TextButton(onClick = onBack) { Text("Back") } }
+        item { TextButton(onClick = onBack) { Text(tr("Back")) } }
         item { ScreenTitle(c.productName) }
         item { Caption("Site Pulse never posts by itself. Approve a text, share it to the app you want, then mark it as posted.") }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("All") })
+                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text(tr("All")) })
                 AssetType.entries.filter { type -> c.assets.any { it.type == type } }.forEach {
                     FilterChip(selected = filter == it, onClick = { filter = it }, label = { Text(it.label) })
                 }
             }
         }
         item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onDesign(product) }) { Text("Design a poster for this") }
-            OutlinedButton(onClick = { onResults(c) }) { Text("Results") }
+            OutlinedButton(onClick = { onDesign(product) }) { Text(tr("Design a poster for this")) }
+            OutlinedButton(onClick = { onResults(c) }) { Text(tr("Results")) }
         } }
         aiMessage?.let { m -> item { BodyText(m, Palette.Amber) } }
         items(c.assets.filter { filter == null || it.type == filter }, key = { it.id }) { asset ->
@@ -374,22 +374,22 @@ private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Un
                 )
                 BodyText(if (asset.type == AssetType.LANDING) "A complete web page (HTML). Share it as a file and upload it to any web host." else asset.text)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (asset.status == AssetStatus.DRAFT || asset.status == AssetStatus.REJECTED) Button(onClick = { change(asset.copy(status = AssetStatus.APPROVED)) }) { Text("Approve") }
+                    if (asset.status == AssetStatus.DRAFT || asset.status == AssetStatus.REJECTED) Button(onClick = { change(asset.copy(status = AssetStatus.APPROVED)) }) { Text(tr("Approve")) }
                     if (asset.status == AssetStatus.APPROVED || asset.status == AssetStatus.POSTED) Button(onClick = {
                         if (asset.type == AssetType.LANDING) Sharing.file(context, "${c.productName}.html", asset.text.toByteArray(), "text/html") else Sharing.text(context, asset.text)
-                    }) { Text("Share") }
-                    if (asset.status == AssetStatus.APPROVED && asset.day > 0) OutlinedButton(onClick = { change(asset.copy(status = AssetStatus.POSTED)) }) { Text("Mark as posted") }
-                    OutlinedButton(onClick = { editing = asset }) { Text("Edit") }
-                    if (product != null && asset.type !in FIXED) TextButton(onClick = { change(CampaignWriter.rewrite(asset, product, marketing.company, c)) }) { Text("Another version") }
+                    }) { Text(tr("Share")) }
+                    if (asset.status == AssetStatus.APPROVED && asset.day > 0) OutlinedButton(onClick = { change(asset.copy(status = AssetStatus.POSTED)) }) { Text(tr("Mark as posted")) }
+                    OutlinedButton(onClick = { editing = asset }) { Text(tr("Edit")) }
+                    if (product != null && asset.type !in FIXED) TextButton(onClick = { change(CampaignWriter.rewrite(asset, product, marketing.company, c)) }) { Text(tr("Another version")) }
                     if (ai != null && asset.type != AssetType.LANDING) TextButton(onClick = {
                         aiMessage = "Asking your AI provider…"
                         scope.launch { aiMessage = improve(context, asset) { change(it) } }
-                    }) { Text("Improve with AI") }
-                    if (asset.status == AssetStatus.DRAFT) TextButton(onClick = { change(asset.copy(status = AssetStatus.REJECTED)) }) { Text("Reject") }
+                    }) { Text(tr("Improve with AI")) }
+                    if (asset.status == AssetStatus.DRAFT) TextButton(onClick = { change(asset.copy(status = AssetStatus.REJECTED)) }) { Text(tr("Reject")) }
                 }
             }
         }
-        item { TextButton(onClick = { deleting = true }) { Text("Delete campaign", color = Palette.Coral) } }
+        item { TextButton(onClick = { deleting = true }) { Text(tr("Delete campaign"), color = Palette.Coral) } }
     }
 
     editing?.let { asset ->
@@ -399,16 +399,16 @@ private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Un
             title = { Text("Edit ${asset.type.label.lowercase()}") },
             text = { OutlinedTextField(value = text, onValueChange = { text = it }, minLines = 6, maxLines = 14) },
             // An edited text has to be approved again.
-            confirmButton = { TextButton(onClick = { change(asset.copy(text = text, status = AssetStatus.DRAFT)); editing = null }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { change(asset.copy(text = text, status = AssetStatus.DRAFT)); editing = null }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text(tr("Cancel")) } },
         )
     }
     if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },
-        title = { Text("Delete this campaign?") },
-        text = { Text("Its texts are removed from this phone. This cannot be undone.") },
-        confirmButton = { TextButton(onClick = { marketing.deleteCampaign(id); onBack() }) { Text("Delete", color = Palette.Coral) } },
-        dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } },
+        title = { Text(tr("Delete this campaign?")) },
+        text = { Text(tr("Its texts are removed from this phone. This cannot be undone.")) },
+        confirmButton = { TextButton(onClick = { marketing.deleteCampaign(id); onBack() }) { Text(tr("Delete"), color = Palette.Coral) } },
+        dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancel")) } },
     )
 }
 
@@ -462,7 +462,7 @@ private fun ResultsScreen(campaign: Campaign, onBack: () -> Unit) {
                     val new = ChannelResult(channel, posts.toIntOrNull() ?: 0, views.toIntOrNull() ?: 0, clicks.toIntOrNull() ?: 0, leads.toIntOrNull() ?: 0)
                     error = ResultStore.problem(new)
                     if (error == null) { store.save(campaign.id, new); results = store.of(campaign.id) }
-                }) { Text("Save") }
+                }) { Text(tr("Save")) }
             }
         }
     }
@@ -499,7 +499,7 @@ private fun BeforeAfterScreen(company: Company, onBack: () -> Unit) {
                     val bytes = withContext(Dispatchers.Default) { Sharing.encode(BeforeAfter.render(old, new, company.name), ImageFormat.PNG) }
                     Sharing.file(context, "before-after.png", bytes, "image/png")
                 }
-            }) { Text("Share both as one picture") }
+            }) { Text(tr("Share both as one picture")) }
         }
     }
 }

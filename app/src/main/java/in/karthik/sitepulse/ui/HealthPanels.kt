@@ -142,10 +142,10 @@ private fun IncidentPanel(incident: Incident, store: SiteStore, onOpenSite: (Str
         var text by remember { mutableStateOf(solution ?: "") }
         AlertDialog(
             onDismissRequest = { writing = false },
-            title = { Text("What solved it?") },
-            text = { OutlinedTextField(value = text, onValueChange = { text = it.take(500) }, label = { Text("Shown when it happens again") }) },
-            confirmButton = { TextButton(onClick = { store.saveSolution(incident.id, text); solution = store.solution(incident.id); writing = false }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { writing = false }) { Text("Cancel") } },
+            title = { Text(tr("What solved it?")) },
+            text = { OutlinedTextField(value = text, onValueChange = { text = it.take(500) }, label = { Text(tr("Shown when it happens again")) }) },
+            confirmButton = { TextButton(onClick = { store.saveSolution(incident.id, text); solution = store.solution(incident.id); writing = false }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { writing = false }) { Text(tr("Cancel")) } },
         )
     }
 }

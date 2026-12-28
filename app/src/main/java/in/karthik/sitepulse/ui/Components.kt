@@ -1,5 +1,7 @@
 package `in`.karthik.sitepulse.ui
 
+import `in`.karthik.sitepulse.data.AppLanguage
+import `in`.karthik.sitepulse.data.Words
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
@@ -135,18 +137,23 @@ fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content:
     }
 }
 
+/** The language of the app. Reading it inside a screen redraws that screen when it changes. */
+var appLanguage by mutableStateOf(AppLanguage.ENGLISH)
+
+fun tr(text: String): String = Words.translate(text, appLanguage)
+
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Strong, modifier = modifier.semantics { heading() })
+    Text(tr(text), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Strong, modifier = modifier.semantics { heading() })
 
 @Composable
-fun PanelTitle(text: String) = Text(text, fontWeight = FontWeight.SemiBold, color = Palette.Strong, modifier = Modifier.semantics { heading() })
+fun PanelTitle(text: String) = Text(tr(text), fontWeight = FontWeight.SemiBold, color = Palette.Strong, modifier = Modifier.semantics { heading() })
 
 @Composable
-fun Caption(text: String) = Text(text, fontSize = 13.sp, color = Palette.Muted)
+fun Caption(text: String) = Text(tr(text), fontSize = 13.sp, color = Palette.Muted)
 
 @Composable
-fun BodyText(text: String, color: Color = Palette.Body) = Text(text, fontSize = 14.sp, color = color)
+fun BodyText(text: String, color: Color = Palette.Body) = Text(tr(text), fontSize = 14.sp, color = color)
 
 @Composable
 fun Dot(color: Color) = Box(Modifier.size(12.dp).clip(CircleShape).background(color))
@@ -155,7 +162,7 @@ fun Dot(color: Color) = Box(Modifier.size(12.dp).clip(CircleShape).background(co
 fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     // The whole row is the switch, so a screen reader names it and it is easy to hit.
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Palette.Strong, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(tr(label), color = Palette.Strong, fontSize = 14.sp, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null)
     }
 }
@@ -164,6 +171,6 @@ fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
 fun ChoiceRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onSelect), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected = selected, onClick = null)
-        Text(label, color = Palette.Strong, fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
+        Text(tr(label), color = Palette.Strong, fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
     }
 }

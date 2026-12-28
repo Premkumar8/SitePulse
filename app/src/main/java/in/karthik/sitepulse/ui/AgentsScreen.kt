@@ -212,7 +212,7 @@ private fun ChatTab(store: SiteStore, agents: AgentStore, backend: BackendStore,
                     ) {
                         BodyText(line.text, if (line.fromUser) Color.White else Palette.Strong)
                         if (line.ran.isNotEmpty()) Caption("Ran: " + line.ran.joinToString())
-                        line.siteUrl?.let { url -> TextButton(onClick = { onShowSite(url) }) { Text("Open website page") } }
+                        line.siteUrl?.let { url -> TextButton(onClick = { onShowSite(url) }) { Text(tr("Open website page")) } }
                     }
                 }
             }
@@ -228,7 +228,7 @@ private fun ChatTab(store: SiteStore, agents: AgentStore, backend: BackendStore,
                 }
             }
             OutlinedTextField(
-                value = text, onValueChange = { text = it }, placeholder = { Text("Ask something") }, maxLines = 3,
+                value = text, onValueChange = { text = it }, placeholder = { Text(tr("Ask something")) }, maxLines = 3,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { ask(text) }),
                 modifier = Modifier.weight(1f),
             )

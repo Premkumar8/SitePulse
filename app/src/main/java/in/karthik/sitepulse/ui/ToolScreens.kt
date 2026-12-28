@@ -207,12 +207,12 @@ fun JourneyScreen(site: Site, onClose: () -> Unit) {
                     if (results.size > 1) Caption("${results.count { it.passed }} of the last ${results.size} tests passed")
                 } ?: Caption("Not tested yet")
                 FlowButtons {
-                    Button(enabled = running == null, onClick = { running = j }) { Text("Run test") }
-                    TextButton(onClick = { editing = j }) { Text("Edit") }
+                    Button(enabled = running == null, onClick = { running = j }) { Text(tr("Run test")) }
+                    TextButton(onClick = { editing = j }) { Text(tr("Edit")) }
                 }
             }
         }
-        OutlinedButton(onClick = { editing = Journey("j${System.currentTimeMillis()}", site.url, "", listOf(Step(StepKind.OPEN, "/"), Step(StepKind.SEE, ""))) }) { Text("Add a test") }
+        OutlinedButton(onClick = { editing = Journey("j${System.currentTimeMillis()}", site.url, "", listOf(Step(StepKind.OPEN, "/"), Step(StepKind.SEE, ""))) }) { Text(tr("Add a test")) }
     }
 }
 
@@ -231,16 +231,16 @@ private fun JourneyEditor(journey: Journey, onCancel: () -> Unit, onDelete: () -
             Panel {
                 FlowButtons { StepKind.entries.forEach { k -> FilterChip(selected = step.kind == k, onClick = { steps[i] = step.copy(kind = k) }, label = { Text(k.label) }) } }
                 Field(if (step.kind == StepKind.OPEN) "Page, such as /menu" else "Text", step.text) { steps[i] = step.copy(text = it) }
-                if (i > 0) TextButton(onClick = { steps.removeAt(i) }) { Text("Remove step") }
+                if (i > 0) TextButton(onClick = { steps.removeAt(i) }) { Text(tr("Remove step")) }
             }
         }
-        OutlinedButton(onClick = { steps.add(Step(StepKind.TAP, "")) }) { Text("Add step") }
+        OutlinedButton(onClick = { steps.add(Step(StepKind.TAP, "")) }) { Text(tr("Add step")) }
         error?.let { BodyText(it, Palette.Coral) }
         Button(onClick = {
             error = JourneyRules.problem(name, steps)
             if (error == null) onSave(journey.copy(name = name.trim(), steps = steps.map { it.copy(text = it.text.trim()) }))
-        }) { Text("Save") }
-        if (journey.name.isNotEmpty()) TextButton(onClick = onDelete) { Text("Delete test", color = Palette.Coral) }
+        }) { Text(tr("Save")) }
+        if (journey.name.isNotEmpty()) TextButton(onClick = onDelete) { Text(tr("Delete test"), color = Palette.Coral) }
     }
 }
 
@@ -267,8 +267,8 @@ fun QuotaScreen(onClose: () -> Unit) {
                 FlowButtons {
                     Button(onClick = {
                         store.save(q.copy(used = used.replace(',', '.').toDoubleOrNull(), limit = limit.replace(',', '.').toDoubleOrNull(), updatedAt = System.currentTimeMillis())); list = store.all()
-                    }) { Text("Save") }
-                    TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(q.link))) } }) { Text("Open the provider") }
+                    }) { Text(tr("Save")) }
+                    TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(q.link))) } }) { Text(tr("Open the provider")) }
                 }
             }
         }
@@ -303,7 +303,7 @@ fun SalesDataScreen(onClose: () -> Unit) {
     fun money(v: Double) = "%,.0f".format(Locale.ENGLISH, v)
     FormPage("Sales numbers", onClose) {
         Caption("Import a CSV export from your shop, ERP or restaurant system. It needs a date and an amount column; a product column is optional. The file stays on this phone, and only totals are saved, never customer names.")
-        Button(onClick = { pick.launch("*/*") }) { Text("Choose a CSV file") }
+        Button(onClick = { pick.launch("*/*") }) { Text(tr("Choose a CSV file")) }
         error?.let { BodyText(it, Palette.Coral) }
         numbers?.let { n ->
             Panel {
@@ -380,8 +380,8 @@ fun AiSettingsScreen(onClose: () -> Unit) {
         BodyText(message)
         Caption("Optional. Used only for sentences the assistant does not know, and when you tap \"Improve with AI\". Names of websites and texts you choose are sent. Email addresses, phone numbers and long codes are removed first. At most ${AiSettingsStore.DAILY} requests a day.")
         FlowButtons {
-            FilterChip(selected = !anthropic, onClick = { anthropic = false }, label = { Text("OpenAI-compatible") })
-            FilterChip(selected = anthropic, onClick = { anthropic = true }, label = { Text("Anthropic") })
+            FilterChip(selected = !anthropic, onClick = { anthropic = false }, label = { Text(tr("OpenAI-compatible")) })
+            FilterChip(selected = anthropic, onClick = { anthropic = true }, label = { Text(tr("Anthropic")) })
         }
         Field("Address, starting with https://", url) { url = it }
         Field("Model", model) { model = it }
@@ -403,8 +403,8 @@ fun AiSettingsScreen(onClose: () -> Unit) {
                         }
                     }
                 }
-            }) { Text("Test and save") }
-            if (saved != null) TextButton(onClick = { store.clear(); message = "Removed." }) { Text("Remove", color = Palette.Coral) }
+            }) { Text(tr("Test and save")) }
+            if (saved != null) TextButton(onClick = { store.clear(); message = "Removed." }) { Text(tr("Remove"), color = Palette.Coral) }
         }
     }
 }

@@ -54,6 +54,7 @@ import `in`.karthik.sitepulse.data.Agent
 import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.AlertStore
+import `in`.karthik.sitepulse.data.AppLanguage
 import `in`.karthik.sitepulse.data.BackendClient
 import `in`.karthik.sitepulse.data.BackendStore
 import `in`.karthik.sitepulse.data.CheckRunner
@@ -160,6 +161,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         marketing.upgrade()
+        appLanguage = AppLanguage.entries.firstOrNull { it.name == settingsPrefs.getString("language", null) } ?: AppLanguage.ENGLISH
         themeMode = ThemeMode.entries.firstOrNull { it.name == settingsPrefs.getString("theme", null) } ?: ThemeMode.DARK
         store.correctAddress(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
         vault.move(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
@@ -402,7 +404,7 @@ class MainActivity : FragmentActivity() {
                             label = {
                                 // Five labels share the width, so they grow only a little with the text size of the phone.
                                 val scale = LocalDensity.current.fontScale
-                                Text(label, fontSize = (11f * minOf(scale, 1.15f) / scale).sp, maxLines = 1, softWrap = false)
+                                Text(tr(label), fontSize = (11f * minOf(scale, 1.15f) / scale).sp, maxLines = 1, softWrap = false)
                             },
                         )
                     }
@@ -521,12 +523,12 @@ class MainActivity : FragmentActivity() {
                                 working == 0 -> "No current results"
                                 notMeasured > 0 -> "$working working, $notMeasured not measured"
                                 else -> "All sites are working"
-                            },
+                            }.let(::tr),
                             fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.Strong,
                         )
                         Caption("$working working, $failing failing, $notMeasured not measured")
                         Button(onClick = onCheck, enabled = checking.isEmpty()) {
-                            Text(if (checking.isEmpty()) "Check everything" else "Checking ${checking.size}…")
+            Text(if (checking.isEmpty()) tr("Check everything") else "Checking ${checking.size}…") else "Checking ${checking.size}…")
                         }
                     }
                     val open = store.incidents().count { it.active }
@@ -581,8 +583,8 @@ class MainActivity : FragmentActivity() {
             ScreenTitle(site.name)
             Caption(site.url)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCheck, enabled = !checking) { Text(if (checking) "Checking…" else "Check now") }
-                OutlinedButton(onClick = onInspect) { Text("Visual inspection") }
+                Button(onClick = onCheck, enabled = !checking) { Text(tr(if (checking) "Checking…" else "Check now")) }
+                OutlinedButton(onClick = onInspect) { Text(tr("Visual inspection")) }
             }
             if (report == null) Panel { BodyText("Not checked yet.") } else DoctorPanel(report, shownState(report))
             report?.diagnosis?.let { diagnosis ->
@@ -617,10 +619,10 @@ class MainActivity : FragmentActivity() {
             MaintenancePanel(site, now, onChanged)
             VaultCard(site.url)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { open(site.url) }) { Text("Open site") }
-                OutlinedButton(onClick = onEdit) { Text("Edit checks") }
+                OutlinedButton(onClick = { open(site.url) }) { Text(tr("Open site")) }
+                OutlinedButton(onClick = onEdit) { Text(tr("Edit checks")) }
             }
-            site.workflowUrl?.let { wf -> OutlinedButton(onClick = { open(wf) }) { Text("Run on GitHub") } }
+            site.workflowUrl?.let { wf -> OutlinedButton(onClick = { open(wf) }) { Text(tr("Run on GitHub")) } }
         }
     }
 
@@ -635,7 +637,7 @@ class MainActivity : FragmentActivity() {
             PanelTitle("Maintenance")
             if (profile.inMaintenance(now)) {
                 BodyText("No new incidents or alerts until ${formatTime(profile.maintenanceUntil)}.", Amber)
-                OutlinedButton(onClick = { set(0) }) { Text("End maintenance") }
+                OutlinedButton(onClick = { set(0) }) { Text(tr("End maintenance")) }
             } else {
                 Caption("Pause alerts while you work on this site.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -662,7 +664,7 @@ class MainActivity : FragmentActivity() {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ScreenTitle("Websites", Modifier.weight(1f))
-                    Button(onClick = { adding = true }) { Text("Add site") }
+                    Button(onClick = { adding = true }) { Text(tr("Add site")) }
                 }
             }
             items(sites, key = { it.url }) { site ->
@@ -692,9 +694,9 @@ class MainActivity : FragmentActivity() {
             AlertDialog(
                 onDismissRequest = { removing = null },
                 title = { Text("Remove ${site.name}?") },
-                text = { Text("Site Pulse stops checking it. The website itself is not affected.") },
-                confirmButton = { TextButton(onClick = { onRemove(site); removing = null }) { Text("Remove", color = Red) } },
-                dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+                text = { Text(tr("Site Pulse stops checking it. The website itself is not affected.")) },
+                confirmButton = { TextButton(onClick = { onRemove(site); removing = null }) { Text(tr("Remove"), color = Red) } },
+                dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("Cancel")) } },
             )
         }
     }
@@ -706,11 +708,11 @@ class MainActivity : FragmentActivity() {
         var error by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text("Add website") },
+            title = { Text(tr("Add website")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
-                    OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("HTTPS address") }, singleLine = true)
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr("Name")) }, singleLine = true)
+                    OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(tr("HTTPS address")) }, singleLine = true)
                     error?.let { Text(it, color = Red, fontSize = 12.sp) }
                 }
             },
@@ -724,9 +726,9 @@ class MainActivity : FragmentActivity() {
                     } else {
                         onAdd(Site(url = clean, name = name.ifBlank { clean.removePrefix("https://") }))
                     }
-                }) { Text("Add") }
+                }) { Text(tr("Add")) }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
         )
     }
 
@@ -739,10 +741,10 @@ class MainActivity : FragmentActivity() {
         var vaultError by remember { mutableStateOf<String?>(null) }
         Card(colors = CardDefaults.cardColors(containerColor = Palette.Panel), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Login vault", fontSize = 13.sp, color = Palette.Muted)
+                Text(tr("Login vault"), fontSize = 13.sp, color = Palette.Muted)
                 if (entry == null) {
-                    Text("No login saved for this site.", color = Palette.Body, fontSize = 13.sp)
-                    OutlinedButton(onClick = { editing = true }) { Text("Add login") }
+                    Text(tr("No login saved for this site."), color = Palette.Body, fontSize = 13.sp)
+                    OutlinedButton(onClick = { editing = true }) { Text(tr("Add login")) }
                 } else {
                     Text("Username: ${entry.username}", color = Palette.Strong, fontSize = 14.sp)
                     Text("Password: " + if (revealed) entry.password else "••••••••", color = Palette.Strong, fontSize = 14.sp)
@@ -754,8 +756,8 @@ class MainActivity : FragmentActivity() {
                         }) { Text(if (revealed) "Hide" else "Reveal") }
                         OutlinedButton(onClick = {
                             unlockVault({ editing = true; vaultError = null }, { vaultError = it })
-                        }) { Text("Edit") }
-                        TextButton(onClick = { vault.delete(siteUrl); revealed = false; tick++ }) { Text("Delete", color = Red) }
+                        }) { Text(tr("Edit")) }
+                        TextButton(onClick = { vault.delete(siteUrl); revealed = false; tick++ }) { Text(tr("Delete"), color = Red) }
                     }
                     vaultError?.let { Text(it, color = Red, fontSize = 12.sp) }
                 }
@@ -775,20 +777,20 @@ class MainActivity : FragmentActivity() {
         var note by remember { mutableStateOf(initial?.note ?: "") }
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text("Login for this site") },
+            title = { Text(tr("Login for this site")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Username or email") }, singleLine = true)
-                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-                    OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Note (optional)") })
+                    OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(tr("Username or email")) }, singleLine = true)
+                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(tr("Password")) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                    OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text(tr("Note (optional)")) })
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     if (username.isNotBlank() && password.isNotBlank()) onSave(VaultEntry(username.trim(), password, note.trim()))
-                }) { Text("Save") }
+                }) { Text(tr("Save")) }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
         )
     }
 
@@ -835,6 +837,13 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            Panel {
+                PanelTitle("Language")
+                Column(Modifier.selectableGroup()) {
+                    AppLanguage.entries.forEach { l -> ChoiceRow(l.label, appLanguage == l) { appLanguage = l; settingsPrefs.edit().putString("language", l.name).apply() } }
+                }
+                Caption("Everyday screens are translated. Longer explanations and notifications are still in English.")
+            }
             RetentionPanel()
             var lockMode by remember { mutableStateOf(vaultLockMode()) }
             Panel {
@@ -848,11 +857,11 @@ class MainActivity : FragmentActivity() {
             }
             Card(colors = CardDefaults.cardColors(containerColor = Palette.Panel), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("GitHub workflows", fontWeight = FontWeight.SemiBold, color = Palette.Strong)
-                    Text("Open the Actions pages for the AM, LeadAI and Eagle workflows.", color = Palette.Body)
-                    TextButton(onClick = { onOpenGithub("https://github.com/eaglegroupit-lgtm/AM/actions") }) { Text("AM workflows") }
-                    TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/LeadAI/actions") }) { Text("LeadAI workflows") }
-                    TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/Eagle/actions") }) { Text("Eagle workflows") }
+                    Text(tr("GitHub workflows"), fontWeight = FontWeight.SemiBold, color = Palette.Strong)
+                    Text(tr("Open the Actions pages for the AM, LeadAI and Eagle workflows."), color = Palette.Body)
+                    TextButton(onClick = { onOpenGithub("https://github.com/eaglegroupit-lgtm/AM/actions") }) { Text(tr("AM workflows")) }
+                    TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/LeadAI/actions") }) { Text(tr("LeadAI workflows")) }
+                    TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/Eagle/actions") }) { Text(tr("Eagle workflows")) }
                 }
             }
         }

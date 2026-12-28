@@ -72,13 +72,13 @@ fun ClosedAppScreen(backend: BackendStore, alerts: AlertStore, onConnect: () -> 
     LaunchedEffect(Unit) { while (true) { delay(5_000); tick++ } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onClose) { Text("Back") }
+        TextButton(onClick = onClose) { Text(tr("Back")) }
         ScreenTitle("Alerts with the app closed")
         val connection = remember(tick) { backend.connection() }
         if (connection == null) {
             Panel {
                 BodyText("Connect the cloud backend first. Without it, alerts depend on this phone's background checks, which Android can delay for hours.")
-                Button(onClick = onConnect) { Text("Connect the backend") }
+                Button(onClick = onConnect) { Text(tr("Connect the backend")) }
             }
             return@Column
         }
@@ -98,7 +98,7 @@ fun ClosedAppScreen(backend: BackendStore, alerts: AlertStore, onConnect: () -> 
             Panel {
                 PanelTitle("Android had stopped Site Pulse")
                 BodyText("Its timers were removed between ${formatTime(from)} and ${formatTime(until)}. This happens after \"Force stop\", or when a phone maker's battery manager ends the app. Nothing could arrive in that time.", Palette.Amber)
-                TextButton(onClick = { log.lastStop = null; tick++ }) { Text("Understood") }
+                TextButton(onClick = { log.lastStop = null; tick++ }) { Text(tr("Understood")) }
             }
         }
         val proof = remember(tick) { alerts.all().firstOrNull { it.arrival != null } }
@@ -116,7 +116,7 @@ fun ClosedAppScreen(backend: BackendStore, alerts: AlertStore, onConnect: () -> 
                         e.message
                     }
                 }
-            }) { Text("Start the test") }
+            }) { Text(tr("Start the test")) }
             message?.let { BodyText(it, Palette.Strong) }
             if (proof == null) Caption("No cloud alert has arrived since this version was installed.")
             else {
@@ -131,7 +131,7 @@ fun ClosedAppScreen(backend: BackendStore, alerts: AlertStore, onConnect: () -> 
                 BodyText(if (c.ok) c.good else c.bad, if (c.ok) Palette.Body else Palette.Amber)
                 if (!c.ok) OutlinedButton(onClick = {
                     runCatching { context.startActivity(c.fix) }.onFailure { message = "Open Android settings, Apps, Site Pulse." }
-                }) { Text("Open settings") }
+                }) { Text(tr("Open settings")) }
             }
             Caption("On a OnePlus: Settings, Battery, Battery optimization, Site Pulse, Don't optimize. Then open the recent apps, tap the menu above Site Pulse, and choose Lock.")
         }

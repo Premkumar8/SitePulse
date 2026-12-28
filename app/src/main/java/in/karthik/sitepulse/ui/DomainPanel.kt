@@ -50,14 +50,14 @@ fun DomainPanel(url: String, renewals: RenewalStore) {
         now?.problem?.let { Caption(it) }
         Caption("You get a reminder 30, 14, 7, 3 and 1 day before.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { round++ }) { Text("Ask the registry") }
+            TextButton(onClick = { round++ }) { Text(tr("Ask the registry")) }
             if (expiry == null || now.manual) OutlinedButton(onClick = {
                 val start = LocalDate.now().plusYears(1)
                 DatePickerDialog(context, { _, y, m, d ->
                     renewals.setManual(domain, LocalDate.of(y, m + 1, d).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), System.currentTimeMillis())
                     record = renewals.record(domain)
                 }, start.year, start.monthValue - 1, start.dayOfMonth).show()
-            }) { Text("Enter the date") }
+            }) { Text(tr("Enter the date")) }
         }
     }
 }
