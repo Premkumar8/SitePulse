@@ -35,6 +35,10 @@ adb shell input swipe 540 1600 540 700 300; sleep 1; shot 21-domain
 if dump | grep -qE "Date from the registry|registry|renewal date"; then pass "shows the domain panel: $(dump | grep -oE 'Renew before [^"]+|The registry [^"]+|The renewal [^"]+' | head -1)"; else fail "shows the domain panel"; fi
 tap "Page speed"; tap "Measure now"; sleep 25; sees "First content visible"; say "speed: $(dump | grep -oE '(Main content visible|First content visible|Completely loaded|This phone.s browser)[^"]*' | tr '\n' '|')"; shot 22-speed
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
+tap "Home"; find_text 'text="Eagle Hub"'; tap "Eagle Hub"; sleep 1; find_text 'text="Security check"'; tap "Security check"; tap "Check now"; sleep 10
+if dump | grep -qE "serious problem|could not be opened"; then pass "security check answers: $(dump | grep -oE '(No|[0-9]+) serious problem[^"]*|The page could not be opened' | head -1)"; else fail "security check answers"; fi; shot 44-security
+adb shell input keyevent BACK; sleep 1; find_text 'text="Visitor tests"'; tap "Visitor tests"; tap "Add a test"; sees "Name, such as Dinner menu opens"; shot 45-journey
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; tap "Home"
 tap "Marketing"; sees "What to do next"; shot 17-marketing; find_text "Restaurant QR Menu Software"; sees "Restaurant QR Menu Software"; find_text "Planned, not in any advertisement"; sees "Planned, not in any advertisement"; shot 42-product
 for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
@@ -45,6 +49,11 @@ adb shell input swipe 540 800 540 1700 300; adb shell input swipe 540 800 540 17
 find_text "Portfolio and case studies"; tap "Portfolio and case studies"; tap "Add a project"; sees "The customer allowed me to use their name"; shot 38-project
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 find_text 'text="Slides and carousel"'; tap "Slides and carousel"; sleep 8; sees "slides, written from your software"; shot 39-carousel
+find_text 'text="Share as video"'; tap "Share as video"; for _ in $(seq 30); do sleep 5; dump | grep -q "Making the video" || break; done; sleep 2; shot 46-video-share
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb pull /data/data/$APP/cache/share/reel.mp4 "$OUT/reel.mp4" >/dev/null 2>&1; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell input keyevent BACK; sleep 2; dump | grep -qF "Slides for" || start 3
+VIDEO=$(dump | grep -oE 'Video ready[^"]+|This phone could not[^"]+|The video [^"]+' | head -1); if grep -q "Video ready" <<<"$VIDEO" && [ -s "$OUT/reel.mp4" ]; then pass "makes a video: $VIDEO"; else fail "makes a video ($VIDEO)"; fi
+for _ in 1 2 3; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Presentation"; sleep 8; sees "Share PDF"; shot 40-presentation; tap "Share PDF"; sleep 5; shot 41-share
 adb shell input keyevent BACK; sleep 1; dump | grep -qF "Slides for" && adb shell input keyevent BACK; sleep 1
 for _ in 1 2 3; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
@@ -52,7 +61,10 @@ find_text 'text="What is new"'; tap "What is new"; sleep 6; find_text "News, one
 for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 find_text "Leads and quotations"; tap "Leads and quotations"; tap "Add lead"; sees "Phone with country code"; shot 20-lead
 adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
-tap "More"; shot 09-more; find_text "Background checks"; sees "Background checks"
+tap "More"; find_text 'text="Free plan limits"'; tap "Free plan limits"; sees "Database compute this month"; shot 47-quotas; adb shell input keyevent BACK; sleep 1
+find_text 'text="AI provider"'; tap "AI provider"; sees "Everything works without AI"; shot 48-ai; adb shell input keyevent BACK; sleep 1
+for _ in 1 2 3; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
+shot 09-more; find_text "Background checks"; sees "Background checks"
 for _ in 1 2 3; do dump | grep -qF "Schedule: active" && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done
 sees "Schedule: active"
 adb shell input keyevent BACK; sleep 1; sees "All sites"; tap "More"

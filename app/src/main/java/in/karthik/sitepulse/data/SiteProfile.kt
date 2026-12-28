@@ -28,6 +28,8 @@ data class SiteProfile(
     val loginPageExpected: Boolean = false,
     /** Alerts are paused until this time. 0 means no maintenance window. */
     val maintenanceUntil: Long = 0,
+    /** Products or dishes that the visual inspection must see. 0 means not checked. */
+    val minProducts: Int = 0,
 ) {
     fun inMaintenance(now: Long): Boolean = maintenanceUntil > now
 }
@@ -37,6 +39,7 @@ fun SiteProfile.toJson(): JSONObject = JSONObject()
     .put("slowHomepageMs", slowHomepageMs)
     .put("loginPageExpected", loginPageExpected)
     .put("maintenanceUntil", maintenanceUntil)
+    .put("minProducts", minProducts)
     .put("apis", JSONArray().also { array ->
         apis.forEach {
             array.put(
@@ -61,6 +64,7 @@ fun JSONObject.toSiteProfile(site: Site): SiteProfile = SiteProfile(
     slowHomepageMs = getLong("slowHomepageMs"),
     loginPageExpected = getBoolean("loginPageExpected"),
     maintenanceUntil = getLong("maintenanceUntil"),
+    minProducts = optInt("minProducts"),
     apis = getJSONArray("apis").objects().map { o ->
         val fields = o.getJSONArray("requiredFields")
         ApiExpectation(

@@ -35,6 +35,7 @@ import `in`.karthik.sitepulse.creative.ImageFormat
 import `in`.karthik.sitepulse.creative.PortfolioPdf
 import `in`.karthik.sitepulse.creative.Sharing
 import `in`.karthik.sitepulse.creative.SlideRenderer
+import `in`.karthik.sitepulse.creative.VideoMaker
 import `in`.karthik.sitepulse.data.Decks
 import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.Product
@@ -136,6 +137,7 @@ fun SlidesScreen(product: Product, marketing: MarketingStore, onBack: () -> Unit
     var chosen by remember { mutableStateOf(emptySet<String>()) }
     var previews by remember { mutableStateOf<List<ImageBitmap>?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var video by remember { mutableStateOf<String?>(null) }
     val size = if (carousel) AdSize.PORTRAIT else AdSize.WIDE
     val slides = remember(carousel, chosen) { if (carousel) Decks.carousel(product, company) else Decks.presentation(product, company, projects.filter { it.id in chosen }) }
 
@@ -171,6 +173,23 @@ fun SlidesScreen(product: Product, marketing: MarketingStore, onBack: () -> Unit
                 busy = false
             }
         }) { Text(if (busy) "Working…" else if (carousel) "Share ${slides.size} pictures" else "Share PDF") }
+        if (carousel) {
+            OutlinedButton(enabled = !busy, onClick = {
+                scope.launch {
+                    busy = true; video = "Making the video…"
+                    video = try {
+                        val file = withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "share").apply { mkdirs() }.let { java.io.File(it, "reel.mp4") } }
+                        val info = withContext(Dispatchers.Default) { VideoMaker.create(slides, company.name, template, file) { p -> video = "Making the video… ${(p * 100).toInt()}%" } }
+                        Sharing.existing(context, file, "video/mp4")
+                        "Video ready: ${info.seconds} s, ${info.width}×${info.height}, ${info.bytes / 1024} KB, without sound."
+                    } catch (e: VideoMaker.Failed) {
+                        e.message
+                    }
+                    busy = false
+                }
+            }) { Text("Share as video") }
+            video?.let { BodyText(it) }
+        }
         if (product.features.isEmpty()) BodyText("Add the features of this software first. Without them the slides stay general.", Palette.Amber)
         if (!carousel && projects.isNotEmpty()) {
             Caption("Show finished projects")

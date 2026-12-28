@@ -18,6 +18,12 @@ class Config:
     inspector_token: str = field(default_factory=lambda: _env("INSPECTOR_TOKEN"), repr=False)
     supabase_token: str = field(default_factory=lambda: _env("SUPABASE_TOKEN"), repr=False)
     github_token: str = field(default_factory=lambda: _env("GITHUB_TOKEN"), repr=False)
+    # Read-only token, and the team id for accounts that belong to a team.
+    vercel_token: str = field(default_factory=lambda: _env("VERCEL_READ_TOKEN"), repr=False)
+    vercel_team: str = field(default_factory=lambda: _env("VERCEL_TEAM_ID"))
+    # Repositories shown in the app, and separately those the developer agent may prepare changes for.
+    github_repos: str = field(default_factory=lambda: _env("GITHUB_REPOS"))
+    developer_repos: str = field(default_factory=lambda: _env("DEVELOPER_REPOS"))
     ai_provider: str = field(default_factory=lambda: _env("AI_PROVIDER") or "openai")
     ai_base_url: str = field(default_factory=lambda: _env("AI_BASE_URL"))
     ai_key: str = field(default_factory=lambda: _env("AI_API_KEY"), repr=False)

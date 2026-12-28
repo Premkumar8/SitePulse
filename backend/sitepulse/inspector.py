@@ -14,9 +14,11 @@ class InspectorClient:
         self._headers = {"Authorization": f"Bearer {token}"}
         self._client = client or httpx.Client(timeout=90)
 
-    def inspect(self, url: str, profile: str, required_text: list[str]) -> dict:
+    def inspect(self, url: str, profile: str, required_text: list[str], min_items: int = 0) -> dict:
         """Returns state, findings, sha256 and png (None when the server only offers a hash)."""
         body = {"url": url, "profile": profile, "required_text": required_text}
+        if min_items:  # an inspector from before this check would refuse the unknown field
+            body["min_items"] = min_items
         try:
             # The second path is for proxies that forward only /mcp.
             for path in ("/api/inspect", "/mcp/api/inspect"):

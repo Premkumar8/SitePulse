@@ -112,6 +112,9 @@ class MainActivity : FragmentActivity() {
     private var healthOpen by mutableStateOf(false)
     private var demoOpen by mutableStateOf(false)
     private var measuring by mutableStateOf<Site?>(null)
+    private var tool by mutableStateOf<String?>(null)
+    private var checkingSecurity by mutableStateOf<Site?>(null)
+    private var journeySite by mutableStateOf<Site?>(null)
     private var closedAppOpen by mutableStateOf(false)
     private var incidentsOpen by mutableStateOf(false)
     private var themeMode by mutableStateOf(ThemeMode.DARK)
@@ -263,6 +266,27 @@ class MainActivity : FragmentActivity() {
         val siteBeingInspected = inspecting
         if (cloudOpen) {
             FullScreen(onBack = { cloudOpen = false }) { CloudScreen(store, backend, onClose = { cloudOpen = false }) }
+            return
+        }
+        tool?.let { open ->
+            val close = { tool = null }
+            val connect = { tool = null; cloudOpen = true }
+            FullScreen(onBack = close) {
+                when (open) {
+                    "quotas" -> QuotaScreen(close)
+                    "ai" -> AiSettingsScreen(close)
+                    "accounts" -> CloudAccountsScreen(backend, connect, close)
+                    else -> DeveloperScreen(backend, connect, close)
+                }
+            }
+            return
+        }
+        checkingSecurity?.let { site ->
+            FullScreen(onBack = { checkingSecurity = null }) { SecurityScreen(site) { checkingSecurity = null } }
+            return
+        }
+        journeySite?.let { site ->
+            FullScreen(onBack = { journeySite = null }) { JourneyScreen(site) { journeySite = null } }
             return
         }
         if (closedAppOpen) {
@@ -572,6 +596,14 @@ class MainActivity : FragmentActivity() {
                 PanelTitle("Page speed")
                 Caption(speeds.history(site.url).lastOrNull()?.let { "Loaded after ${it.loadMs / 1000.0} s on ${formatTime(it.at)}" } ?: "Not measured yet")
             }
+            Panel(onClick = { checkingSecurity = site }) {
+                PanelTitle("Security check")
+                Caption("Encryption, safety settings, and secrets published by mistake.")
+            }
+            Panel(onClick = { journeySite = site }) {
+                PanelTitle("Visitor tests")
+                Caption("Checks that a visitor can reach what they came for.")
+            }
             DomainPanel(site.url, renewals)
             Panel {
                 Caption(if (history.isEmpty()) "No check history yet" else "Last ${history.size} checks")
@@ -776,6 +808,12 @@ class MainActivity : FragmentActivity() {
                 PanelTitle("Alerts with the app closed")
                 Caption("Test them, and see whether Android delays them.")
             }
+            listOf(
+                Triple("accounts", "Cloud accounts", "Vercel, Supabase and GitHub, and checks after each update."),
+                Triple("developer", "AI developer", "Suggests code changes that you approve."),
+                Triple("quotas", "Free plan limits", "Warns before a free service stops."),
+                Triple("ai", "AI provider", "Optional, with your own account."),
+            ).forEach { (id, title, text) -> Panel(onClick = { tool = id }) { PanelTitle(title); Caption(text) } }
             Panel(onClick = { dataOpen = true }) {
                 PanelTitle("Backup")
                 Caption("Save your websites, leads and campaigns in a file, or restore them.")

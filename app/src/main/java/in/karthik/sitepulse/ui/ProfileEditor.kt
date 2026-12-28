@@ -63,6 +63,7 @@ fun ProfileEditor(profile: SiteProfile, onSave: (SiteProfile) -> Unit, onCancel:
     var text by remember { mutableStateOf(profile.expectedHomepageText ?: "") }
     var slowMs by remember { mutableStateOf(profile.slowHomepageMs.toString()) }
     var loginExpected by remember { mutableStateOf(profile.loginPageExpected) }
+    var products by remember { mutableStateOf(profile.minProducts.takeIf { it > 0 }?.toString() ?: "") }
     val apis = remember { mutableStateListOf<ApiDraft>().apply { addAll(profile.apis.map { ApiDraft(it) }) } }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -76,6 +77,7 @@ fun ProfileEditor(profile: SiteProfile, onSave: (SiteProfile) -> Unit, onCancel:
             Field("Text that must be on the page (optional)", text) { text = it }
             Field("Slow after (ms)", slowMs, number = true) { slowMs = it }
             SwitchRow("This app opens on a login page", loginExpected) { loginExpected = it }
+            Field("Products that must be visible in screenshots (optional)", products, number = true) { products = it }
         }
         apis.forEach { api ->
             Panel {
@@ -106,6 +108,7 @@ fun ProfileEditor(profile: SiteProfile, onSave: (SiteProfile) -> Unit, onCancel:
                 val slow = slowMs.toLongOrNull()?.takeIf { it > 0 }
                 val names = built.mapNotNull { it?.label }
                 when {
+                    products.isNotBlank() && products.toIntOrNull()?.let { it in 0..100 } != true -> error = "Enter 0 to 100 visible products."
                     slow == null -> error = "Enter a number of milliseconds for the homepage."
                     built.any { it == null } -> error = "Each API check needs a name, a path starting with / and valid numbers."
                     names.toSet().size != names.size -> error = "Give each API check a different name."
@@ -114,6 +117,7 @@ fun ProfileEditor(profile: SiteProfile, onSave: (SiteProfile) -> Unit, onCancel:
                             expectedHomepageText = text.trim().ifEmpty { null },
                             slowHomepageMs = slow,
                             loginPageExpected = loginExpected,
+                            minProducts = products.toIntOrNull() ?: 0,
                             apis = built.filterNotNull(),
                         )
                     )
@@ -132,4 +136,11 @@ fun Field(label: String, value: String, number: Boolean = false, onChange: (Stri
     singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
     modifier = Modifier.fillMaxWidth(),
+)
+
+@Composable
+fun SecretField(label: String, value: String, onChange: (String) -> Unit) = OutlinedTextField(
+    value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
+    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
 )

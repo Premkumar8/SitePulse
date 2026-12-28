@@ -46,8 +46,9 @@ class VisualStore:
         return bytes(self._db.one("SELECT data FROM files WHERE name = ?", name)["data"])
 
     def inspect(self, site: dict, view: str, reason: str) -> dict:
-        expected = json.loads(site["profile"]).get("expected_text")
-        result = self._inspector.inspect(site["url"], view, [expected] if expected else [])
+        profile = json.loads(site["profile"])
+        expected = profile.get("expected_text")
+        result = self._inspector.inspect(site["url"], view, [expected] if expected else [], profile.get("min_products", 0))
         findings, image, diff, changed = list(result["findings"]), None, None, None
         if result["png"]:
             image = self._save(result["png"])

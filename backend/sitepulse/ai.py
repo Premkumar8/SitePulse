@@ -45,23 +45,33 @@ class AiRouter:
                   'Answer only with JSON: {"tool": name or null, "site": website name or null, "view": "oneplus7", "mobile_390", '
                   '"tablet_768", "desktop_1440" or null}.\nTools: ' + json.dumps(TOOLS) + "\nWebsites: " + json.dumps(sites, ensure_ascii=False))
         sentence = SENSITIVE.sub("[removed]", text)
+        choice = self._ask(system, sentence, 150)
+        return {"tool": choice.get("tool") if choice.get("tool") in TOOLS else None,
+                "site": choice.get("site") if choice.get("site") in sites else None,
+                "view": choice.get("view") if isinstance(choice.get("view"), str) else None}
+
+    def complete(self, system: str, text: str, max_tokens: int = 4000) -> dict:
+        """For a task that the owner started by hand. The caller decides what may be sent."""
+        return self._ask(system, text, max_tokens, timeout=90)
+
+    def _ask(self, system: str, text: str, max_tokens: int, timeout: float = 20) -> dict:
         try:
             if self._provider == "anthropic":
-                response = self._client.post(f"{self._base}/v1/messages", headers={"x-api-key": self._key, "anthropic-version": "2023-06-01"},
-                                             json={"model": self._model, "max_tokens": 150, "system": system,
-                                                   "messages": [{"role": "user", "content": sentence}]})
+                response = self._client.post(f"{self._base}/v1/messages", headers={"x-api-key": self._key, "anthropic-version": "2023-06-01"}, timeout=timeout,
+                                             json={"model": self._model, "max_tokens": max_tokens, "system": system,
+                                                   "messages": [{"role": "user", "content": text}]})
                 response.raise_for_status()
                 answer = next(b["text"] for b in response.json()["content"] if b.get("type") == "text")
             else:
                 headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
-                response = self._client.post(f"{self._base}/chat/completions", headers=headers,
+                response = self._client.post(f"{self._base}/chat/completions", headers=headers, timeout=timeout,
                                              json={"model": self._model, "messages": [{"role": "system", "content": system},
-                                                                                       {"role": "user", "content": sentence}]})
+                                                                                       {"role": "user", "content": text}]})
                 response.raise_for_status()
                 answer = response.json()["choices"][0]["message"]["content"]
-            choice = json.loads(answer[answer.index("{"):answer.rindex("}") + 1])
+            result = json.loads(answer[answer.index("{"):answer.rindex("}") + 1])
+            if not isinstance(result, dict):
+                raise ValueError("not an object")
+            return result
         except (httpx.HTTPError, KeyError, IndexError, StopIteration, TypeError, ValueError) as error:
             raise AiUnavailable("The AI provider did not give a usable answer") from error
-        return {"tool": choice.get("tool") if choice.get("tool") in TOOLS else None,
-                "site": choice.get("site") if choice.get("site") in sites else None,
-                "view": choice.get("view") if isinstance(choice.get("view"), str) else None}

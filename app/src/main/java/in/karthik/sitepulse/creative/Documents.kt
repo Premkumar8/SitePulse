@@ -43,6 +43,14 @@ object Sharing {
         }
     }.toByteArray()
 
+    /** For a file that is already in the share folder. */
+    fun existing(context: Context, file: File, mime: String) {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+        val intent = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        intent.clipData = ClipData.newRawUri(null, uri)
+        context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     fun file(context: Context, name: String, bytes: ByteArray, mime: String) {
         val folder = File(context.cacheDir, "share").apply { mkdirs() }
         folder.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000 }?.forEach { it.delete() }

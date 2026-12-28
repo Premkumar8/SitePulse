@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from playwright.async_api import Request, Route, async_playwright
 
-from .page_checks import CHECKS, REDACT, problems
+from .page_checks import CHECKS, REDACT, missing_cards, problems
 from .profiles import Viewport
 
 PRIVATE_SUFFIXES = (".localhost", ".local", ".internal", ".lan")
@@ -29,11 +29,11 @@ class CaptureResult:
 _one_browser = asyncio.Semaphore(1)
 
 
-async def read_page(page) -> tuple[str, list[tuple[str, str, str]], bytes]:
+async def read_page(page, min_cards: int = 0) -> tuple[str, list[tuple[str, str, str]], bytes]:
     """Checks the page, hides personal data, and only then takes the screenshot."""
     facts = await page.evaluate(CHECKS)
     await page.evaluate(REDACT)
-    return facts["text"], problems(facts), await page.screenshot(type="png", full_page=False)
+    return facts["text"], problems(facts) + missing_cards(facts, min_cards), await page.screenshot(type="png", full_page=False)
 
 
 def redact_url(url: str) -> str:
@@ -55,12 +55,12 @@ def is_public_host(hostname: str | None) -> bool:
         return True  # a DNS name; resolution is additionally restricted by network policy
 
 
-async def capture(url: str, viewport: Viewport, timeout_ms: int = 30_000) -> CaptureResult:
+async def capture(url: str, viewport: Viewport, timeout_ms: int = 30_000, min_cards: int = 0) -> CaptureResult:
     async with _one_browser:
-        return await _capture(url, viewport, timeout_ms)
+        return await _capture(url, viewport, timeout_ms, min_cards)
 
 
-async def _capture(url: str, viewport: Viewport, timeout_ms: int) -> CaptureResult:
+async def _capture(url: str, viewport: Viewport, timeout_ms: int, min_cards: int) -> CaptureResult:
     console_errors: list[str] = []
     failed: list[str] = []
     blocked: list[str] = []
@@ -93,7 +93,7 @@ async def _capture(url: str, viewport: Viewport, timeout_ms: int) -> CaptureResu
             response = await page.goto(url, wait_until="load", timeout=timeout_ms)
             await page.wait_for_timeout(1500)  # allow client-side rendering to finish
 
-            text, page_problems, png = await read_page(page)
+            text, page_problems, png = await read_page(page, min_cards)
 
             return CaptureResult(
                 final_url=redact_url(page.url),

@@ -69,6 +69,15 @@ data class BackendNotification(val id: Int, val severity: String, val title: Str
 /** Public settings of the owner's Firebase project. They identify it and give no access. */
 data class PushConfig(val projectId: String, val appId: String, val apiKey: String, val senderId: String)
 
+/** One provider in the cloud overview. [error] explains why there is nothing to show. */
+data class CloudPart(val name: String, val rows: List<Triple<String, String, Long?>>, val error: String?)
+
+data class DeploymentResult(val site: String, val at: Long, val commit: String, val verdict: String, val problems: List<String>)
+
+data class CodeEdit(val path: String, val old: String, val new: String)
+
+data class CodeTask(val id: Int, val repo: String, val request: String, val summary: String, val risk: String, val status: String, val edits: List<CodeEdit>, val pullRequest: String?)
+
 data class AuditEntry(val at: Long, val actor: String, val action: String, val detail: String)
 
 /** Keeps the backend address, and its device token encrypted with the Android keystore. */
@@ -165,6 +174,44 @@ class BackendClient(private val connection: BackendConnection, private val http:
         return CommandParser.validate(o.stringOrNull("tool"), o.stringOrNull("site"), o.stringOrNull("view"), sites)
     }
 
+    fun cloud(): List<CloudPart> = JSONObject(call("GET", "/v1/cloud")).let { o ->
+        fun part(key: String, name: String, row: (JSONObject) -> Triple<String, String, Long?>) =
+            o.getJSONObject(key).let { CloudPart(name, it.getJSONArray("items").objects().map(row), it.stringOrNull("error")) }
+        listOf(
+            part("vercel", "Vercel") { Triple(it.getString("project"), listOf(it.getString("state").lowercase(), it.optString("commit")).filter(String::isNotBlank).joinToString(", "), it.millis("created_at")) },
+            part("supabase", "Supabase") { Triple(it.getString("name"), it.getString("status").lowercase().replace('_', ' '), null) },
+            part("github", "GitHub") { Triple("${it.getString("repo")}: ${it.getString("name")}", it.getString("status"), it.millis("created_at")) },
+            part("oracle", "Oracle Cloud") { Triple("", "", null) },
+        )
+    }
+
+    /** Vercel project per backend website id, and the checks after deployments. */
+    fun deployments(): Pair<Map<Int, String>, List<DeploymentResult>> = JSONObject(call("GET", "/v1/deployments")).let { o ->
+        val links = o.getJSONObject("links")
+        links.keys().asSequence().associate { it.toInt() to links.getString(it) } to o.getJSONArray("results").objects().map {
+            val problems = it.getJSONArray("problems")
+            DeploymentResult(it.getString("site"), it.millis("at"), it.optString("commit"), it.getString("verdict"), (0 until problems.length()).map(problems::getString))
+        }
+    }
+
+    fun linkDeployments(siteId: Int, project: String) { call("PUT", "/v1/sites/$siteId/deployments", JSONObject().put("project", project.trim())) }
+
+    fun codeTasks(): Pair<List<String>, List<CodeTask>> = JSONObject(call("GET", "/v1/developer")).let { o ->
+        val repos = o.getJSONArray("repos")
+        (0 until repos.length()).map(repos::getString) to o.getJSONArray("tasks").objects().map(::codeTask)
+    }
+
+    /** Reads the files and returns a suggestion. Nothing is changed before [answerCodeTask]. */
+    fun planCode(repo: String, request: String, paths: List<String>): CodeTask =
+        codeTask(JSONObject(call("POST", "/v1/developer", JSONObject().put("repo", repo).put("request", request).put("paths", JSONArray(paths)))))
+
+    fun answerCodeTask(id: Int, approve: Boolean) { call("POST", "/v1/developer/$id/" + if (approve) "approve" else "reject") }
+
+    private fun codeTask(o: JSONObject) = CodeTask(
+        o.getInt("id"), o.getString("repo"), o.getString("request"), o.getString("summary"), o.getString("risk"), o.getString("status"),
+        o.getJSONArray("edits").objects().map { CodeEdit(it.getString("path"), it.getString("old"), it.getString("new")) }, o.stringOrNull("pull_request"),
+    )
+
     fun setEmergencyStop(on: Boolean) { call("PUT", "/v1/emergency-stop", JSONObject().put("on", on)) }
 
     fun sendTestNotification() { call("POST", "/v1/notifications/test") }
@@ -256,6 +303,7 @@ class BackendClient(private val connection: BackendConnection, private val http:
                 .put("expected_text", profile.expectedHomepageText ?: "")
                 .put("slow_ms", profile.slowHomepageMs)
                 .put("login_expected", profile.loginPageExpected)
+                .put("min_products", profile.minProducts)
                 .put("apis", JSONArray().also { array ->
                     profile.apis.forEach {
                         array.put(

@@ -25,6 +25,7 @@ class InspectRequest(BaseModel):
     url: str = Field(max_length=500)
     profile: str = "oneplus7"
     required_text: list[str] = Field(default_factory=list, max_length=10)
+    min_items: int = Field(default=0, ge=0, le=100)  # products or dishes that must be visible
     include_screenshot: bool = False
 
     @field_validator("url")
@@ -125,7 +126,7 @@ async def inspect(body: InspectRequest, authorization: str | None = Header(defau
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     try:
-        result = await asyncio.wait_for(capture(body.url, viewport), timeout=CAPTURE_TIMEOUT_SECONDS)
+        result = await asyncio.wait_for(capture(body.url, viewport, min_cards=body.min_items), timeout=CAPTURE_TIMEOUT_SECONDS)
     except Exception:
         # Monitoring could not complete. This is not evidence the website is broken.
         return InspectResponse(

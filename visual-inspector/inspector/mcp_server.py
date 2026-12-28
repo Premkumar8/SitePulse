@@ -24,13 +24,13 @@ mcp = FastMCP("site-pulse-visual-inspector")
 
 
 @mcp.tool()
-async def inspect_website(url: str, profile: str = "oneplus7", required_text: list[str] | None = None) -> dict:
+async def inspect_website(url: str, profile: str = "oneplus7", required_text: list[str] | None = None, min_items: int = 0) -> dict:
     """Open an allowlisted HTTPS page in an isolated browser and report deterministic findings.
 
     Returns state PASS, FAIL or INCOMPLETE, plus findings. Never returns the page content.
     """
     try:
-        request = InspectRequest(url=url, profile=profile, required_text=required_text or [])
+        request = InspectRequest(url=url, profile=profile, required_text=required_text or [], min_items=min_items)
     except ValidationError as exc:
         return {"state": "INCOMPLETE", "error": "Invalid request", "details": exc.errors(include_url=False)[0]["msg"]}
 
@@ -40,7 +40,7 @@ async def inspect_website(url: str, profile: str = "oneplus7", required_text: li
 
     viewport = get_profile(request.profile)
     try:
-        result = await asyncio.wait_for(capture(request.url, viewport), timeout=CAPTURE_TIMEOUT_SECONDS)
+        result = await asyncio.wait_for(capture(request.url, viewport, min_cards=request.min_items), timeout=CAPTURE_TIMEOUT_SECONDS)
     except Exception:
         return {"state": "INCOMPLETE", "error": "Capture did not complete"}
 

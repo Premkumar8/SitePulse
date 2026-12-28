@@ -60,7 +60,7 @@ import kotlinx.coroutines.withContext
 private val ACCENTS = listOf<Int?>(null) + listOf("#34D399", "#FACC15", "#F87171", "#60A5FA", "#F472B6", "#FB923C", "#0F766E", "#1D4ED8", "#B91C1C").map { android.graphics.Color.parseColor(it) }
 
 /** Large photos are scaled down while loading, so they cannot fill the phone's memory. */
-private fun loadPicture(context: Context, uri: Uri): Bitmap? = runCatching {
+internal fun loadPicture(context: Context, uri: Uri): Bitmap? = runCatching {
     ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         val largest = maxOf(info.size.width, info.size.height)

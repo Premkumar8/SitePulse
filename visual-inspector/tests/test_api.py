@@ -39,7 +39,7 @@ def client(monkeypatch):
 
 
 def fake_capture(returns: CaptureResult):
-    async def _capture(url, viewport, timeout_ms=30_000):
+    async def _capture(url, viewport, timeout_ms=30_000, min_cards=0):
         return returns
     return _capture
 
@@ -127,7 +127,7 @@ def test_console_errors_are_warnings_not_failures(client, monkeypatch):
 
 
 def test_capture_failure_is_incomplete_not_down(client, monkeypatch):
-    async def broken(url, viewport, timeout_ms=30_000):
+    async def broken(url, viewport, timeout_ms=30_000, min_cards=0):
         raise RuntimeError("browser crashed")
     monkeypatch.setattr(api, "capture", broken)
     r = client.post("/inspect", json=body(), headers=AUTH).json()

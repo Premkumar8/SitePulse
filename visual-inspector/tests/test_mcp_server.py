@@ -61,7 +61,7 @@ def test_inspect_rejects_private_host_even_if_allowlisted(monkeypatch):
 
 
 def test_inspect_returns_findings_not_page_content(monkeypatch):
-    async def fake(url, viewport, timeout_ms=30_000):
+    async def fake(url, viewport, timeout_ms=30_000, min_cards=0):
         return CaptureResult(final_url=url, http_status=200, page_text="secret customer name",
                              png=png_blank())
     monkeypatch.setattr(mcp_server, "capture", fake)
@@ -72,7 +72,7 @@ def test_inspect_returns_findings_not_page_content(monkeypatch):
 
 
 def test_screenshot_api_needs_the_token_and_the_allowlist(monkeypatch):
-    async def fake(url, viewport, timeout_ms=30_000):
+    async def fake(url, viewport, timeout_ms=30_000, min_cards=0):
         return CaptureResult(final_url=url, http_status=200, page_text="Menu", png=png_blank())
     monkeypatch.setattr("inspector.api.capture", fake)
     client = TestClient(mcp_server.build_app())

@@ -13,7 +13,7 @@ from inspector.capture import read_page
 BROWSER = os.environ.get("TEST_CHROMIUM") or None
 
 
-def read(html: str):
+def read(html: str, min_cards: int = 0):
     async def run():
         async with async_playwright() as p:
             try:
@@ -22,7 +22,7 @@ def read(html: str):
                 pytest.skip(f"Chromium is not available: {str(error)[:80]}")
             page = await browser.new_page(viewport={"width": 412, "height": 915})
             await page.set_content(html)
-            result = await read_page(page)
+            result = await read_page(page, min_cards)
             values = await page.evaluate("() => document.body.innerText + [...document.querySelectorAll('input')].map(i => i.value).join()")
             await browser.close()
             return *result, values
@@ -68,3 +68,20 @@ def test_personal_data_is_masked_before_the_screenshot():
     # Different customers must give the same picture, which proves the image itself holds no personal data.
     other = read(page.replace("98765 43210", "91234 56789").replace("Ravi Kumar", "Anbu"))[2]
     assert ImageChops.difference(Image.open(io.BytesIO(png)).convert("RGB"), Image.open(io.BytesIO(other)).convert("RGB")).getbbox() is None
+
+
+CARD = "<div class='card' style='height:120px'><h3>Dish {0}</h3><p>\u20b9{0}0</p></div>"
+
+
+def test_missing_products_are_found_only_when_products_are_expected():
+    full = "<main>" + "".join(CARD.format(n) for n in range(1, 7)) + "</main>"
+    empty = "<main><h1>Our menu</h1><p>Welcome to our restaurant</p><p>Open every day</p></main>"
+    assert ("Product list", "critical") not in names(read(full, 6)[1])
+    assert ("Product list", "critical") in names(read(full, 7)[1])
+    assert ("Product list", "critical") in names(read(empty, 1)[1])
+    assert ("Product list", "critical") not in names(read(empty)[1])
+
+
+def test_navigation_links_do_not_count_as_products():
+    menu = "<nav>" + "".join(f"<a href='#' style='display:block;height:40px'>Page {n}</a>" for n in range(8)) + "</nav>"
+    assert ("Product list", "critical") in names(read(menu, 2)[1])

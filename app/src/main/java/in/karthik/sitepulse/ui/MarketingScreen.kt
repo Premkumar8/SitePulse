@@ -1,7 +1,11 @@
 package `in`.karthik.sitepulse.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,17 +23,31 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import `in`.karthik.sitepulse.creative.BeforeAfter
+import `in`.karthik.sitepulse.creative.ImageFormat
 import `in`.karthik.sitepulse.creative.Sharing
+import `in`.karthik.sitepulse.data.AiSettingsStore
+import `in`.karthik.sitepulse.data.BackendException
+import `in`.karthik.sitepulse.data.ChannelResult
+import `in`.karthik.sitepulse.data.PhoneAi
+import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.ResultStore
 import `in`.karthik.sitepulse.data.Asset
 import `in`.karthik.sitepulse.data.AssetStatus
 import `in`.karthik.sitepulse.data.AssetType
@@ -43,6 +61,9 @@ import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.Product
 import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.SiteStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -58,6 +79,10 @@ private sealed interface Page {
     data object Leads : Page
     data object Opportunities : Page
     data object Portfolio : Page
+    data object SalesNumbers : Page
+    data object Research : Page
+    data object BeforeAfter : Page
+    data class Results(val campaign: Campaign) : Page
     data class News(val product: Product) : Page
     data class Slides(val product: Product) : Page
 }
@@ -84,7 +109,11 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteSto
             marketing.saveCampaign(campaign)
             page = Page.Show(campaign.id)
         }
-        is Page.Show -> CampaignPage(now.campaignId, marketing, onBack = home, onDesign = { page = Page.Design(it) })
+        is Page.Show -> CampaignPage(now.campaignId, marketing, onBack = home, onDesign = { page = Page.Design(it) }, onResults = { page = Page.Results(it) })
+        is Page.Results -> ResultsScreen(now.campaign) { page = Page.Show(now.campaign.id) }
+        Page.SalesNumbers -> SalesDataScreen(home)
+        Page.Research -> ResearchScreen(home)
+        Page.BeforeAfter -> BeforeAfterScreen(marketing.company, home)
         is Page.Design -> AdDesigner(now.product, marketing.company, onBack = home)
         Page.MyCompany -> CompanyEditor(marketing.company, onCancel = home) { marketing.company = it; home() }
         Page.Portfolio -> PortfolioScreen(marketing, sites, home)
@@ -132,6 +161,18 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 Caption("Show finished work to new customers.")
             }
         }
+        item {
+            Panel(onClick = { onOpen(Page.BeforeAfter) }) {
+                PanelTitle("Before and after")
+                Caption("Show a customer what you improved.")
+            }
+        }
+        item {
+            Panel(onClick = { onOpen(Page.SalesNumbers) }) {
+                PanelTitle("Sales numbers")
+                Caption("Totals and trends from a CSV export.")
+            }
+        }
         item { Caption("Software you sell") }
         items(products, key = { it.id }) { product ->
             Panel {
@@ -152,6 +193,12 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
             Panel(onClick = { onOpen(Page.Opportunities) }) {
                 PanelTitle("Business ideas")
                 Caption("What you could sell next with the software you already have.")
+            }
+        }
+        item {
+            Panel(onClick = { onOpen(Page.Research) }) {
+                PanelTitle("Market research")
+                Caption("How many businesses in a city have no website yet?")
             }
         }
         item { Caption(if (campaigns.isEmpty()) "No campaigns yet" else "Campaigns") }
@@ -284,7 +331,9 @@ private fun CampaignForm(product: Product, company: Company, onCancel: () -> Uni
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Unit, onDesign: (Product?) -> Unit) {
+private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Unit, onDesign: (Product?) -> Unit, onResults: (Campaign) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var aiMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     var campaign by remember { mutableStateOf(marketing.campaigns().firstOrNull { it.id == id }) }
     var filter by remember { mutableStateOf<AssetType?>(null) }
@@ -292,6 +341,7 @@ private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Un
     var deleting by remember { mutableStateOf(false) }
     val c = campaign ?: return
     val product = marketing.products().firstOrNull { it.id == c.productId }
+    val ai = remember { AiSettingsStore(context).load() }
 
     fun change(asset: Asset) {
         val next = c.copy(assets = c.assets.map { if (it.id == asset.id) asset else it })
@@ -311,7 +361,11 @@ private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Un
                 }
             }
         }
-        item { OutlinedButton(onClick = { onDesign(product) }) { Text("Design a poster for this") } }
+        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onDesign(product) }) { Text("Design a poster for this") }
+            OutlinedButton(onClick = { onResults(c) }) { Text("Results") }
+        } }
+        aiMessage?.let { m -> item { BodyText(m, Palette.Amber) } }
         items(c.assets.filter { filter == null || it.type == filter }, key = { it.id }) { asset ->
             Panel {
                 PanelTitle(asset.type.label)
@@ -327,6 +381,10 @@ private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Un
                     if (asset.status == AssetStatus.APPROVED && asset.day > 0) OutlinedButton(onClick = { change(asset.copy(status = AssetStatus.POSTED)) }) { Text("Mark as posted") }
                     OutlinedButton(onClick = { editing = asset }) { Text("Edit") }
                     if (product != null && asset.type !in FIXED) TextButton(onClick = { change(CampaignWriter.rewrite(asset, product, marketing.company, c)) }) { Text("Another version") }
+                    if (ai != null && asset.type != AssetType.LANDING) TextButton(onClick = {
+                        aiMessage = "Asking your AI provider…"
+                        scope.launch { aiMessage = improve(context, asset) { change(it) } }
+                    }) { Text("Improve with AI") }
                     if (asset.status == AssetStatus.DRAFT) TextButton(onClick = { change(asset.copy(status = AssetStatus.REJECTED)) }) { Text("Reject") }
                 }
             }
@@ -353,6 +411,102 @@ private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Un
         dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } },
     )
 }
+
+/** The new text is a draft again, and it is refused when it contains numbers that nobody entered. */
+private suspend fun improve(context: android.content.Context, asset: Asset, save: (Asset) -> Unit): String? {
+    val store = AiSettingsStore(context)
+    val settings = store.load() ?: return "Connect an AI provider under More first."
+    if (!store.take(System.currentTimeMillis() / 86_400_000)) return "Today's limit of ${AiSettingsStore.DAILY} AI requests is reached."
+    return try {
+        // Contact lines stay on the phone, and are added again below.
+        val (contact, text) = asset.text.lines().partition { line -> PhoneAi.clean(line) != line || "https://" in line }
+        val answer = withContext(Dispatchers.IO) {
+            PhoneAi(settings).complete(
+                "Improve this ${asset.type.label.lowercase()} in ${asset.language.label}. Keep the language, the facts and the length. Add no numbers, customer names, quotes or promises. Answer only with the text.",
+                text.joinToString("\n"),
+            )
+        }
+        val invented = PhoneAi.inventedNumbers(asset.text, answer)
+        if (invented.isNotEmpty()) return "The AI added numbers that you did not enter (${invented.joinToString()}), so the text was not used."
+        save(asset.copy(text = (listOf(answer) + contact).joinToString("\n"), status = AssetStatus.DRAFT))
+        "New draft ready. Read it before you approve it."
+    } catch (e: BackendException) {
+        e.message
+    }
+}
+
+@Composable
+private fun ResultsScreen(campaign: Campaign, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { ResultStore(PrefsKeyValueStore(context, "campaign_results")) }
+    var results by remember { mutableStateOf(store.of(campaign.id)) }
+    var error by remember { mutableStateOf<String?>(null) }
+    FormPage("Results", onBack) {
+        Caption("${campaign.productName}. Copy the numbers from the statistics of each app. Site Pulse has no access to your social accounts.")
+        if (results.isNotEmpty()) Panel { BodyText(ResultStore.conclusion(results)) }
+        error?.let { BodyText(it, Palette.Coral) }
+        ResultStore.CHANNELS.forEach { channel ->
+            val r = results.firstOrNull { it.channel == channel }
+            var posts by remember { mutableStateOf(r?.posts?.toString() ?: "") }
+            var views by remember { mutableStateOf(r?.views?.toString() ?: "") }
+            var clicks by remember { mutableStateOf(r?.clicks?.toString() ?: "") }
+            var leads by remember { mutableStateOf(r?.leads?.toString() ?: "") }
+            Panel {
+                PanelTitle(channel)
+                r?.let { x -> Caption(listOfNotNull(x.clickRate?.let { "%.1f%% of views clicked".format(Locale.ENGLISH, it) }, x.leadRate?.let { "%.1f%% of clicks asked".format(Locale.ENGLISH, it) }).joinToString(", ")) }
+                Field("Posts", posts, number = true) { posts = it }
+                Field("Views", views, number = true) { views = it }
+                Field("Clicks or messages", clicks, number = true) { clicks = it }
+                Field("Enquiries", leads, number = true) { leads = it }
+                Button(onClick = {
+                    val new = ChannelResult(channel, posts.toIntOrNull() ?: 0, views.toIntOrNull() ?: 0, clicks.toIntOrNull() ?: 0, leads.toIntOrNull() ?: 0)
+                    error = ResultStore.problem(new)
+                    if (error == null) { store.save(campaign.id, new); results = store.of(campaign.id) }
+                }) { Text("Save") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BeforeAfterScreen(company: Company, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var before by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var after by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var second by remember { mutableStateOf(false) }
+    var position by remember { mutableStateOf(0.5f) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch { withContext(Dispatchers.IO) { loadPicture(context, uri) }?.let { if (second) after = it else before = it } }
+    }
+    FormPage("Before and after", onBack) {
+        Caption("Choose two pictures of the same page. Use only pictures that the customer allows you to show.")
+        FlowRowButtons {
+            OutlinedButton(onClick = { second = false; pick.launch("image/*") }) { Text(if (before == null) "Choose before" else "Change before") }
+            OutlinedButton(onClick = { second = true; pick.launch("image/*") }) { Text(if (after == null) "Choose after" else "Change after") }
+        }
+        val old = before; val new = after
+        if (old != null && new != null) {
+            Slider(value = position, onValueChange = { position = it })
+            Box(Modifier.fillMaxWidth()) {
+                Image(new.asImageBitmap(), contentDescription = "After", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
+                Image(old.asImageBitmap(), contentDescription = "Before", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth().drawWithContent {
+                    clipRect(right = size.width * position) { this@drawWithContent.drawContent() }
+                })
+            }
+            Button(onClick = {
+                scope.launch {
+                    val bytes = withContext(Dispatchers.Default) { Sharing.encode(BeforeAfter.render(old, new, company.name), ImageFormat.PNG) }
+                    Sharing.file(context, "before-after.png", bytes, "image/png")
+                }
+            }) { Text("Share both as one picture") }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowButtons(content: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 
 /** Only one version of these exists. */
 private val FIXED = setOf(AssetType.STRATEGY, AssetType.PERSONAS, AssetType.BROCHURE, AssetType.LANDING, AssetType.PITCH)

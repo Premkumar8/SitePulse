@@ -17,7 +17,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 object Backup {
     /** Names of the stores in a backup. */
-    val STORES = listOf("sitepulse", "alerts", "agents", "marketing", "sales", "renewals", "speed")
+    val STORES = listOf("sitepulse", "alerts", "agents", "marketing", "sales", "renewals", "speed", "quotas", "business", "journeys", "campaign_results", "research")
     private const val FORMAT = "site-pulse-backup"
     private const val ROUNDS = 210_000
 

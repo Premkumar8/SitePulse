@@ -12,6 +12,7 @@ import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.Briefing
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.QuotaStore
 import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.SiteStore
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,8 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
         return buildList {
             if (due.isNotEmpty()) add("Follow up today: " + due.take(5).joinToString { it.name } + ".")
             if (sales.leads().isNotEmpty() && now - backup > 14 * 86_400_000L) add("Your leads have no backup from the last two weeks. Save one under More > Backup.")
+            QuotaStore(PrefsKeyValueStore(applicationContext, "quotas")).all().filter { (it.percent ?: 0) >= 75 && !it.stale(now) }
+                .forEach { add("${it.provider}: ${it.percent}% of the free limit is used.") }
         }
     }
 

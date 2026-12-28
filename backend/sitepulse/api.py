@@ -13,8 +13,10 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field, field_validator
 
 from .ai import AiRouter, AiUnavailable
+from .cloud import CloudAccounts, DeploymentGuardian, Vercel
 from .config import Config
 from .db import Database
+from .developer import DeveloperAgent, Refused
 from .doctor import Doctor, Profile
 from .inspector import InspectorClient
 from .monitor import Monitor
@@ -37,7 +39,7 @@ def _hash(value: str) -> str:
 class Services:
     """Builds the parts once. Tests pass their own network clients and clock."""
 
-    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, ai=None, sleep=time.sleep,
+    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, ai=None, vercel=None, sleep=time.sleep,
                  early_seconds: float = 0):
         self.config, self.clock = config, clock
         self.db = Database(config.database)
@@ -56,6 +58,12 @@ class Services:
                                config.retention_days, early_seconds)
         self.recovery = RecoveryAgent(self.db, self.github, self.supabase, self.notifier, self.monitor.verify, clock)
         self.monitor.recovery = self.recovery
+        vercel = vercel or Vercel(config.vercel_token, config.vercel_team)
+        self.repos = [r.strip() for r in config.github_repos.split(",") if r.strip()]
+        self.cloud = CloudAccounts(vercel, self.supabase, self.github)
+        self.guardian = DeploymentGuardian(self.db, vercel, self.monitor, self.notifier, clock)
+        self.monitor.guardian = self.guardian
+        self.developer = DeveloperAgent(self.db, self.github, self.ai, [r.strip() for r in config.developer_repos.split(",") if r.strip()], clock)
 
     def new_pairing_code(self) -> str:
         code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(10))
@@ -102,6 +110,16 @@ class QuietHours(BaseModel):
 
 class StopBody(BaseModel):
     on: bool
+
+
+class DeployLinkBody(BaseModel):
+    project: str = Field(default="", max_length=100, pattern=r"^[\w.-]*$")
+
+
+class TaskBody(BaseModel):
+    repo: str = Field(max_length=140, pattern=r"^[\w.-]+/[\w.-]+$")
+    request: str = Field(min_length=5, max_length=2000)
+    paths: list[str] = Field(min_length=1, max_length=6)
 
 
 class PushBody(BaseModel):
@@ -216,7 +234,8 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
             "pending_approvals": db.one("SELECT COUNT(*) n FROM recoveries WHERE status = 'PENDING_APPROVAL'")["n"],
             "open_incidents": db.one("SELECT COUNT(*) n FROM incidents WHERE status != 'RESOLVED'")["n"],
             "configured": {"inspector": visual.configured, "github": services.github.http.configured,
-                           "supabase": services.supabase.http.configured, "push": services.push_configured, "ai": services.ai.configured}}
+                           "supabase": services.supabase.http.configured, "push": services.push_configured, "ai": services.ai.configured,
+                           "vercel": services.cloud.vercel.http.configured, "developer": services.developer.configured}}
 
     @app.get("/v1/sites")
     def sites(_who: dict = Depends(device)) -> list[dict]:
@@ -349,6 +368,50 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
     @app.put("/v1/quiet-hours", status_code=204)
     def quiet_hours(body: QuietHours, _who: dict = Depends(device)) -> None:
         db.set_setting("quiet_hours", {"from": body.start, "to": body.end})
+
+    @app.get("/v1/cloud")
+    def cloud(_who: dict = Depends(device)) -> dict:
+        return services.cloud.overview(services.repos)
+
+    @app.put("/v1/sites/{site_id}/deployments", status_code=204)
+    def link_deployments(site_id: int, body: DeployLinkBody, who: dict = Depends(device)) -> None:
+        services.guardian.link(site_or_404(site_id)["id"], body.project)
+        audit(who, "deployments.linked", body.project or "off")
+
+    @app.get("/v1/deployments")
+    def deployments(_who: dict = Depends(device)) -> dict:
+        return {"links": services.guardian.links(), "results": services.guardian.results()}
+
+    @app.get("/v1/developer")
+    def developer_tasks(_who: dict = Depends(device)) -> dict:
+        return {"repos": services.developer.repos, "tasks": services.developer.tasks()}
+
+    @app.post("/v1/developer")
+    def plan_change(body: TaskBody, who: dict = Depends(device)) -> dict:
+        if not services.developer.configured:
+            raise HTTPException(409, "The developer agent needs an AI provider, GitHub access and DEVELOPER_REPOS on the backend")
+        try:
+            task = services.developer.plan(body.repo, body.request, body.paths)
+        except (Refused, ProviderError, AiUnavailable) as error:
+            raise HTTPException(422, str(error)) from error
+        audit(who, "developer.planned", f"{body.repo}: suggestion {task['id']}")
+        return task
+
+    @app.post("/v1/developer/{task_id}/{answer}")
+    def answer_change(task_id: int, answer: Literal["approve", "reject"], who: dict = Depends(device)) -> dict:
+        try:
+            if answer == "reject":
+                if not services.developer.reject(task_id):
+                    raise Refused("This suggestion is no longer waiting for an answer")
+                task = {"status": "REJECTED"}
+            else:
+                if recovery.stopped:
+                    raise Refused("Emergency stop is on")
+                task = services.developer.approve(task_id)
+        except (Refused, ProviderError) as error:
+            raise HTTPException(409, str(error)) from error
+        audit(who, "developer." + answer, f"suggestion {task_id}")
+        return task
 
     @app.get("/v1/audit")
     def audit_log(_who: dict = Depends(device)) -> list[dict]:

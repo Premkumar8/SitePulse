@@ -198,6 +198,7 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 backend.clear()
+                AlertAlarm.cancel(context)
                 connection = null
                 data = null
                 disconnecting = false

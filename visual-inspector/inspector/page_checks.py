@@ -9,7 +9,22 @@ CHECKS = r"""
   const inView = e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
   const images = [...document.images].filter(i => i.currentSrc || i.getAttribute('src')).filter(visible).filter(i => i.complete);
   const waiting = '[aria-busy="true"],[role="progressbar"],[class*="spinner" i],[class*="skeleton" i],[class*="loading" i],[class*="loader" i]';
+  // The largest group of neighbours with the same shape that show a picture or a price: a menu or product list.
+  const groups = new Map();
+  document.querySelectorAll('article,li,a,div').forEach(e => {
+    if (!e.parentElement || !visible(e)) return;
+    const text = (e.innerText || '').trim();
+    if (text.length < 3 || text.length > 600) return;
+    if (!e.querySelector('img,picture') && !/[\u20B9$\u20AC\u00A3]\s?\d|\d\s?(?:\u20AC|EUR|INR)|Rs\.?\s?\d/.test(text)) return;
+    const key = e.tagName + '|' + e.className;
+    const inside = groups.get(e.parentElement) || new Map();
+    inside.set(key, (inside.get(key) || 0) + 1);
+    groups.set(e.parentElement, inside);
+  });
+  let cards = 0;
+  groups.forEach(g => g.forEach(n => { if (n > cards) cards = n; }));
   return {
+    cards: cards < 2 ? 0 : cards,
     images: images.length,
     broken: images.filter(i => i.naturalWidth === 0).length,
     overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
@@ -38,6 +53,13 @@ REDACT = r"""
 
 ERROR_TEXT = ("application error", "internal server error", "502 bad gateway", "503 service unavailable",
               "504 gateway", "this page could not be found", "deployment_not_found")
+
+
+def missing_cards(facts: dict, wanted: int) -> list[tuple[str, str, str]]:
+    """Only for pages where the owner expects a list. A page without one is normal otherwise."""
+    if wanted and facts["cards"] < wanted:
+        return [("Product list", "critical", f"{facts['cards']} products visible, at least {wanted} expected")]
+    return []
 
 
 def problems(facts: dict) -> list[tuple[str, str, str]]:

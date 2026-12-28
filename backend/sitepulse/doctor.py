@@ -33,6 +33,7 @@ class Profile(BaseModel):
     expected_text: str = Field(default="", max_length=120)
     slow_ms: int = Field(default=4000, gt=0)
     login_expected: bool = False
+    min_products: int = Field(default=0, ge=0, le=100)  # used by the visual inspection only
     apis: list[Api] = Field(default_factory=list, max_length=20)
 
 
