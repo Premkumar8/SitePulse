@@ -174,7 +174,11 @@ object AdRenderer {
         var total: Float
         do {
             scale *= 0.94f
-            laid = blocks.map { it to layout(it, area.width().toInt(), unit * scale, t.centered, content.font) }
+            laid = blocks.map { block ->
+                val one = layout(block, area.width().toInt(), unit * scale, t.centered, content.font)
+                // A phone number or address must not break in the middle, so each contact gets its own line instead.
+                block to if (block.text === content.contact && one.lineCount > 1) layout(block.copy(text = block.text.replace("  ·  ", "\n")), area.width().toInt(), unit * scale, t.centered, content.font) else one
+            }
             total = logoHeight + laid.sumOf { (b, l) -> (l.height + (b.gapAfter + if (b.pill != null) 4f else 0f) * unit * scale).toDouble() }.toFloat()
         } while (total > area.height() && scale > 0.2f)
 

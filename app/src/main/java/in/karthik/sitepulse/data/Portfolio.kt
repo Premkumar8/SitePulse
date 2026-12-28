@@ -69,5 +69,5 @@ object Decks {
     }
 
     private val STEPS = "1. A short demo\n2. A written quotation\n3. Setup and training"
-    private fun contact(c: Company, separator: String = "  ·  ") = listOf(c.phone, c.email, c.website).filter { it.isNotBlank() }.joinToString(separator)
+    private fun contact(c: Company, separator: String = "  ·  ") = listOf(c.phone, c.email, c.website.removePrefix("https://").trimEnd('/')).filter { it.isNotBlank() }.joinToString(separator)
 }

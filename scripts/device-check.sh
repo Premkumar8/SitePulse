@@ -85,6 +85,10 @@ adb shell input keyevent BACK; sleep 2
 tap "Notifications"; sees "Quiet hours"; shot 15-notifications
 adb shell input keyevent BACK; sleep 2
 tap "GitHub and app updates"; sleep 15; answered "Site Pulse app"; shot 16-github
+if dump | grep -qF "could not be reached"; then
+  say "GitHub from the runner: $(getent hosts api.github.com | head -2 | tr '\n' ' ') HTTP $(curl -sS -m 10 -o /dev/null -w '%{http_code} %{remote_ip}' https://api.github.com/ 2>&1)"
+  say "GitHub from the phone: $(adb shell 'ping -c1 -W3 api.github.com 2>&1 | head -1; for h in api.github.com github.com vercel.com; do echo | nc -w5 $h 443 >/dev/null 2>&1 && echo "$h:443 open" || echo "$h:443 closed"; done' | tr -d '\r' | tr '\n' ' ')"
+fi
 adb shell input keyevent BACK; sleep 2
 tap "Cloud backend"; sees "Pairing code"; shot 10-cloud
 adb shell input keyevent BACK; sleep 2
