@@ -37,6 +37,13 @@ class Social:
     def __init__(self, db, notifier, clock, config, stopped, client: httpx.Client | None = None):
         self._db, self._notifier, self._clock, self._config, self._stopped = db, notifier, clock, config, stopped
         self._client = client or httpx.Client(timeout=40)
+        self._carry_over()
+
+    def _carry_over(self) -> None:
+        """The first version kept all posts in one record. Safe to run twice, and by several instances at once."""
+        for post in self._db.setting("social_posts", []):
+            self._db.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING", f"social_post:{post['id']}", json.dumps(post))
+        self._db.execute("DELETE FROM settings WHERE key = ?", "social_posts")
 
     # --- setup -------------------------------------------------------------------------------------------------
     @property

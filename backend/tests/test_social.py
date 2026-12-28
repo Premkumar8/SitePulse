@@ -218,3 +218,16 @@ def test_two_schedulers_and_a_late_stop_cannot_send_twice(world, services, api, 
     del social.posts
     assert len(networks.sent) == 1
     assert api.post(f"/v1/social/posts/{post['id']}/by-hand").status_code == 409
+
+
+def test_drafts_of_the_first_version_are_kept(world, services, api, networks):
+    connect(api, "facebook")
+    post = draft(api, world, ["facebook:77"])
+    services.db.set_setting("social_posts", [services.db.setting(f"social_post:{post['id']}")])
+    services.db.execute("DELETE FROM settings WHERE key = ?", f"social_post:{post['id']}")
+    assert api.get("/v1/social").json()["posts"] == []
+    services.social._carry_over()
+    services.social._carry_over()
+    assert [p["text"] for p in api.get("/v1/social").json()["posts"]] == ["Hello (all)"]
+    assert services.db.setting("social_posts") is None
+    assert approve(api, post).status_code == 200
