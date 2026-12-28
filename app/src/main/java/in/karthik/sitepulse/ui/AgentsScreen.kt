@@ -206,10 +206,10 @@ private fun ChatTab(store: SiteStore, agents: AgentStore, backend: BackendStore,
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.fromUser) Arrangement.End else Arrangement.Start) {
                     Column(
                         Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (line.fromUser) Color(0xFF4C3F91) else Palette.Panel).padding(12.dp),
+                            .background(if (line.fromUser) Palette.Said else Palette.Panel).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        BodyText(line.text, Color.White)
+                        BodyText(line.text, if (line.fromUser) Color.White else Palette.Strong)
                         if (line.ran.isNotEmpty()) Caption("Ran: " + line.ran.joinToString())
                         line.siteUrl?.let { url -> TextButton(onClick = { onShowSite(url) }) { Text("Open website page") } }
                     }
@@ -219,7 +219,7 @@ private fun ChatTab(store: SiteStore, agents: AgentStore, backend: BackendStore,
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("en-IN" to "EN", "ta-IN" to "த").forEach { (code, label) ->
-                Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = !busy) { listen(code) }.padding(6.dp)) {
+                Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = !busy) { listen(code) }.padding(horizontal = 6.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Mic, contentDescription = if (code == "en-IN") "Speak English" else "Speak Tamil", tint = Palette.Mint)
                         Caption(label)

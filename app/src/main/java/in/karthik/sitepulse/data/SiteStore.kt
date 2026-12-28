@@ -109,6 +109,14 @@ class SiteStore(private val kv: KeyValueStore) {
         outcome
     }
 
+    /** Removes resolved incidents that ended before [before]. Open ones always stay. */
+    fun forgetIncidents(before: Long): Int = synchronized(LOCK) {
+        val all = incidents()
+        val keep = all.filter { it.active || (it.resolvedAt ?: it.openedAt) >= before }
+        if (keep.size < all.size) kv.put(KEY_INCIDENTS, JSONArray().also { a -> keep.forEach { a.put(it.toJson()) } }.toString())
+        all.size - keep.size
+    }
+
     var intervalMinutes: Int
         get() = kv.get(KEY_INTERVAL)?.toIntOrNull() ?: DEFAULT_INTERVAL_MINUTES
         set(value) = kv.put(KEY_INTERVAL, value.toString())

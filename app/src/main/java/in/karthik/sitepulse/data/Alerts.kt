@@ -48,6 +48,13 @@ class AlertStore(private val kv: KeyValueStore) {
 
     fun clear() = kv.put("alerts", null)
 
+    fun forget(before: Long): Int = synchronized(LOCK) {
+        val all = all()
+        val keep = all.filter { it.at >= before }
+        if (keep.size < all.size) save(keep)
+        all.size - keep.size
+    }
+
     var quietHours: QuietHours
         get() = kv.get("quiet")?.split("-")?.let { QuietHours(it[0].toInt(), it[1].toInt()) } ?: QuietHours()
         set(value) = kv.put("quiet", "${value.from}-${value.to}")

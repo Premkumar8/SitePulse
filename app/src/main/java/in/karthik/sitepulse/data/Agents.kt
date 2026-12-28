@@ -33,9 +33,18 @@ class AgentStore(private val kv: KeyValueStore) {
         }
     } ?: emptyList()
 
-    fun log(run: AgentRun) = synchronized(LOCK) {
+    fun log(run: AgentRun) = synchronized(LOCK) { save((listOf(run) + runs()).take(MAX_RUNS)) }
+
+    fun forget(before: Long): Int = synchronized(LOCK) {
+        val all = runs()
+        val keep = all.filter { it.at >= before }
+        if (keep.size < all.size) save(keep)
+        all.size - keep.size
+    }
+
+    private fun save(runs: List<AgentRun>) {
         val array = JSONArray()
-        (listOf(run) + runs()).take(MAX_RUNS).forEach {
+        runs.forEach {
             array.put(JSONObject().put("agent", it.agent.name).put("at", it.at).put("ok", it.ok).put("summary", it.summary).put("trigger", it.trigger))
         }
         kv.put("runs", array.toString())

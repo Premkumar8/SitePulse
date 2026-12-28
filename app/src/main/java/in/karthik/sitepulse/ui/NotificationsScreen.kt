@@ -66,7 +66,7 @@ fun NotificationsScreen(alerts: AlertStore, sites: List<Site>, onOpen: (Alert) -
         if (showSites) items(sites, key = { "site-" + it.url }) { site ->
             val level = remember(version) { alerts.level(site.url) }
             Panel {
-                BodyText(site.name, Color.White)
+                BodyText(site.name, Palette.Strong)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AlertLevel.entries.forEach {
                         FilterChip(selected = level == it, onClick = { alerts.setLevel(site.url, it); version++ }, label = { Text(it.label) })
@@ -90,7 +90,7 @@ fun NotificationsScreen(alerts: AlertStore, sites: List<Site>, onOpen: (Alert) -
                     })
                     Caption("${formatTime(alert.at)}, ${alert.source}")
                 }
-                Text(alert.title, color = Color.White, fontWeight = if (alert.read) FontWeight.Normal else FontWeight.Bold)
+                Text(alert.title, color = Palette.Strong, fontWeight = if (alert.read) FontWeight.Normal else FontWeight.Bold)
                 if (alert.body.isNotBlank()) BodyText(alert.body)
                 if (alert.delivery != Delivery.SHOWN) Caption(alert.delivery.label)
             }

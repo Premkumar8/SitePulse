@@ -6,6 +6,8 @@ import androidx.work.WorkerParameters
 import `in`.karthik.sitepulse.data.Agent
 import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
+import `in`.karthik.sitepulse.data.AlertStore
+import `in`.karthik.sitepulse.data.RetentionStore
 import `in`.karthik.sitepulse.data.BackendClient
 import `in`.karthik.sitepulse.data.BackendException
 import `in`.karthik.sitepulse.data.BackendStore
@@ -30,6 +32,7 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         SalesStore(PrefsKeyValueStore(applicationContext, "sales")).takeReminders(System.currentTimeMillis())
             .forEach { Notifier.showFollowUp(applicationContext, it) }
         withContext(Dispatchers.IO) { RenewalCheck.run(applicationContext, store) }
+        RetentionStore(PrefsKeyValueStore(applicationContext, "agents")).apply(store, AlertStore(PrefsKeyValueStore(applicationContext, "alerts")), agents, System.currentTimeMillis())
         StatusWidget.refresh(applicationContext)
         store.lastBackgroundRun = System.currentTimeMillis()
         return Result.success()

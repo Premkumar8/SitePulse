@@ -30,7 +30,7 @@ fun DoctorPanel(report: DoctorReport, state: HealthState) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Dot(stateColor(state))
             Text(state.label, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = stateColor(state), modifier = Modifier.weight(1f))
-            report.score?.let { Text("$it / 100", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+            report.score?.let { Text("$it / 100", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.Strong) }
         }
         BodyText(report.headline)
         Caption("Checked ${formatTime(report.checkedAt)}" + if (report.attempts > 1) ", ${report.attempts} attempts" else "")
@@ -48,7 +48,7 @@ fun DoctorPanel(report: DoctorReport, state: HealthState) {
 @Composable
 fun DiagnosisLines(diagnosis: Diagnosis) {
     Caption("Confirmed")
-    BodyText(diagnosis.confirmed, Color.White)
+    BodyText(diagnosis.confirmed, Palette.Strong)
     diagnosis.suspected?.let {
         Caption("Possible cause, not confirmed")
         BodyText(it)
@@ -68,7 +68,7 @@ fun UptimePanel(history: UptimeHistory, now: Long) {
                 Column {
                     Text(
                         history.percent(days, now)?.let { String.format(Locale.ENGLISH, "%.1f%%", it) } ?: "–",
-                        fontWeight = FontWeight.Bold, color = Color.White,
+                        fontWeight = FontWeight.Bold, color = Palette.Strong,
                     )
                     Caption(label)
                 }
@@ -110,7 +110,7 @@ private fun IncidentPanel(incident: Incident, onOpenSite: (String) -> Unit) {
                 }
             )
         }
-        Text("${incident.siteName}: ${incident.title}", fontWeight = FontWeight.SemiBold, color = Color.White)
+        Text("${incident.siteName}: ${incident.title}", fontWeight = FontWeight.SemiBold, color = Palette.Strong)
         incident.diagnosis?.let { DiagnosisLines(it) }
         Caption("Timeline, ${incident.failedChecks} failed check${if (incident.failedChecks == 1) "" else "s"}")
         incident.timeline.forEach { BodyText("${formatTime(it.at)}  ${it.text}") }

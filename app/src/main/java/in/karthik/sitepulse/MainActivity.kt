@@ -36,6 +36,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -69,10 +75,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Navy = Palette.Navy
-private val Mint = Palette.Mint
-private val Red = Palette.Coral
-private val Amber = Palette.Amber
+private val Navy get() = Palette.Navy
+private val Mint get() = Palette.Mint
+private val Red get() = Palette.Coral
+private val Amber get() = Palette.Amber
 
 class MainActivity : FragmentActivity() {
     private val store by lazy { SiteStore(this) }
@@ -96,6 +102,7 @@ class MainActivity : FragmentActivity() {
     private var dataOpen by mutableStateOf(false)
     private var measuring by mutableStateOf<Site?>(null)
     private var incidentsOpen by mutableStateOf(false)
+    private var themeMode by mutableStateOf(ThemeMode.DARK)
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private fun vaultLockMode(): String = settingsPrefs.getString("vault_lock", "off") ?: "off"
@@ -137,6 +144,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        themeMode = ThemeMode.entries.firstOrNull { it.name == settingsPrefs.getString("theme", null) } ?: ThemeMode.DARK
         store.correctAddress(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
         vault.move(SiteStore.OLD_LEADAI_URL, SiteStore.LEADAI_URL)
         CheckScheduler.schedule(this, store.intervalMinutes)
@@ -145,7 +153,16 @@ class MainActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= 33 && !Notifier.canNotify(this)) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         if (savedInstanceState == null) follow(intent)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Mint, background = Navy, surface = Palette.Panel)) {
+            SitePulseTheme(themeMode) {
+                val dark = Palette.dark
+                SideEffect {
+                    window.statusBarColor = Palette.Navy.toArgb()
+                    window.navigationBarColor = Palette.NavyDeep.toArgb()
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
                 SitePulseApp()
             }
         }
@@ -369,7 +386,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                Modifier.fillMaxWidth().padding(bottom = 12.dp).clearAndSetSemantics { contentDescription = "Page ${pager.currentPage + 1} of ${sites.size + 1}. Swipe for the next website" },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -380,7 +397,7 @@ class MainActivity : FragmentActivity() {
                             .padding(horizontal = 4.dp)
                             .size(if (active) 10.dp else 7.dp)
                             .clip(CircleShape)
-                            .background(if (active) Mint else Color(0xFF3F5A73))
+                            .background(if (active) Mint else Palette.Faint)
                     )
                 }
             }
@@ -412,7 +429,7 @@ class MainActivity : FragmentActivity() {
                         val unread = alerts.unread()
                         IconButton(onClick = { alertsOpen = true }) {
                             BadgedBox(badge = { if (unread > 0) Badge { Text("$unread") } }) {
-                                Icon(Icons.Filled.Notifications, contentDescription = "Notifications", tint = Color.White)
+                                Icon(Icons.Filled.Notifications, contentDescription = "Notifications", tint = Palette.Strong)
                             }
                         }
                     }
@@ -424,7 +441,7 @@ class MainActivity : FragmentActivity() {
                                 notMeasured > 0 -> "$working working, $notMeasured not measured"
                                 else -> "All sites are working"
                             },
-                            fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                            fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.Strong,
                         )
                         Caption("$working working, $failing failing, $notMeasured not measured")
                         Button(onClick = onCheck, enabled = checking.isEmpty()) {
@@ -447,7 +464,7 @@ class MainActivity : FragmentActivity() {
                         Spacer(Modifier.weight(1f))
                         report?.score?.let { Caption("$it") }
                     }
-                    Text(site.name, fontWeight = FontWeight.SemiBold, color = Color.White, fontSize = 15.sp, maxLines = 2)
+                    Text(site.name, fontWeight = FontWeight.SemiBold, color = Palette.Strong, fontSize = 15.sp, maxLines = 2)
                     Text(
                         when {
                             site.url in checking -> "Checking…"
@@ -500,7 +517,8 @@ class MainActivity : FragmentActivity() {
             DomainPanel(site.url, renewals)
             Panel {
                 Caption(if (history.isEmpty()) "No check history yet" else "Last ${history.size} checks")
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                val spoken = "${history.count { it.ok }} of ${history.size} checks passed"
+                Row(Modifier.clearAndSetSemantics { contentDescription = spoken }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     history.forEach { h ->
                         Box(Modifier.size(9.dp).clip(CircleShape).background(if (h.ok) Palette.Emerald else Red))
                     }
@@ -562,7 +580,7 @@ class MainActivity : FragmentActivity() {
                 Panel(onClick = { onShow(site.url) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(site.name, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text(site.name, fontWeight = FontWeight.SemiBold, color = Palette.Strong)
                             Caption(site.url)
                             Text(state.label, color = stateColor(state), fontSize = 13.sp)
                         }
@@ -631,14 +649,14 @@ class MainActivity : FragmentActivity() {
         var vaultError by remember { mutableStateOf<String?>(null) }
         Card(colors = CardDefaults.cardColors(containerColor = Palette.Panel), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Login vault", fontSize = 13.sp, color = Color(0xFF9FB3C6))
+                Text("Login vault", fontSize = 13.sp, color = Palette.Muted)
                 if (entry == null) {
-                    Text("No login saved for this site.", color = Color(0xFFB0C4D6), fontSize = 13.sp)
+                    Text("No login saved for this site.", color = Palette.Body, fontSize = 13.sp)
                     OutlinedButton(onClick = { editing = true }) { Text("Add login") }
                 } else {
-                    Text("Username: ${entry.username}", color = Color.White, fontSize = 14.sp)
-                    Text("Password: " + if (revealed) entry.password else "••••••••", color = Color.White, fontSize = 14.sp)
-                    if (entry.note.isNotBlank()) Text(entry.note, color = Color(0xFFB0C4D6), fontSize = 13.sp)
+                    Text("Username: ${entry.username}", color = Palette.Strong, fontSize = 14.sp)
+                    Text("Password: " + if (revealed) entry.password else "••••••••", color = Palette.Strong, fontSize = 14.sp)
+                    if (entry.note.isNotBlank()) Text(entry.note, color = Palette.Body, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
                             if (revealed) revealed = false
@@ -704,33 +722,30 @@ class MainActivity : FragmentActivity() {
                 PanelTitle("GitHub and app updates")
                 Caption("Workflow runs, commits, and new versions of Site Pulse.")
             }
+            Panel {
+                PanelTitle("Appearance")
+                Column(Modifier.selectableGroup()) {
+                    ThemeMode.entries.forEach { mode ->
+                        ChoiceRow(mode.label, themeMode == mode) { themeMode = mode; settingsPrefs.edit().putString("theme", mode.name).apply() }
+                    }
+                }
+            }
+            RetentionPanel()
             MonitoringSettings(store)
             var lockMode by remember { mutableStateOf(vaultLockMode()) }
-            Card(colors = CardDefaults.cardColors(containerColor = Palette.Panel), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Login vault lock", fontWeight = FontWeight.SemiBold, color = Color.White)
-                    Text("Ask before showing or editing a saved password.", color = Color(0xFFB0C4D6), fontSize = 13.sp)
+            Panel {
+                PanelTitle("Login vault lock")
+                Caption("Ask before showing or editing a saved password.")
+                Column(Modifier.selectableGroup()) {
                     listOf("off" to "Off", "fingerprint" to "Fingerprint", "pin" to "Phone PIN").forEach { (value, label) ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                setVaultLockMode(value)
-                                lockMode = value
-                            },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = lockMode == value, onClick = {
-                                setVaultLockMode(value)
-                                lockMode = value
-                            })
-                            Text(label, color = Color.White)
-                        }
+                        ChoiceRow(label, lockMode == value) { setVaultLockMode(value); lockMode = value }
                     }
                 }
             }
             Card(colors = CardDefaults.cardColors(containerColor = Palette.Panel), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("GitHub workflows", fontWeight = FontWeight.SemiBold, color = Color.White)
-                    Text("Open the Actions pages for the AM, LeadAI and Eagle workflows.", color = Color(0xFFB0C4D6))
+                    Text("GitHub workflows", fontWeight = FontWeight.SemiBold, color = Palette.Strong)
+                    Text("Open the Actions pages for the AM, LeadAI and Eagle workflows.", color = Palette.Body)
                     TextButton(onClick = { onOpenGithub("https://github.com/eaglegroupit-lgtm/AM/actions") }) { Text("AM workflows") }
                     TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/LeadAI/actions") }) { Text("LeadAI workflows") }
                     TextButton(onClick = { onOpenGithub("https://github.com/Premkumar8/Eagle/actions") }) { Text("Eagle workflows") }

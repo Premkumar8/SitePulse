@@ -147,7 +147,7 @@ fun CloudScreen(store: SiteStore, backend: BackendStore, onClose: () -> Unit) {
 
             cloud.sites.forEach { site ->
                 Panel(onClick = { editing = site }) {
-                    Text(site.name, color = androidx.compose.ui.graphics.Color.White)
+                    Text(site.name, color = Palette.Strong)
                     BodyText(site.state.label, stateColor(site.state))
                     Caption("Recovery: " + LEVELS[site.recovery.level])
                 }

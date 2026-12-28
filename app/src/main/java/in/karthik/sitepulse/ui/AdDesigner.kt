@@ -10,6 +10,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,9 +126,10 @@ fun AdDesigner(product: Product?, company: Company, onBack: () -> Unit) {
         Caption("Highlight colour")
         ScrollRow { ACCENTS.forEach { color ->
             Box(
-                Modifier.size(36.dp).clip(CircleShape).background(Color(color ?: template.accent))
-                    .border(if (content.accent == color) 3.dp else 1.dp, if (content.accent == color) Color.White else Palette.Idle, CircleShape)
-                    .clickable { content = content.copy(accent = color) }
+                Modifier.size(48.dp).clip(CircleShape).background(Color(color ?: template.accent))
+                    .border(if (content.accent == color) 3.dp else 1.dp, if (content.accent == color) Palette.Strong else Palette.Idle, CircleShape)
+                    .clickable(role = Role.RadioButton) { content = content.copy(accent = color) }
+                    .semantics { contentDescription = if (color == null) "Colour of the template" else "Highlight colour ${ACCENTS.indexOf(color)}"; selected = content.accent == color }
             )
         } }
         Caption("Font")

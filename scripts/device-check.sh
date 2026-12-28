@@ -74,6 +74,12 @@ adb shell input swipe 540 1500 540 700 300; sleep 1; tap "Run a background check
 if adb shell dumpsys jobscheduler | grep -q "$APP"; then pass "a background job is registered with Android"; else fail "a background job is registered with Android"; fi
 shot 11-background
 if dump | grep -qE "Last background check: [0-9]"; then pass "background check ran"; else fail "background check ran"; fi
+adb shell am force-stop $APP; start 4; tap "More"
+for _ in 1 2 3 4; do dump | grep -qF 'text="Light"' && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done
+tap "Light"; shot 24-light-more; tap "Home"; shot 25-light-home; tap "Amutha Surabi"; shot 26-light-site; tap "Marketing"; shot 27-light-marketing
+tap "AI Agents"; tap "Generate my report"; sleep 3; shot 28-light-assistant
+adb shell settings put system font_scale 1.6; sleep 4; start 4; tap "Home"; shot 29-large-home; tap "Amutha Surabi"; shot 30-large-site; tap "Marketing"; shot 31-large-marketing; tap "More"; shot 32-large-more
+alive "works with large text"; adb shell settings put system font_scale 1.0; sleep 3
 if adb shell dumpsys appwidget | grep -qE "$APP/($APP)?\.work\.StatusWidget"; then pass "Android offers the home screen widget"; else fail "Android offers the home screen widget"; fi
 say "widget: $(adb shell dumpsys appwidget | grep -m1 StatusWidget | cut -c1-200)"
 adb shell am force-stop $APP; start 4; alive "opens again after being closed"
