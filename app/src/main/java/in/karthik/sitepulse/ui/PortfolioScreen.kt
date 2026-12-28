@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import `in`.karthik.sitepulse.creative.AD_TEMPLATES
@@ -153,7 +155,7 @@ fun SlidesScreen(product: Product, marketing: MarketingStore, onBack: () -> Unit
             FilterChip(selected = !carousel, onClick = { carousel = false }, label = { Text("Presentation") })
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            previews?.forEachIndexed { i, image -> Image(image, contentDescription = "Slide ${i + 1}: ${slides.getOrNull(i)?.headline}", modifier = Modifier.height(if (carousel) 300.dp else 190.dp)) }
+            previews?.forEachIndexed { i, image -> Image(image, contentDescription = "Slide ${i + 1}: ${slides.getOrNull(i)?.headline}", contentScale = ContentScale.Fit, modifier = Modifier.height(if (carousel) 300.dp else 170.dp).aspectRatio(image.width.toFloat() / image.height)) }
                 ?: CircularProgressIndicator()
         }
         Caption("${slides.size} slides, written from your software catalogue.")
