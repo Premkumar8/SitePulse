@@ -24,7 +24,7 @@
 | 17 | Business opportunity agent | [~] fixed list of ideas, no research |
 | 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
 | 19 | Premium features | [~] home screen widget, maintenance mode, check everything |
-| 20 | Production quality | [~] backup, restore, update check |
+| 20 | Production quality | [~] language and AI provider settings open |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
@@ -103,11 +103,18 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Domain expiry from the public registry (RDAP), checked once a day, or a date entered by hand. Tested with the real .in registry
 - [x] Reminders for domains (30, 14, 7, 3, 1 day) and certificates (14, 7, 3, 1 day). Tested in code, no real reminder has been due yet
 - [x] Page speed measured in the phone's own browser: history, comparison with earlier tests, advice
-- [ ] The time of the main content (LCP): the browser of the Android 12 emulator did not report it for the restaurant website. The app says so
+- [~] The time of the main content (LCP): reported in one of four emulator runs. The app says so when it is missing
 - [x] Backup and restore of all app data in one file, with optional password. Logins and the backend token are left out on purpose. Restore is tested with Android's storage classes; choosing a file by hand has not been tried
 - [x] Home screen widget with results and "Check now". Android lists it and it is drawn correctly; not yet placed on a real home screen
 - [~] Business ideas: eight fixed ideas with estimates. There is no agent that researches the market
 
+## Build 44: part of 20
+- [x] Light mode, dark mode, or like the phone. Text contrast of both looks is tested against WCAG AA (4.5 to 1)
+- [x] History can be limited to 1 year, 90 or 30 days. Off by default, asks first, never touches leads, quotations or campaigns
+- [x] Screen reader: headings, buttons, switches, choices, check history and colours are named. Not yet tried with TalkBack
+- [x] Text at 1.6 times the normal size looked at on three screens
+- [ ] App language: all texts are still written in the code, in English
+
 ## Next task
-Milestone 20 settings: light mode, data retention, accessibility pass. Then milestone 19: demo mode, business health, maintenance planning.
+Milestone 19: demo mode with clearly marked sample data, business health, similar past incidents. Then the languages in 12 and 20.
 Milestones 7, 8 and the deployment part of 9 need tokens or an AI key first.

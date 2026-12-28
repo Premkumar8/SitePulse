@@ -2,6 +2,7 @@
 
 ## Unreleased (feature/milestones-core)
 ### Added
+- Light mode, limit for how long history is kept, names for screen readers
 - Domain expiry with reminders, page speed test, backup and restore, home screen widget, business ideas
 - Marketing: software catalogue, one-tap campaigns in English and Tamil, ad designer with 15 templates, leads, PDF quotations
 - AI Agents: assistant with voice input, five agents, activity log, pause for all, morning briefing
