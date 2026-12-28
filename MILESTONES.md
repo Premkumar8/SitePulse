@@ -11,8 +11,8 @@
 | 4 | Cloud backend | [x] live on Vercel with Neon, phone paired (reported by the owner, 2026-12-27) |
 | 5 | Notifications | [~] closed-app alerts on an Android 12 emulator, see below. Not yet proven on the OnePlus 7. Instant push needs a Firebase project |
 | 6 | AI agent control center | [x] AI provider optional and not connected |
-| 7 | Cloud provider management | [~] screens and backend written, tested with simulated providers. Needs read-only tokens and a backend update. Oracle not built |
-| 8 | AI developer agent | [~] written, tested with a simulated repository and AI. Needs a token, an AI provider and a backend update |
+| 7 | Cloud provider management | [~] screens and backend written, tested with simulated providers. Live, needs read-only tokens. Oracle not built |
+| 8 | AI developer agent | [~] written, tested with a simulated repository and AI. Live, needs a token and an AI provider |
 | 9 | Performance and deployment guardians | [~] page speed works. Deployment guardian tested with simulated deployments, needs a token |
 | 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check of a page, free limits entered by hand |
 | 11 | Business intelligence | [~] leads, and totals from CSV exports. No direct connection to other systems |
@@ -67,7 +67,7 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Runs on Vercel with PostgreSQL and a 15-minute schedule (66 tests on both databases). Deployed: sitepulse-backend-alpha.vercel.app
 - [x] Live with Neon, pairing and 13 websites (owner's report)
 - [x] Vercel's own schedule fires: production logs show runs at 14:03 and 14:18 on 28 December 2026, 15 minutes apart
-- [ ] The AI endpoint added for milestone 6 is not deployed yet. It is needed only with an AI provider
+- [x] The AI endpoint of milestone 6 is deployed. It is needed only with an AI provider
 
 ## 5. Push notifications
 - [x] Phone alerts for its own incidents, with a link to the incident, and a test button
@@ -160,7 +160,7 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Campaign results per channel. No conclusion before the numbers allow one (unit tests)
 - [~] Before and after slider for customers: compiled, not tried with real pictures
 - [~] Own AI provider on the phone, key encrypted: tested with a simulated provider
-- [~] Deployment guardian, cloud accounts and AI developer: tested with simulated services, not deployed
+- [~] Deployment guardian, cloud accounts and AI developer: tested with simulated services. Live on the backend since 28 December 2026, waiting for tokens
 
 ## Next task
-The owner's closed-app test on the OnePlus 7. Then, with his approval, the backend update and Firebase.
+The owner's closed-app test on the OnePlus 7. Then Firebase and the tokens.

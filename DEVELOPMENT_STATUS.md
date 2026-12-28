@@ -11,7 +11,7 @@ Updated 2026-12-28. Branch `feature/reliable-alerts` (build 57, pre-release), ba
 
 ## Waiting for you
 1. Closed-app test on the OnePlus 7 (TESTING.md).
-2. Approval to update the backend on Vercel. Until then cloud accounts, deployment checks, AI developer and push stay off.
+2. The backend was updated on 28 December 2026 with his approval: Vercel production runs commit `d9f477d` (deployment `dpl_APtDrJAJe4HZjqQ4HDmuBNutTb1q`). To go back, use `dpl_6yA7YpsjBFH5stTXzpRhw6RddMfE` (commit `4a5ea1a`); the database structure is the same. Cloud accounts, deployment checks, AI developer and push wait for the settings below.
 3. Optional and free: Firebase project (docs/PUSH_SETUP.md).
 4. Optional: read-only tokens for Vercel, Supabase and private GitHub repositories, and an AI provider, entered in Vercel.
 5. Optional: approval to update the visual inspector on the VM, for the product check.
