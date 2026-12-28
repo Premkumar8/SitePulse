@@ -151,7 +151,7 @@ object AdRenderer {
         }
     }
 
-    private class Block(val text: String, val size: Float, val bold: Boolean, val color: Int, val gapAfter: Float, val pill: Int? = null)
+    private data class Block(val text: String, val size: Float, val bold: Boolean, val color: Int, val gapAfter: Float, val pill: Int? = null)
 
     private fun drawText(canvas: Canvas, t: AdTemplate, content: AdContent, area: RectF, unit: Float) {
         val main = if (t.dark) Color.WHITE else c("#0F172A")
