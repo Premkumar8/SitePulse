@@ -10,14 +10,14 @@ Updated 2026-12-28. Branch `feature/reliable-alerts` (pre-releases), based on `f
 - Placeholder: AI Agents. It says "Not connected" and is not counted as a feature.
 
 ## Production backend
-- Vercel production was deployed with commit `cc01dfd` (`dpl_5CNJYkgMDfgxkzuuFUzaWBPdujPH`) on 28 December 2026. Later that day the owner configured Firebase there. **Do not replace those settings.**
-- Older versions to go back to: `dpl_APtDrJAJe4HZjqQ4HDmuBNutTb1q` (`d9f477d`), `dpl_6yA7YpsjBFH5stTXzpRhw6RddMfE` (`4a5ea1a`). Both do not know the Firebase settings that were added later.
-- Not deployed: social media, time machine and update comparison on the backend, build logs, domains, repository details, file list. The app says that the backend is older. The time machine uses the phone's own checks until then.
+- Runs commit `f5f945b` (`dpl_24X3gDiaotinbw3GwUsGRx3ngqik`) since 28 December 2026, 23:23. Approved by the owner. No setting was changed, Firebase stays as the owner configured it.
+- Version before: `dpl_7JrmLrQr9qov1Y7ni2wb5RWxzaLp` (`810eb2e`, deployed outside this work at 19:16). It has the Firebase settings, so it is the one to go back to. An older post record is carried over, a return to the old version would not show posts written since.
+- Social publishing is off: `SOCIAL_PUBLISHING` and the network settings do not exist on Vercel.
+- **Look at what production runs before every deployment.** More than one tool deploys there.
 
 ## Waiting for you
-1. Agreement to deploy the new backend part. It adds no setting that is required, and publishing stays off.
-2. Read-only tokens for Vercel, Supabase and private GitHub repositories, an AI provider, all optional and entered in Vercel.
-3. Meta and LinkedIn developer apps (docs/SOCIAL_SETUP.md), and reviews by Meta for other people's view of the posts.
-4. Approval to update the visual inspector on the VM, for the product check.
-5. Merge into `main`.
-6. Deferred by you: test on the OnePlus 7, language review, watchdog interval.
+1. Read-only tokens for Vercel, Supabase and private GitHub repositories, an AI provider, all optional and entered in Vercel.
+2. Meta and LinkedIn developer apps (docs/SOCIAL_SETUP.md), and reviews by Meta for other people's view of the posts.
+3. Approval to update the visual inspector on the VM, for the product check.
+4. Merge into `main`.
+5. Deferred by you: test on the OnePlus 7, language review, watchdog interval.
