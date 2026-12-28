@@ -49,6 +49,6 @@ class PortfolioTest {
         val deck = Decks.presentation(full, company, listOf(secret))
         assertEquals(8, deck.flatMap { it.points }.count { it.startsWith("Feature") })
         assertTrue(deck.none { "Green Leaf" in it.toString() })
-        assertTrue(deck.any { it.text == "A restaurant in Bari" })
+        assertTrue(deck.any { it.text == "A restaurant in Bari\nProblem: Printed menus were outdated." })
     }
 }

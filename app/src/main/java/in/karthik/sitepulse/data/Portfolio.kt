@@ -50,24 +50,24 @@ object Decks {
         add(Slide(product.name, "For ${product.audience.lowercase()}", contact = contact))
         add(Slide("The problem", product.problem))
         product.features.chunked(POINTS).forEachIndexed { i, part -> add(Slide(if (i == 0) "What it does today" else "What else it does", points = part)) }
-        projects.forEach { p -> add(Slide(p.title, p.shownCustomer, listOf(p.problem, p.solution, p.result).filter { it.isNotBlank() })) }
-        add(Slide("How we start", points = STEPS))
+        projects.forEach { p -> add(Slide(p.title, (listOf(p.shownCustomer) + listOf("Problem" to p.problem, "What we did" to p.solution, "Result" to p.result).filter { it.second.isNotBlank() }.map { "${it.first}: ${it.second}" }).joinToString("\n"))) }
+        add(Slide("How we start", STEPS))
         add(Slide("Shall we look at your business together?", button = "Book a free demo", contact = contact))
     }
 
     fun carousel(product: Product, company: Company): List<Slide> {
-        val contact = contact(company)
+        val contact = contact(company, "\n")
         val slides = buildList {
             add(Slide(product.problem, button = "Swipe →"))
             add(Slide(product.name, "Made for ${product.audience.lowercase()}"))
             // Instagram allows 10 pictures in posts of every account.
             product.features.take(6).forEach { add(Slide(it)) }
-            add(Slide("How we start", points = STEPS))
+            add(Slide("How we start", STEPS))
             add(Slide("See it before you decide", "The demo takes 10 minutes and is free.", button = "Send us a message", contact = contact))
         }
         return slides.mapIndexed { i, s -> if (i == slides.lastIndex) s else s.copy(contact = "${i + 1} / ${slides.size}") }
     }
 
-    private val STEPS = listOf("A short demo", "A written quotation", "Setup and training")
-    private fun contact(c: Company) = listOf(c.phone, c.email, c.website).filter { it.isNotBlank() }.joinToString("  ·  ")
+    private val STEPS = "1. A short demo\n2. A written quotation\n3. Setup and training"
+    private fun contact(c: Company, separator: String = "  ·  ") = listOf(c.phone, c.email, c.website).filter { it.isNotBlank() }.joinToString(separator)
 }

@@ -62,7 +62,7 @@ adb shell input keyevent BACK; sleep 1
 adb shell input swipe 540 800 540 1700 300; adb shell input swipe 540 800 540 1700 300; sleep 1
 tap "Portfolio and case studies"; tap "Add a project"; sees "The customer allowed me to use their name"; shot 38-project
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
-find_text 'text="Slides and carousel"'; tap "Slides and carousel"; sleep 8; sees "Share 7 pictures"; shot 39-carousel
+find_text 'text="Slides and carousel"'; tap "Slides and carousel"; sleep 8; sees "slides, written from your software"; shot 39-carousel
 tap "Presentation"; sleep 8; sees "Share PDF"; shot 40-presentation; tap "Share PDF"; sleep 5; shot 41-share
 adb shell input keyevent BACK; sleep 1; dump | grep -qF "Slides for" && adb shell input keyevent BACK; sleep 1
 for _ in 1 2 3; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
