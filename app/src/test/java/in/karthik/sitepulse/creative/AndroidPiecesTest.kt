@@ -13,6 +13,8 @@ import `in`.karthik.sitepulse.data.Lead
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
 import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.SiteStore
+import `in`.karthik.sitepulse.work.DemoRecording
+import `in`.karthik.sitepulse.work.RecordingState
 import `in`.karthik.sitepulse.work.StatusWidget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -41,6 +43,23 @@ class AndroidPiecesTest {
         val image = Bitmap.createBitmap(540, 300, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(image))
         File("build/creative").apply { mkdirs() }.resolve("widget.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun reports_continueOnMorePages() {
+        var pages = 0
+        val text = (1..60).joinToString("\n\n") { "Day $it\n12 websites are working.\nஎல்லா தளங்களும் இயங்குகின்றன" }
+        ReportPdf.draw("Report", "Site Pulse", text) { pages++; Canvas(Bitmap.createBitmap(QuotePdf.WIDTH, QuotePdf.HEIGHT, Bitmap.Config.ARGB_8888)) }
+        assertTrue("$pages", pages in 3..12)
+    }
+
+    @Test
+    fun demoRecording_hasAnEvenSize_andNeedsConsent() {
+        assertEquals(886 to 1920, DemoRecording.size(1080, 2340))
+        assertEquals(720 to 1280, DemoRecording.size(720, 1280))
+        DemoRecording.start(context, android.app.Activity.RESULT_CANCELED, null)
+        assertEquals(RecordingState.Off, DemoRecording.state.value)
+        assertNull(org.robolectric.Shadows.shadowOf(context as android.app.Application).nextStartedService)
     }
 
     @Test

@@ -22,6 +22,7 @@ class Monitor:
         # Scheduled runs come a few minutes early or late, so a site that is almost due counts as due.
         self._early = early_seconds
         self.guardian = None
+        self.social = None
         self.recovery = None  # set after construction, because recovery verifies through this monitor
         # One browser inspection at a time: the inspector runs on a very small server.
         self._visual_lock = threading.Lock()
@@ -36,6 +37,8 @@ class Monitor:
                 self._guard("inspection", self.inspect, site, DEFAULT_VIEW, "incident" if incident else "schedule")
         if self.guardian:
             self._guard("deployments", self.guardian.run)
+        if self.social:
+            self._guard("social", self.social.run)
         self._guard("recovery", self.recovery.advance)
         self._guard("notifications", self._notifier.deliver)
         self._guard("cleanup", self._cleanup)

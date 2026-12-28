@@ -1,5 +1,14 @@
 package `in`.karthik.sitepulse.ui
 
+import `in`.karthik.sitepulse.data.Lighthouse
+import `in`.karthik.sitepulse.data.LighthouseResult
+import `in`.karthik.sitepulse.data.VaultCrypto
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
@@ -120,8 +129,70 @@ fun SpeedScreen(site: Site, speeds: SpeedStore, onClose: () -> Unit) {
             }
         }
         if (history.size > 1) Panel {
+            PanelTitle("Load time")
+            BarChart(history.map { Bar(formatTime(it.at), it.loadMs, SpeedResult.seconds(it.loadMs)) }, "Load times, oldest first: " + history.joinToString { SpeedResult.seconds(it.loadMs) })
+        }
+        LighthousePanel(site)
+        if (history.size > 1) Panel {
             PanelTitle("Earlier tests")
             history.dropLast(1).reversed().forEach { BodyText("${formatTime(it.at)}  loaded after ${SpeedResult.seconds(it.loadMs)}") }
+        }
+    }
+}
+
+/** Google's test. It runs only when the user asks for it, because the address goes to Google. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LighthousePanel(site: Site) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val kv = remember { `in`.karthik.sitepulse.data.PrefsKeyValueStore(context, "lighthouse") }
+    var mobile by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<LighthouseResult?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var key by remember { mutableStateOf("") }
+    var hasKey by remember { mutableStateOf(kv.get("key") != null) }
+    Panel {
+        PanelTitle("Google Lighthouse")
+        Caption("Google opens the page on its own servers and rates it. The address of the page is sent to Google. Free.")
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = mobile, onClick = { mobile = true }, label = { Text(tr("Phone")) })
+            FilterChip(selected = !mobile, onClick = { mobile = false }, label = { Text(tr("Computer")) })
+            Button(enabled = !busy, onClick = {
+                busy = true; error = null
+                scope.launch {
+                    val answer = withContext(Dispatchers.IO) {
+                        try {
+                            val request = okhttp3.Request.Builder().url(Lighthouse.address(site.url, mobile))
+                            // In a header, so that the key never stands in an address or a log.
+                            kv.get("key")?.let { runCatching { VaultCrypto.decrypt(it) }.getOrNull() }?.let { request.header("X-Goog-Api-Key", it) }
+                            okhttp3.OkHttpClient.Builder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(100, java.util.concurrent.TimeUnit.SECONDS).build().newCall(request.build()).execute().use { r ->
+                                if (r.isSuccessful) Lighthouse.parse(r.body?.string().orEmpty(), System.currentTimeMillis()) to "Google sent no usable result." else null to Lighthouse.problem(r.code)
+                            }
+                        } catch (e: java.io.IOException) { null to "Google could not be reached." }
+                    }
+                    result = answer.first ?: result
+                    error = if (answer.first == null) answer.second else null
+                    busy = false
+                }
+            }) { Text(tr(if (busy) "Google is testing…" else "Ask Google")) }
+        }
+        error?.let { BodyText(it, Palette.Amber) }
+        result?.let { r ->
+            listOf("Speed" to r.performance, "Accessibility" to r.accessibility, "Good practice" to r.practices, "Search engines" to r.seo).forEach { (name, score) ->
+                if (score != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Dot(if (score >= 90) Palette.Emerald else if (score >= 50) Palette.Amber else Palette.Coral)
+                    BodyText("$name: $score of 100")
+                }
+            }
+            r.metrics.forEach { (name, value) -> BodyText("$name: $value") }
+            r.advice.forEach { BodyText("• $it") }
+        }
+        SecretField(if (hasKey) "Google key (saved)" else "Google key (optional, free)", key) { key = it }
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (key.isNotBlank()) OutlinedButton(onClick = { kv.put("key", VaultCrypto.encrypt(key.trim())); key = ""; hasKey = true }) { Text(tr("Save key")) }
+            if (hasKey) TextButton(onClick = { kv.put("key", null); hasKey = false }) { Text(tr("Remove key")) }
         }
     }
 }

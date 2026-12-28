@@ -11,10 +11,15 @@ enum class Tool(val id: String) {
     DATABASE("database_status"),
     WORKFLOWS("workflow_status"),
     REPORT("daily_report"),
+    LEADS("list_leads"),
+    CAMPAIGN("prepare_campaign"),
+    ADVERTISEMENT("open_advertisement_designer"),
+    BUSINESS("business_report"),
+    OPPORTUNITIES("business_opportunities"),
     HELP("help"),
 }
 
-data class ToolCall(val tool: Tool, val site: Site? = null, val view: String = "oneplus7")
+data class ToolCall(val tool: Tool, val site: Site? = null, val view: String = "oneplus7", val product: Product? = null)
 
 /**
  * Turns a sentence into one allowed tool. It works without any AI provider, in English, Tamil and Tanglish.
@@ -23,7 +28,7 @@ data class ToolCall(val tool: Tool, val site: Site? = null, val view: String = "
 object CommandParser {
 
     /** Null when the sentence is not understood. */
-    fun parse(text: String, sites: List<Site>): ToolCall? {
+    fun parse(text: String, sites: List<Site>, products: List<Product> = emptyList()): ToolCall? {
         val s = " " + text.lowercase().replace(Regex("[\"'?!.,:;]"), " ").replace(Regex("\\s+"), " ").trim() + " "
         if (s.isBlank()) return null
         fun has(vararg words: String) = words.any { it in s }
@@ -38,6 +43,11 @@ object CommandParser {
         val everything = has(" all ", "every", " ellam", " ella ", "எல்லா", "அனைத்து")
         return when {
             has(" help ", "what can you", "உதவி") -> ToolCall(Tool.HELP)
+            has("campaign", "பிரச்சார") -> ToolCall(Tool.CAMPAIGN, product = findProduct(s, products))
+            has("advertis", " ad ", "poster", "விளம்பர") -> ToolCall(Tool.ADVERTISEMENT, product = findProduct(s, products))
+            has(" lead ", " leads ", "enquir", "follow up", "follow-up", "வாடிக்கையாள") -> ToolCall(Tool.LEADS)
+            has("opportunit", "business idea", "what can i sell") -> ToolCall(Tool.OPPORTUNITIES)
+            has("business report", "business health", "sales report", "revenue") -> ToolCall(Tool.BUSINESS)
             has("report", "briefing", "summary", "அறிக்கை") -> ToolCall(Tool.REPORT)
             has("database", "supabase", " db ", "databases", "தரவுத்தள") -> ToolCall(Tool.DATABASE, site)
             has("deployment", "workflow", "github", "build", "commit", "release") -> ToolCall(Tool.WORKFLOWS)
@@ -74,6 +84,12 @@ object CommandParser {
         return aliases.firstOrNull { (words, _) -> words.any { it in s } }?.let { (_, match) -> sites.firstOrNull(match) }
     }
 
+    /** Null when the sentence names no product. The user then chooses. */
+    private fun findProduct(s: String, products: List<Product>): Product? = products.map { p ->
+        p to p.name.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).count { it.length >= 3 && it !in GENERIC && " $it " in s }
+    }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
+
+    private val GENERIC = setOf("software", "custom", "development", "app", "website", "management", "system")
     private val COMMON = setOf("the", "and", "crm", "main", "domain", "ai", "india", "website", "app", "web", "in")
     private val VIEWS = setOf("oneplus7", "mobile_390", "tablet_768", "desktop_1440")
 }
@@ -83,6 +99,8 @@ data class AssistantReply(
     /** Tools that really ran, shown under the answer. */
     val ran: List<String> = emptyList(),
     val siteUrl: String? = null,
+    /** A place in the app to continue: "leads", "ads:ID", "campaign:ID" or "ideas". */
+    val open: String? = null,
 )
 
 /** Things the assistant needs from outside. Each returns plain text built from a real result, or throws with a readable message. */
@@ -98,6 +116,9 @@ class Assistant(
     private val agents: AgentStore,
     private val actions: AssistantActions,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val marketing: MarketingStore? = null,
+    private val sales: SalesStore? = null,
+    private val counts: () -> List<MarketCount> = { emptyList() },
 ) {
     suspend fun run(call: ToolCall): AssistantReply {
         val agent = when (call.tool) {
@@ -106,6 +127,8 @@ class Assistant(
             Tool.DATABASE -> Agent.RECOVERY
             Tool.WORKFLOWS -> Agent.DEPLOYMENTS
             Tool.REPORT -> Agent.BRIEFING
+            Tool.CAMPAIGN, Tool.ADVERTISEMENT -> Agent.MARKETING
+            Tool.OPPORTUNITIES -> Agent.OPPORTUNITY
             else -> null
         }
         if (agent != null && !agents.mayRun(agent)) {
@@ -162,7 +185,46 @@ class Assistant(
             Tool.DATABASE -> reply(actions.database())
             Tool.WORKFLOWS -> reply(actions.workflows())
             Tool.REPORT -> reply(Briefing.write(store, now))
+            Tool.LEADS -> leads(now)
+            Tool.CAMPAIGN -> campaign(call.product, now)
+            Tool.ADVERTISEMENT -> AssistantReply(
+                if (call.product == null) "Open the designer and choose what to advertise." else "The designer is ready for ${call.product.name}. Look at the text before you share it.",
+                listOf(call.tool.id), open = "ads:${call.product?.id.orEmpty()}",
+            )
+            Tool.BUSINESS -> {
+                if (sales == null || marketing == null) return reply("The business numbers are not available here.")
+                val areas = BusinessHealth.areas(store, sales, marketing, emptyMap(), null, now).filter { it.name != "Domains and certificates" && it.name != "Backup" }
+                reply(areas.joinToString("\n") { a -> "${a.name}: ${a.facts.joinToString(". ")}." + a.actions.joinToString("") { "\n  To do: $it" } })
+            }
+            Tool.OPPORTUNITIES -> {
+                val best = OpportunityAgent.rank(marketing?.products().orEmpty(), sales?.leads().orEmpty(), counts(), now).take(3)
+                AssistantReply(best.joinToString("\n") { "${it.idea.name}, ${it.score} of 100${if (it.hasEvidence) "" else ", an estimate only"}. Next: ${it.next}" }, listOf(call.tool.id), open = "ideas")
+            }
         }
+    }
+
+    private fun leads(now: Long): AssistantReply {
+        val all = sales?.leads().orEmpty()
+        val open = all.filter { it.stage.open }
+        val today = all.filter { now - it.createdAt < DAY_MS }
+        val due = sales?.due(now).orEmpty()
+        if (all.isEmpty()) return AssistantReply("There are no leads yet.", listOf(Tool.LEADS.id), open = "leads")
+        val text = buildList {
+            add("${today.size} new in the last 24 hours, ${open.size} open in total.")
+            if (due.isNotEmpty()) add("Follow up now: ${due.take(5).joinToString { it.name }}.")
+            open.sortedByDescending { LeadScore.score(it, now) }.take(3).forEach { add("${it.name}: ${it.stage.label}, score ${LeadScore.score(it, now)}") }
+        }
+        return AssistantReply(text.joinToString("\n"), listOf(Tool.LEADS.id), open = "leads")
+    }
+
+    /** Writes drafts on this phone. Nothing is approved or sent. */
+    private fun campaign(product: Product?, now: Long): AssistantReply {
+        val store = marketing ?: return AssistantReply("Campaigns are not available here.")
+        val products = store.products()
+        if (product == null) return AssistantReply("For which software? Say for example: Create a campaign for ${products.firstOrNull()?.name ?: "my software"}.\nYour list: ${products.joinToString { it.name }}")
+        val c = CampaignWriter.create(product, store.company, "", "", listOf(Language.ENGLISH), 30, now)
+        store.saveCampaign(c)
+        return AssistantReply("A 30-day campaign for ${product.name} is ready with ${c.assets.size} drafts. Read and approve each text before you use it.", listOf(Tool.CAMPAIGN.id), open = "campaign:${c.id}")
     }
 
     private fun line(site: Site, report: DoctorReport) = "${site.name}: ${report.headline}"
@@ -184,9 +246,11 @@ class Assistant(
     }
 
     companion object {
+        private const val DAY_MS = 86_400_000L
         const val HELP = "You can ask me:\n" +
             "Check all my websites\nWhy is my restaurant menu not loading?\nInspect the restaurant on OnePlus 7\n" +
             "Which website is slow?\nCheck my databases\nShow recent incidents\nShow deployment failures\nGenerate my report\n" +
+            "Show today's leads\nCreate a campaign for my QR menu\nGenerate an advertisement\nBusiness report\nBusiness opportunities\n" +
             "எல்லா website-உம் வேலை செய்கிறதா?"
     }
 }

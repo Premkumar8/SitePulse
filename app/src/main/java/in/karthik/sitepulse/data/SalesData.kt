@@ -120,6 +120,15 @@ object SalesCsv {
         return if (t.startsWith("(") && t.endsWith(")")) -value else value
     }
 
+    /** Lower-case header and the rows that contain something. */
+    fun table(text: String): Pair<List<String>, List<List<String>>> {
+        val rows = rows(text.removePrefix("\uFEFF"))
+        val header = rows.firstOrNull()?.map { it.trim().lowercase() } ?: throw Unreadable("The file is empty.")
+        return header to rows.drop(1).filter { r -> r.any { it.isNotBlank() } }
+    }
+
+    fun parseDay(text: String): LocalDate? = parseDate(text, monthFirst = false)
+
     private fun parseDate(text: String, monthFirst: Boolean): LocalDate? {
         val t = text.trim()
         fun attempt(value: String, f: DateTimeFormatter?) = try { if (f == null) LocalDate.parse(value) else LocalDate.parse(value, f) } catch (e: DateTimeParseException) { null }

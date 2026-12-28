@@ -10,6 +10,15 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Recording of the customer demo. Android asks the user every time. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
+    <!-- Lets the app find the phone's own voice for reading answers aloud. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:name=".SitePulseApplication"
@@ -41,6 +50,7 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps website outage alerts arriving on phones that end closed apps" />
         </service>
+        <service android:name=".work.DemoRecordingService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <!-- Off until the owner connects their own Firebase project through the backend. -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <service android:name=".work.PushService" android:exported="false">

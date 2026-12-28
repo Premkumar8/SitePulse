@@ -18,7 +18,10 @@ def test_every_route_needs_a_paired_device(services):
     for route in app.routes:
         if route.path in ("/health", "/v1/pair", "/internal/tick"):
             continue
-        path = route.path.replace("{kind}", "current").replace("{answer}", "approve")
+        # The network sends the browser here. A one-time state protects it, and pictures exist only while a post is sent.
+        if route.path.startswith("/social/"):
+            continue
+        path = route.path.replace("{kind}", "current").replace("{answer}", "approve").replace("{network}", "linkedin").replace("{action}", "withdraw").replace("{post_id}", "1").replace("{task_id}", "1")
         for name in ("site_id", "inspection_id", "recovery_id", "device_id"):
             path = path.replace("{" + name + "}", "1")
         for method in route.methods - {"HEAD"}:

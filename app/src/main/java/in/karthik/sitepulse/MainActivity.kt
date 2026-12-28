@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +78,7 @@ import `in`.karthik.sitepulse.work.AlertAlarm
 import `in`.karthik.sitepulse.work.AlertPoller
 import `in`.karthik.sitepulse.work.BriefingWorker
 import `in`.karthik.sitepulse.work.CheckScheduler
+import `in`.karthik.sitepulse.work.DemoRecording
 import `in`.karthik.sitepulse.work.LiveWatchService
 import `in`.karthik.sitepulse.work.Notifier
 import `in`.karthik.sitepulse.work.Push
@@ -114,6 +116,8 @@ class MainActivity : FragmentActivity() {
     private var demoOpen by mutableStateOf(false)
     private var measuring by mutableStateOf<Site?>(null)
     private var tool by mutableStateOf<String?>(null)
+    private var mapSite by mutableStateOf<Site?>(null)
+    private var marketingStart by mutableStateOf<String?>(null)
     private var checkingSecurity by mutableStateOf<Site?>(null)
     private var journeySite by mutableStateOf<Site?>(null)
     private var closedAppOpen by mutableStateOf(false)
@@ -203,6 +207,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         AlertPoller.appOnScreen = false
+        DemoRecording.appLeft()
         super.onStop()
     }
 
@@ -276,11 +281,17 @@ class MainActivity : FragmentActivity() {
             FullScreen(onBack = close) {
                 when (open) {
                     "quotas" -> QuotaScreen(close)
+                    "reports" -> ReportsScreen(close)
+                    "time" -> TimeMachineScreen(store, backend, close)
                     "ai" -> AiSettingsScreen(close)
                     "accounts" -> CloudAccountsScreen(backend, connect, close)
                     else -> DeveloperScreen(backend, connect, close)
                 }
             }
+            return
+        }
+        mapSite?.let { site ->
+            FullScreen(onBack = { mapSite = null }) { DependencyScreen(site, store, backend, reports[site.url]) { mapSite = null } }
             return
         }
         checkingSecurity?.let { site ->
@@ -427,8 +438,8 @@ class MainActivity : FragmentActivity() {
                         },
                         onShow = ::showSite,
                     )
-                    2 -> AgentsScreen(store, agents, backend, chat, onShowSite = ::showSite, onChanged = { version++ })
-                    3 -> MarketingScreen(marketing, sales, store)
+                    2 -> AgentsScreen(store, agents, backend, chat, onShowSite = ::showSite, onOpen = { marketingStart = it; tab = 3 }, onChanged = { version++ })
+                    3 -> MarketingScreen(marketing, sales, store, backend, marketingStart, onStarted = { marketingStart = null }, onConnect = { cloudOpen = true })
                     else -> SettingsScreen(onOpenGithub = ::open)
                 }
             }
@@ -487,6 +498,7 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun SnapshotPage(
         sites: List<Site>,
@@ -499,6 +511,7 @@ class MainActivity : FragmentActivity() {
         val failing = states.count { it.measurable && !it.usable }
         val working = states.count { it.measurable && it.usable }
         val notMeasured = states.size - failing - working
+        PullToRefreshBox(isRefreshing = checking.isNotEmpty(), onRefresh = onCheck, modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(20.dp),
@@ -561,6 +574,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+        }
     }
 
     @Composable
@@ -598,6 +612,10 @@ class MainActivity : FragmentActivity() {
                 PanelTitle("Page speed")
                 Caption(speeds.history(site.url).lastOrNull()?.let { "Loaded after ${it.loadMs / 1000.0} s on ${formatTime(it.at)}" } ?: "Not measured yet")
             }
+            Panel(onClick = { mapSite = site }) {
+                PanelTitle("Dependency map")
+                Caption("Everything this website needs, and what is broken.")
+            }
             Panel(onClick = { checkingSecurity = site }) {
                 PanelTitle("Security check")
                 Caption("Encryption, safety settings, and secrets published by mistake.")
@@ -615,6 +633,7 @@ class MainActivity : FragmentActivity() {
                         Box(Modifier.size(9.dp).clip(CircleShape).background(if (h.ok) Palette.Emerald else Red))
                     }
                 }
+                if (history.size > 1) BarChart(history.map { Bar(formatTime(it.checkedAt), it.responseMs, "${it.responseMs} ms, ${if (it.ok) "worked" else it.message}", if (it.ok) null else Red) }, "Response times. $spoken")
             }
             MaintenancePanel(site, now, onChanged)
             VaultCard(site.url)
@@ -811,6 +830,8 @@ class MainActivity : FragmentActivity() {
                 Caption("Test them, and see whether Android delays them.")
             }
             listOf(
+                Triple("reports", "Reports", "Your briefings, to read again or share as PDF."),
+                Triple("time", "Time machine", "What worked at an earlier moment?"),
                 Triple("accounts", "Cloud accounts", "Vercel, Supabase and GitHub, and checks after each update."),
                 Triple("developer", "AI developer", "Suggests code changes that you approve."),
                 Triple("quotas", "Free plan limits", "Warns before a free service stops."),
@@ -845,6 +866,11 @@ class MainActivity : FragmentActivity() {
                 Caption("Menus, buttons and alerts are translated. Results with numbers and technical details stay in English.")
             }
             RetentionPanel()
+            Panel {
+                PanelTitle("About")
+                BodyText("Site Pulse, build ${remember { packageManager.getPackageInfo(packageName, 0).longVersionCode }}")
+                OutlinedButton(onClick = { githubOpen = true }) { Text(tr("Check for updates")) }
+            }
             var lockMode by remember { mutableStateOf(vaultLockMode()) }
             Panel {
                 PanelTitle("Login vault lock")

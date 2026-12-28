@@ -5,6 +5,10 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -29,6 +33,7 @@ import `in`.karthik.sitepulse.data.BackendSite
 import `in`.karthik.sitepulse.data.BackendStore
 import `in`.karthik.sitepulse.data.CloudPart
 import `in`.karthik.sitepulse.data.CodeTask
+import `in`.karthik.sitepulse.data.Correlation
 import `in`.karthik.sitepulse.data.DeploymentResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,7 +42,7 @@ import kotlinx.coroutines.withContext
 private const val OLD_BACKEND = "Your backend is older than this feature. It works after the backend is updated."
 
 /** Runs a request and turns the "not found" of an older backend into a clear message. */
-private suspend fun <T> ask(work: () -> T): Pair<T?, String?> = withContext(Dispatchers.IO) {
+internal suspend fun <T> ask(work: () -> T): Pair<T?, String?> = withContext(Dispatchers.IO) {
     try {
         work() to null
     } catch (e: BackendException) {
@@ -70,6 +75,16 @@ fun CloudAccountsScreen(backend: BackendStore, onConnect: () -> Unit, onClose: (
         busy = false
     }
     LaunchedEffect(Unit) { load() }
+    var details by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
+    var near by remember { mutableStateOf<List<Correlation>>(emptyList()) }
+    fun show(title: String, work: () -> List<String>) = scope.launch { details = title to listOf("Loading…"); val (lines, problem) = ask { work() }; details = title to (lines ?: listOf(problem.orEmpty())) }
+    LaunchedEffect(Unit) { client?.let { c -> ask { c.correlations() }.first?.let { near = it } } }
+    details?.let { (title, lines) ->
+        AlertDialog(
+            onDismissRequest = { details = null }, title = { Text(title) }, confirmButton = { TextButton(onClick = { details = null }) { Text(tr("Close")) } },
+            text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(lines.joinToString("\n"), fontSize = 12.sp, fontFamily = FontFamily.Monospace) } },
+        )
+    }
 
     FormPage("Cloud accounts", onClose) {
         Caption("Reads your providers through the backend. It cannot change, buy or delete anything there.")
@@ -80,7 +95,22 @@ fun CloudAccountsScreen(backend: BackendStore, onConnect: () -> Unit, onClose: (
             Panel {
                 PanelTitle(part.name)
                 part.error?.let { Caption(it) }
-                part.rows.take(8).forEach { (name, state, at) -> BodyText("$name: $state" + (at?.let { ", ${formatTime(it)}" } ?: "")) }
+                part.rows.take(8).forEachIndexed { i, (name, state, at) ->
+                    BodyText("$name: $state" + (at?.let { ", ${formatTime(it)}" } ?: ""))
+                    part.failed[i]?.let { id -> TextButton(onClick = { show("Build log of $name") { client.buildLog(id).ifEmpty { listOf("The log is empty.") } } }) { Text(tr("Why did it fail?")) } }
+                }
+                if (part.name == "Vercel") part.rows.map { it.first }.distinct().take(8).let { projects ->
+                    if (projects.isNotEmpty()) { Caption("Domains"); ScrollRow { projects.forEach { p -> TextButton(onClick = { show("Domains of $p") { client.domains(p).map { "${it.first}${if (it.second) "" else ", not verified"}" } } }) { Text(p) } } } }
+                }
+                if (part.name == "GitHub") part.rows.map { it.first.substringBefore(':') }.distinct().let { repos ->
+                    if (repos.isNotEmpty()) { Caption("Pull requests, releases and security problems"); ScrollRow { repos.forEach { r -> TextButton(onClick = {
+                        show(r) {
+                            val d = client.repository(r)
+                            d.pulls.map { "Pull request ${it.first}" } + d.releases.map { "Release ${it.first}" } + d.alerts.map { "${it.second}: ${it.first}, ${it.third}" } + d.errors +
+                                if (d.alerts.isEmpty() && d.errors.none { it.startsWith("Security") }) listOf("No known security problem in its packages") else emptyList()
+                        }
+                    }) { Text(r) } } } }
+                }
             }
         }
         if (parts.isNotEmpty()) Panel {
@@ -94,6 +124,11 @@ fun CloudAccountsScreen(backend: BackendStore, onConnect: () -> Unit, onClose: (
                     Button(onClick = { scope.launch { message = ask { client.linkDeployments(site.id, project) }.second; linking = null; if (message == null) load() } }) { Text(tr("Save")) }
                 }
             }
+        }
+        if (near.isNotEmpty()) Panel {
+            PanelTitle("Problems shortly after an update")
+            Caption("Being close in time is a hint and not a proof.")
+            near.take(8).forEach { BodyText("${it.site}: ${it.title}, ${it.minutes} minutes after ${it.commit.ifEmpty { "an update" }}", Palette.Amber) }
         }
         results.take(10).forEach { r ->
             Panel {
@@ -118,6 +153,9 @@ fun DeveloperScreen(backend: BackendStore, onConnect: () -> Unit, onClose: () ->
     var files by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var names by remember(repo) { mutableStateOf<List<String>>(emptyList()) }
+    var search by remember { mutableStateOf("") }
+    var checks by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
 
     suspend fun load() {
         val (found, problem) = ask { client!!.codeTasks() }
@@ -137,6 +175,11 @@ fun DeveloperScreen(backend: BackendStore, onConnect: () -> Unit, onClose: () ->
             ScrollRow { repos.forEach { FilterChip(selected = repo == it, onClick = { repo = it }, label = { Text(it) }) } }
             LongField("What should change?", request) { request = it }
             LongField("Files the AI may read and change, one per line", files) { files = it }
+            TextButton(enabled = !busy, onClick = { scope.launch { val (list, problem) = ask { client.codeFiles(repo) }; if (list != null) names = list; message = problem } }) { Text(tr("Show the files")) }
+            if (names.isNotEmpty()) {
+                Field("Search a file", search) { search = it }
+                names.filter { search.isBlank() || search.trim().lowercase() in it.lowercase() }.take(12).forEach { n -> TextButton(onClick = { if (n !in files.lines()) files = (files.lines() + n).filter { it.isNotBlank() }.joinToString("\n") }) { Text("+ $n") } }
+            }
             Caption("These files are sent to your AI provider. Files with keys or settings are refused.")
             Button(enabled = !busy && request.length >= 5 && files.isNotBlank(), onClick = {
                 work { client.planCode(repo, request.trim(), files.lines().map { it.trim() }.filter { it.isNotEmpty() }) }
@@ -156,6 +199,11 @@ fun DeveloperScreen(backend: BackendStore, onConnect: () -> Unit, onClose: () ->
                     Button(enabled = !busy, onClick = { work { client.answerCodeTask(t.id, true) } }) { Text(tr("Open draft on GitHub")) }
                     OutlinedButton(enabled = !busy, onClick = { work { client.answerCodeTask(t.id, false) } }) { Text(tr("Reject")) }
                 }
+                if (t.status == "OPENED") TextButton(enabled = !busy, onClick = { scope.launch {
+                    val (list, problem) = ask { client.codeChecks(t.id) }
+                    checks = checks + (t.id to (problem ?: list!!.joinToString("\n") { "${it.first}: ${it.second.replace('_', ' ')}" }.ifEmpty { "This repository has not started any test for the draft." }))
+                } }) { Text(tr("Test results")) }
+                checks[t.id]?.let { BodyText(it) }
                 t.pullRequest?.let { link -> TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) } }) { Text(tr("See it on GitHub")) } }
             }
         }

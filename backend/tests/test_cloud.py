@@ -216,3 +216,73 @@ def test_usage_is_measured_and_gaps_are_named(services, api):
     assert values["neon"] == 75.0 and values["neon-transfer"] == 2.5
     services.usage = Usage(services.db, "k", "p1", client_for(lambda r: httpx.Response(200, json={})))
     assert "unknown format" in api.get("/v1/usage").json()["errors"][0]
+
+
+def test_time_machine_and_correlation(world, services, api, site, vercel):
+    api.put(f"/v1/sites/{site['id']}/deployments", json={"project": "shop"})
+    services.monitor.tick()
+    good = world.now
+    world.now += 900
+    world.break_backend()
+    deploy(world, vercel, "d2")
+    services.monitor.tick()
+    services.monitor.tick()
+    then = api.get("/v1/time-machine", params={"at": good + 1}).json()
+    assert then["sites"][0]["check"]["state"] == "HEALTHY" and then["incidents"] == []
+    now = api.get("/v1/time-machine", params={"at": world.now + 1}).json()
+    assert now["sites"][0]["check"]["state"] == "DEGRADED" and len(now["incidents"]) == 1
+    assert api.get("/v1/time-machine", params={"at": good - 10}).json()["sites"][0]["check"] is None
+    world.now += 40 * 86400
+    assert api.get("/v1/time-machine", params={"at": world.now}).json()["sites"][0]["check"] is None  # old results say nothing about today
+
+
+def test_correlation_finds_a_change_shortly_before_an_incident(world, services, api, site, vercel):
+    services.db.set_setting("deploy_results", [{"site": "Restaurant", "at": world.now - 600, "deployment": "d9", "commit": "abc", "verdict": "GOOD", "problems": []}])
+    world.break_backend()
+    services.monitor.tick()
+    found = api.get("/v1/correlations").json()
+    assert found[0]["minutes"] == 10 and found[0]["change"]["commit"] == "abc"
+
+
+def test_vercel_details_and_log_without_secrets(services, api):
+    def handler(request):
+        if request.url.path.endswith("/domains"):
+            return httpx.Response(200, json={"domains": [{"name": "a.example", "verified": True}]})
+        if request.url.path.endswith("/events"):
+            return httpx.Response(200, json=[{"text": "npm error"}, {"payload": {"text": "token ghp_" + "b" * 36}}])
+        return httpx.Response(200, json={"projects": [{"id": "p", "name": "shop"}]})
+    services.cloud.vercel = Vercel("t", "", client_for(handler))
+    assert api.get("/v1/cloud/vercel/projects").json()[0]["name"] == "shop"
+    assert api.get("/v1/cloud/vercel/projects/shop/domains").json() == [{"name": "a.example", "verified": True}]
+    assert api.get("/v1/cloud/vercel/deployments/d1/log").json() == ["npm error", "token [removed]"]
+
+
+def test_repository_details_show_known_problems(services, api):
+    def handler(request):
+        if request.url.path.endswith("/dependabot/alerts"):
+            return httpx.Response(403)
+        if request.url.path.endswith("/pulls"):
+            return httpx.Response(200, json=[{"number": 1, "title": "Fix", "html_url": "https://github.com/x"}])
+        return httpx.Response(200, json=[])
+    services.repos.append("me/site")
+    services.cloud._github = GitHub("t", client_for(handler))
+    answer = api.get("/v1/cloud/github/me/site").json()
+    assert answer["pulls"]["items"][0]["title"] == "Fix" and "permission" in answer["alerts"]["error"]
+    assert api.get("/v1/cloud/github/me/other").status_code == 404
+
+
+def test_developer_lists_safe_files_and_shows_checks(api, repo, services):
+    old = repo.github
+
+    def handler(request):
+        if "/git/trees/" in request.url.path and request.method == "GET":
+            return httpx.Response(200, json={"tree": [{"path": p, "type": "blob", "size": 10} for p in ("index.html", ".env", "a.png", ".github/workflows/x.yml")]})
+        if request.url.path.endswith("/check-runs"):
+            return httpx.Response(200, json={"check_runs": [{"name": "build", "status": "completed", "conclusion": "success"}]})
+        return old(request)
+    services.developer._github = GitHub("t", client_for(handler))
+    assert api.get("/v1/developer/files/me/site").json() == ["index.html"]
+    task = ask(api).json()
+    assert api.get(f"/v1/developer/{task['id']}/checks").status_code == 409
+    api.post(f"/v1/developer/{task['id']}/approve")
+    assert api.get(f"/v1/developer/{task['id']}/checks").json()["checks"][0]["result"] == "success"

@@ -24,6 +24,7 @@ object MarketResearch {
         Trade("Restaurants", "\"amenity\"=\"restaurant\""), Trade("Cafés", "\"amenity\"=\"cafe\""), Trade("Jewellery shops", "\"shop\"=\"jewelry\""),
         Trade("Schools", "\"amenity\"=\"school\""), Trade("Clothing shops", "\"shop\"=\"clothes\""), Trade("Marble and stone", "\"craft\"=\"stonemason\""),
         Trade("Hotels", "\"tourism\"=\"hotel\""), Trade("Hairdressers", "\"shop\"=\"hairdresser\""), Trade("Pharmacies", "\"amenity\"=\"pharmacy\""), Trade("Gyms", "\"leisure\"=\"fitness_centre\""),
+        Trade("Clinics and doctors", "\"amenity\"~\"^(clinic|doctors|dentist)$\""), Trade("Estate agents", "\"office\"=\"estate_agent\""),
     )
 
     /** Null when the place could break out of the query. */

@@ -50,6 +50,9 @@ data class Lead(
     val createdAt: Long = 0,
     val closedAt: Long? = null,
     val notes: List<LeadNote> = emptyList(),
+    /** The campaign and the channel that brought this lead, if known. */
+    val campaignId: String = "",
+    val channel: String = "",
 )
 
 /** A score with its reasons. It counts what is known about a lead and does not predict anything. */
@@ -115,7 +118,7 @@ class SalesStore(private val kv: KeyValueStore) {
                 o.getString("id"), o.getString("name"), o.getString("business"), o.getString("phone"), o.getString("email"), o.getString("product"),
                 o.getString("need"), Stage.valueOf(o.getString("stage")), o.getLong("value"), Currency.valueOf(o.getString("currency")),
                 if (o.isNull("followUpAt")) null else o.getLong("followUpAt"), o.getLong("createdAt"), if (o.isNull("closedAt")) null else o.getLong("closedAt"),
-                o.getJSONArray("notes").objects().map { LeadNote(it.getLong("at"), it.getString("text")) },
+                o.getJSONArray("notes").objects().map { LeadNote(it.getLong("at"), it.getString("text")) }, o.optString("campaign"), o.optString("channel"),
             )
         }
     } ?: emptyList()
@@ -185,7 +188,7 @@ class SalesStore(private val kv: KeyValueStore) {
         leads.forEach { l ->
             a.put(JSONObject().put("id", l.id).put("name", l.name).put("business", l.business).put("phone", l.phone).put("email", l.email)
                 .put("product", l.product).put("need", l.need).put("stage", l.stage.name).put("value", l.value).put("currency", l.currency.name)
-                .put("followUpAt", l.followUpAt ?: JSONObject.NULL).put("createdAt", l.createdAt).put("closedAt", l.closedAt ?: JSONObject.NULL)
+                .put("followUpAt", l.followUpAt ?: JSONObject.NULL).put("createdAt", l.createdAt).put("closedAt", l.closedAt ?: JSONObject.NULL).put("campaign", l.campaignId).put("channel", l.channel)
                 .put("notes", JSONArray().also { n -> l.notes.forEach { n.put(JSONObject().put("at", it.at).put("text", it.text)) } }))
         }
     }.toString())

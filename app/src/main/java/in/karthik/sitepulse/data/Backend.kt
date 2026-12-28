@@ -70,13 +70,27 @@ data class BackendNotification(val id: Int, val severity: String, val title: Str
 data class PushConfig(val projectId: String, val appId: String, val apiKey: String, val senderId: String)
 
 /** One provider in the cloud overview. [error] explains why there is nothing to show. */
-data class CloudPart(val name: String, val rows: List<Triple<String, String, Long?>>, val error: String?)
+data class CloudPart(val name: String, val rows: List<Triple<String, String, Long?>>, val error: String?, /** Ids of failed Vercel deployments by row, for their build logs. */ val failed: Map<Int, String> = emptyMap())
 
 data class DeploymentResult(val site: String, val at: Long, val commit: String, val verdict: String, val problems: List<String>)
 
 data class CodeEdit(val path: String, val old: String, val new: String)
 
 data class CodeTask(val id: Int, val repo: String, val request: String, val summary: String, val risk: String, val status: String, val edits: List<CodeEdit>, val pullRequest: String?)
+
+data class SocialAccount(val id: String, val network: String, val name: String, val expiresAt: Long?)
+
+/** [fingerprint] stands for exactly the text, picture, accounts and time that are shown. An approval is valid only for it. */
+data class SocialPost(
+    val id: Int, val text: String, val accounts: List<String>, val publishAt: Long, val status: String, val hasImage: Boolean, val fingerprint: String,
+    val problems: List<String>, val waitingFor: String?, val results: Map<String, String?>, val stats: Map<String, Pair<Int, Int>>,
+)
+
+data class SocialState(val live: Boolean, val ready: Map<String, Boolean>, val accounts: List<SocialAccount>, val posts: List<SocialPost>)
+
+data class RepoDetails(val pulls: List<Pair<String, String>>, val releases: List<Pair<String, String>>, val alerts: List<Triple<String, String, String>>, val errors: List<String>)
+
+data class Correlation(val site: String, val title: String, val minutes: Int, val commit: String)
 
 data class AuditEntry(val at: Long, val actor: String, val action: String, val detail: String)
 
@@ -178,11 +192,19 @@ class BackendClient(private val connection: BackendConnection, private val http:
         fun part(key: String, name: String, row: (JSONObject) -> Triple<String, String, Long?>) =
             o.getJSONObject(key).let { CloudPart(name, it.getJSONArray("items").objects().map(row), it.stringOrNull("error")) }
         listOf(
-            part("vercel", "Vercel") { Triple(it.getString("project"), listOf(it.getString("state").lowercase(), it.optString("commit")).filter(String::isNotBlank).joinToString(", "), it.millis("created_at")) },
+            o.getJSONObject("vercel").getJSONArray("items").objects().withIndex().filter { it.value.getString("state") == "ERROR" }.associate { it.index to it.value.getString("id") }.let { failed ->
+                part("vercel", "Vercel") { Triple(it.getString("project"), listOf(it.getString("state").lowercase(), it.optString("commit")).filter(String::isNotBlank).joinToString(", "), it.millis("created_at")) }.copy(failed = failed)
+            },
             part("supabase", "Supabase") { Triple(it.getString("name"), it.getString("status").lowercase().replace('_', ' '), null) },
             part("github", "GitHub") { Triple("${it.getString("repo")}: ${it.getString("name")}", it.getString("status"), it.millis("created_at")) },
             part("oracle", "Oracle Cloud") { Triple(it.getString("name"), listOf(it.getString("status").lowercase(), it.optString("shape")).filter(String::isNotBlank).joinToString(", "), null) },
         )
+    }
+
+    /** One line per paused or unknown database that the owner linked. */
+    fun providerStatusLines(): List<String> = sites().filter { it.recovery.supabaseRef.isNotEmpty() }.mapNotNull { s ->
+        val status = providerStatus(s.id)
+        if (status.database == null) null else if (status.database.startsWith("ACTIVE")) "Database of ${s.name}: active." else "Database of ${s.name}: ${status.database.lowercase().replace('_', ' ')}."
     }
 
     /** Measured values by quota id, and reasons for missing ones. */
@@ -217,6 +239,78 @@ class BackendClient(private val connection: BackendConnection, private val http:
         o.getInt("id"), o.getString("repo"), o.getString("request"), o.getString("summary"), o.getString("risk"), o.getString("status"),
         o.getJSONArray("edits").objects().map { CodeEdit(it.getString("path"), it.getString("old"), it.getString("new")) }, o.stringOrNull("pull_request"),
     )
+
+    /** File names that a suggestion may use. */
+    fun codeFiles(repo: String): List<String> = JSONArray(call("GET", "/v1/developer/files/$repo")).strings()
+
+    /** Result of each test that the repository runs for the draft. */
+    fun codeChecks(id: Int): List<Pair<String, String>> = JSONObject(call("GET", "/v1/developer/$id/checks")).getJSONArray("checks").objects().map { it.getString("name") to it.getString("result") }
+
+    fun buildLog(deployment: String): List<String> = JSONArray(call("GET", "/v1/cloud/vercel/deployments/$deployment/log")).strings()
+
+    fun domains(project: String): List<Pair<String, Boolean>> = list("/v1/cloud/vercel/projects/$project/domains").map { it.getString("name") to it.getBoolean("verified") }
+
+    fun repository(repo: String): RepoDetails = JSONObject(call("GET", "/v1/cloud/github/$repo")).let { o ->
+        fun items(key: String) = o.getJSONObject(key).getJSONArray("items").objects()
+        RepoDetails(
+            items("pulls").map { "#${it.getInt("number")} ${it.getString("title")}" to it.getString("url") }, items("releases").map { it.getString("tag") to it.getString("url") },
+            items("alerts").map { Triple(it.getString("package"), it.getString("severity"), it.getString("title")) },
+            listOf("pulls" to "Pull requests", "releases" to "Releases", "alerts" to "Security problems").mapNotNull { (key, name) -> o.getJSONObject(key).stringOrNull("error")?.let { "$name: $it" } },
+        )
+    }
+
+    fun correlations(): List<Correlation> = list("/v1/correlations").map { Correlation(it.getString("site_name"), it.getString("title"), it.getInt("minutes"), it.getJSONObject("change").optString("commit")) }
+
+    /** What the backend knew at a moment, and since when it has data. */
+    fun timeMachine(at: Long): Pair<PastMoment, Long?> = JSONObject(call("GET", "/v1/time-machine?at=${at / 1000.0}")).let { o ->
+        PastMoment(
+            at,
+            o.getJSONArray("sites").objects().map { s ->
+                val check = s.optJSONObject("check")
+                val state = check?.let { HealthState.parse(it.getString("state")) }
+                PastSite(s.getString("name"), check != null, state?.usable == true, if (check == null) "not measured then" else "${state!!.label.lowercase()}, ${check.getInt("response_ms")} ms")
+            },
+            o.getJSONArray("incidents").objects().map { "${it.getString("site_name")}: ${it.getString("title")}" } +
+                o.getJSONArray("changes").objects().map { "Update of ${it.getString("site")} the day before: ${it.getString("verdict").lowercase()}" },
+        ) to if (o.isNull("first")) null else o.millis("first")
+    }
+
+    fun social(): SocialState = JSONObject(call("GET", "/v1/social")).let { o ->
+        val ready = o.getJSONObject("ready")
+        SocialState(
+            o.getBoolean("live"), ready.keys().asSequence().associateWith { ready.getBoolean(it) },
+            o.getJSONArray("accounts").objects().map { SocialAccount(it.getString("id"), it.getString("network"), it.getString("name"), if (it.isNull("expires_at")) null else it.millis("expires_at")) },
+            o.getJSONArray("posts").objects().map(::socialPost),
+        )
+    }
+
+    /** Address of the network's own login page. The password is entered there and never in this app. */
+    fun connectSocial(network: String): String = JSONObject(call("POST", "/v1/social/connect/$network")).getString("url")
+
+    fun disconnectSocial(id: String) { call("DELETE", "/v1/social/accounts/" + java.net.URLEncoder.encode(id, "UTF-8")) }
+
+    /** Saves a draft. [picture] is a JPG. Every change needs a new approval. */
+    fun saveSocialPost(id: Int?, text: String, accounts: List<String>, publishAt: Long, picture: ByteArray?, keepPicture: Boolean): SocialPost = socialPost(
+        JSONObject(call("PUT", "/v1/social/posts", JSONObject().put("id", id ?: JSONObject.NULL).put("text", text).put("accounts", JSONArray(accounts)).put("publish_at", publishAt / 1000.0)
+            .put("image", picture?.let { java.util.Base64.getEncoder().encodeToString(it) } ?: JSONObject.NULL).put("keep_image", keepPicture))),
+    )
+
+    fun approveSocialPost(post: SocialPost): SocialPost = socialPost(JSONObject(call("POST", "/v1/social/posts/${post.id}/approve", JSONObject().put("fingerprint", post.fingerprint))))
+    fun withdrawSocialPost(id: Int) { call("POST", "/v1/social/posts/$id/withdraw") }
+    fun markSocialPost(id: Int) { call("POST", "/v1/social/posts/$id/by-hand") }
+    fun deleteSocialPost(id: Int) { call("DELETE", "/v1/social/posts/$id") }
+    fun socialPicture(id: Int): ByteArray = send("GET", "/v1/social/posts/$id/image", null)
+    /** Returns what could not be read. */
+    fun refreshSocialStats(): List<String> = JSONObject(call("POST", "/v1/social/stats")).getJSONArray("gaps").strings()
+
+    private fun socialPost(o: JSONObject): SocialPost {
+        val results = o.getJSONObject("results"); val stats = o.getJSONObject("stats")
+        return SocialPost(
+            o.getInt("id"), o.getString("text"), o.getJSONArray("accounts").strings(), o.millis("publish_at"), o.getString("status"), o.getBoolean("has_image"), o.getString("fingerprint"),
+            o.getJSONArray("problems").strings(), o.stringOrNull("waiting_for"), results.keys().asSequence().associateWith { k -> results.getJSONObject(k).let { if (it.getBoolean("ok")) null else it.getString("error") } },
+            stats.keys().asSequence().associateWith { k -> stats.getJSONObject(k).let { it.getInt("likes") to it.getInt("comments") } },
+        )
+    }
 
     fun setEmergencyStop(on: Boolean) { call("PUT", "/v1/emergency-stop", JSONObject().put("on", on)) }
 

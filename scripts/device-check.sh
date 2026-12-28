@@ -29,13 +29,14 @@ say "incidents seen: $(dump | tr '>' '\n' | sed -nE 's/.* text="([^"]+)".*/\1/p'
 tap "Websites"; shot 08-websites
 tap "AI Agents"; tap "Generate my report"; sleep 3; sees "websites are working"; shot 12-assistant
 tap "Check my databases"; sleep 12; answered "watchdog last ran"; shot 13-databases
+tap "Business opportunities"; sleep 2; sees "Continue there"; shot 71-answer
 tap "Agents"; sees "Pause all agents"; shot 14-agents
 tap "Home"; tap "Amutha Surabi (main domain)"; sleep 8
 for _ in $(seq 10); do dump | grep -qE "Renew before|The registry|The renewal" && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done; shot 21-domain
 if dump | grep -qE "Date from the registry|registry|renewal date"; then pass "shows the domain panel: $(dump | grep -oE 'Renew before [^"]+|The registry [^"]+|The renewal [^"]+' | head -1)"; else fail "shows the domain panel"; fi
 tap "Page speed"; tap "Measure now"; sleep 25; sees "First content visible"; say "speed: $(dump | grep -oE '(Main content visible|First content visible|Completely loaded|This phone.s browser)[^"]*' | tr '\n' '|')"; shot 22-speed
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
-tap "Home"; find_text 'text="Eagle Hub"'; tap "Eagle Hub"; sleep 1; find_text 'text="Security check"'; tap "Security check"; tap "Check now"; sleep 10
+tap "Home"; find_text 'text="Eagle Hub"'; tap "Eagle Hub"; sleep 1; tap "Dependency map"; sees "Without it: The whole website"; shot 70-map; adb shell input keyevent BACK; sleep 1; find_text 'text="Security check"'; tap "Security check"; tap "Check now"; sleep 10
 if dump | grep -qE "serious problem|could not be opened"; then pass "security check answers: $(dump | grep -oE '(No|[0-9]+) serious problem[^"]*|The page could not be opened' | head -1)"; else fail "security check answers"; fi; shot 44-security
 adb shell input keyevent BACK; sleep 1; find_text 'text="Visitor tests"'; tap "Visitor tests"; tap "Add a test"; sees "Name, such as Dinner menu opens"; shot 45-journey
 field 1 "Opens"; adb shell input keyevent BACK; sleep 1; field 3 "Eagle"; adb shell input keyevent BACK; sleep 1; tap "Save"; tap "Run test"; sleep 25; shot 49-journey-run
@@ -45,7 +46,12 @@ tap "Marketing"; tap "Market research"; field 1 "Bari"; adb shell input keyevent
 MARKET=$(dump | grep -oE '[0-9]+ on the map in Bari[^"]+|OpenStreetMap did not answer' | head -1); say "market research: $MARKET"; if grep -q "on the map" <<<"$MARKET"; then pass "counts businesses on OpenStreetMap"; elif [ -n "$MARKET" ]; then pass "explains that OpenStreetMap did not answer"; else fail "market research answers"; fi
 adb shell input keyevent BACK; sleep 1; for _ in 1 2 3 4 5; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
 tap "Sales numbers"; sees "Connect your system"; shot 55-sales; adb shell input keyevent BACK; sleep 1; for _ in 1 2 3; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
-sees "What to do next"; shot 17-marketing; find_text "Restaurant QR Menu Software"; sees "Restaurant QR Menu Software"; find_text "Planned, not in any advertisement"; sees "Planned, not in any advertisement"; shot 42-product
+sees "What to do next"; shot 17-marketing
+tap "Social media"; sees "Planned posts need your cloud backend"; shot 67-social; adb shell input keyevent BACK; sleep 1
+tap "Campaign analytics"; sees "too few to compare channels"; shot 68-analytics; adb shell input keyevent BACK; sleep 1
+tap "Business ideas"; sees "Research a city"; find_text "of 100"; sees "of 100"; shot 69-ideas; adb shell input keyevent BACK; sleep 1
+for _ in 1 2 3; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
+ find_text "Restaurant QR Menu Software"; sees "Restaurant QR Menu Software"; find_text "Planned, not in any advertisement"; sees "Planned, not in any advertisement"; shot 42-product
 for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
 adb shell input keyevent BACK; sleep 1
@@ -79,7 +85,26 @@ tap "Break the menu"; sleep 2; sees "Restaurant menu unavailable"; shot 34-demo-
 tap "Incidents"; sees "What helped: The free database"; shot 35-demo-incidents
 tap "Business"; sees "Do this first"; shot 36-demo-business
 if ! dump | grep -qF "Do this first"; then fail "demo is open while looking for real names"; elif dump | grep -qiE "amutha|surabi|eagle"; then fail "demo hides real websites"; else pass "demo hides real websites"; fi
-tap "Close"; tap "Backup"; sees "Save a backup"; shot 23-backup
+# Recording: refused, then the guided tour, then leaving the app must end it.
+tap "Record this demo"; sees "also notifications that appear"; shot 60-record-consent; tap "Cancel"
+if adb shell dumpsys activity services $APP | grep -q DemoRecordingService; then fail "nothing is recorded without consent"; else pass "nothing is recorded without consent"; fi
+tap "Record this demo"; tap "I agree, play the tour"; sleep 3; shot 61-record-android; tap "Start now"; sleep 3
+if adb shell dumpsys activity services $APP | grep -A25 DemoRecordingService | grep -q "isForeground=true"; then pass "recording shows its notification"; else fail "recording shows its notification"; fi
+shot 62-recording
+for _ in $(seq 25); do dump | grep -q "Recording ready" && break; sleep 3; done; shot 63-record-ready
+VIDEO=$(dump | grep -oE 'Recording ready[^"]+|This phone could not start[^"]+|The recording was[^"]+' | head -1)
+if grep -qE "ready: (1[5-9]|[2-9][0-9]) seconds" <<<"$VIDEO"; then pass "records the guided demo: $VIDEO"; else fail "records the guided demo ($VIDEO)"; fi
+tap "Share video"; sleep 3; if dump | grep -qF 'package="in.karthik.sitepulse"'; then fail "offers to share the recording"; else pass "offers to share the recording"; fi; shot 64-record-share
+adb shell input keyevent BACK; sleep 2
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; R=$(adb shell "ls /data/data/$APP/cache/share/ | grep site-pulse-demo" | tr -d '\r' | head -1); adb pull "/data/data/$APP/cache/share/$R" "$OUT/demo.mp4" >/dev/null 2>&1; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
+if [ "$(stat -c%s "$OUT/demo.mp4" 2>/dev/null || echo 0)" -gt 50000 ] && head -c 12 "$OUT/demo.mp4" | grep -q ftyp; then pass "the recording is a real MP4"; else fail "the recording is a real MP4"; fi
+dump | grep -qF "Recording ready" || { start 3; }
+tap "Delete"; tap "Record this demo"; tap "I agree, I show it myself"; sleep 2; tap "Start now"; sleep 5; adb shell input keyevent HOME; sleep 4
+if adb shell dumpsys activity services $APP | grep -q DemoRecordingService; then fail "leaving the app ends the recording"; else pass "leaving the app ends the recording"; fi
+start 3; sees "Recording ready"; tap "Delete"; sees "Record this demo"
+tap "Close"; tap "Reports"; tap "Write a report now"; sleep 12; sees "websites are working"; shot 65-reports; adb shell input keyevent BACK; sleep 1
+tap "Time machine"; sleep 3; sees "From the checks of this phone"; shot 66-time; adb shell input keyevent BACK; sleep 1
+tap "Backup"; sees "Save a backup"; shot 23-backup
 adb shell input keyevent BACK; sleep 2
 tap "Notifications"; sees "Quiet hours"; shot 15-notifications
 adb shell input keyevent BACK; sleep 2

@@ -58,7 +58,7 @@ object CampaignWriter {
     private const val LINKEDIN = 5
     private const val VIDEOS = 3
 
-    fun create(product: Product, company: Company, audience: String, place: String, languages: List<Language>, days: Int, now: Long): Campaign {
+    fun create(product: Product, company: Company, audience: String, place: String, languages: List<Language>, days: Int, now: Long, platforms: Set<AssetType> = setOf(AssetType.FACEBOOK, AssetType.INSTAGRAM, AssetType.LINKEDIN)): Campaign {
         val langs = languages.ifEmpty { listOf(Language.ENGLISH) }
         val assets = mutableListOf<Asset>()
         fun add(type: AssetType, language: Language, variant: Int, day: Int = 0) {
@@ -71,7 +71,7 @@ object CampaignWriter {
             repeat(FACEBOOK) { add(AssetType.FACEBOOK to it) }
             repeat(INSTAGRAM) { add(AssetType.INSTAGRAM to it) }
             repeat(LINKEDIN) { add(AssetType.LINKEDIN to it) }
-        }.sortedBy { (type, i) -> (i + 0.5) / when (type) { AssetType.LINKEDIN -> LINKEDIN; else -> FACEBOOK } }
+        }.filter { it.first in platforms }.sortedBy { (type, i) -> (i + 0.5) / when (type) { AssetType.LINKEDIN -> LINKEDIN; else -> FACEBOOK } }
         posts.forEachIndexed { index, (type, i) ->
             // LinkedIn stays in English, the language of business contacts there.
             val language = if (type == AssetType.LINKEDIN) Language.ENGLISH else langs[i % langs.size]

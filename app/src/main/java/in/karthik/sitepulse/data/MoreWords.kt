@@ -197,7 +197,6 @@ Save and share PDF ¦ சேமித்து PDF பகிர் ¦ Salva e co
 You are responsible for prices, tax and terms. This is not a tax invoice. ¦ விலை, வரி, நிபந்தனைகளுக்கு நீங்களே பொறுப்பு. இது வரி விலைச்சீட்டு அல்ல. ¦ Prezzi, imposte e condizioni sono sotto la tua responsabilità. Non è una fattura.
 Add your business name and phone number first. They appear on posts, ads and quotations. ¦ முதலில் வணிகப் பெயரையும் தொலைபேசி எண்ணையும் சேர்க்கவும். அவை பதிவுகள், விளம்பரங்கள், விலைப்பட்டியல்களில் வரும். ¦ Aggiungi prima nome e telefono dell'attività. Compaiono su post, annunci e preventivi.
 Posters, stories and banners from 15 templates. Works offline and is free. ¦ 15 வார்ப்புருக்களில் சுவரொட்டிகள், ஸ்டோரிகள், பேனர்கள். இணையம் இல்லாமலும் இலவசமாகவும் இயங்கும். ¦ Locandine, storie e banner da 15 modelli. Funziona offline ed è gratis.
-What you could sell next with the software you already have. ¦ உங்களிடம் உள்ள மென்பொருளால் அடுத்து எதை விற்கலாம். ¦ Che cosa potresti vendere con il software che hai già.
 In your software list ¦ உங்கள் மென்பொருள் பட்டியலில் உள்ளது ¦ Nel tuo elenco software
 Add to my software ¦ என் மென்பொருளில் சேர் ¦ Aggiungi al mio software
 Who buys it ¦ யார் வாங்குவார்கள் ¦ Chi lo compra
@@ -271,7 +270,182 @@ Get sales now ¦ விற்பனையை இப்போது பெறு 
 Remove the connection ¦ இணைப்பை அகற்று ¦ Rimuovi il collegamento
 """
 
-    val lines: List<Triple<String, String, String>> = (CLOUD + SITES + BUSINESS).lines().filter { it.isNotBlank() }.map { line ->
+    private const val PLAN = """
+Dependency map ¦ சார்பு வரைபடம் ¦ Mappa delle dipendenze
+Everything this website needs, and what is broken. ¦ இந்தத் தளத்துக்குத் தேவையான அனைத்தும், எது பழுது என்பதும். ¦ Tutto ciò che serve a questo sito, e che cosa è rotto.
+No check history yet ¦ இன்னும் சோதனை வரலாறு இல்லை ¦ Ancora nessuna cronologia
+Run on GitHub ¦ GitHub-இல் இயக்கு ¦ Esegui su GitHub
+About ¦ செயலி பற்றி ¦ Informazioni
+Check for updates ¦ புதிய பதிப்பைத் தேடு ¦ Cerca aggiornamenti
+GitHub workflows ¦ GitHub பணிகள் ¦ Flussi GitHub
+Open the Actions pages for the AM, LeadAI and Eagle workflows. ¦ AM, LeadAI, Eagle பணிகளின் Actions பக்கங்களைத் திறக்கவும். ¦ Apri le pagine Actions dei flussi AM, LeadAI ed Eagle.
+AM workflows ¦ AM பணிகள் ¦ Flussi AM
+LeadAI workflows ¦ LeadAI பணிகள் ¦ Flussi LeadAI
+Eagle workflows ¦ Eagle பணிகள் ¦ Flussi Eagle
+Why did it fail? ¦ ஏன் தோல்வியடைந்தது? ¦ Perché è fallito?
+Domains ¦ டொமைன்கள் ¦ Domini
+Pull requests, releases and security problems ¦ Pull request, வெளியீடுகள், பாதுகாப்புச் சிக்கல்கள் ¦ Pull request, versioni e problemi di sicurezza
+Problems shortly after an update ¦ புதுப்பிப்புக்குச் சற்றுப் பின் வந்த சிக்கல்கள் ¦ Problemi poco dopo un aggiornamento
+Being close in time is a hint and not a proof. ¦ நேரம் நெருக்கமாக இருப்பது ஒரு குறிப்பு மட்டுமே, ஆதாரம் அல்ல. ¦ La vicinanza nel tempo è un indizio, non una prova.
+No repository is allowed yet. The backend needs an AI provider, GitHub access and the setting DEVELOPER_REPOS. ¦ இன்னும் எந்த repository-க்கும் அனுமதி இல்லை. சேவையகத்துக்கு AI சேவை, GitHub அணுகல், DEVELOPER_REPOS அமைப்பு தேவை. ¦ Nessun repository è ancora consentito. Al backend servono un fornitore AI, l'accesso a GitHub e l'impostazione DEVELOPER_REPOS.
+Show the files ¦ கோப்புகளைக் காட்டு ¦ Mostra i file
+Search a file ¦ கோப்பைத் தேடு ¦ Cerca un file
+Test results ¦ சோதனை முடிவுகள் ¦ Risultati dei test
+For a QR code, add a web page to the software or a phone number with country code to your business. ¦ QR குறியீட்டுக்கு, மென்பொருளுக்கு வலைப்பக்கத்தையோ உங்கள் வணிகத்துக்கு நாட்டுக் குறியீட்டுடன் தொலைபேசி எண்ணையோ சேர்க்கவும். ¦ Per un codice QR aggiungi una pagina web al software o un numero con prefisso internazionale alla tua attività.
+Add picture ¦ படம் சேர் ¦ Aggiungi immagine
+Remove picture ¦ படத்தை அகற்று ¦ Rimuovi immagine
+Add logo ¦ லோகோ சேர் ¦ Aggiungi logo
+Remove logo ¦ லோகோவை அகற்று ¦ Rimuovi logo
+Continue there ¦ அங்கே தொடர் ¦ Continua lì
+Read aloud ¦ வாசித்துக் காட்டு ¦ Leggi ad alta voce
+No agent has run yet ¦ இன்னும் எந்த உதவியும் இயங்கவில்லை ¦ Nessun agente è ancora stato eseguito
+Nothing urgent in the data so far ¦ இதுவரை அவசரமானது எதுவும் இல்லை ¦ Per ora nulla di urgente nei dati
+Do this first ¦ முதலில் இதைச் செய்யவும் ¦ Da fare per primo
+Breaks the sample restaurant. The app then checks it with its real rules. ¦ மாதிரி உணவகத்தைப் பழுதாக்கும். பின்னர் செயலி உண்மையான விதிகளால் சரிபார்க்கும். ¦ Rompe il ristorante di esempio. Poi l'app lo controlla con le sue vere regole.
+Record this demo ¦ இந்த டெமோவைப் பதிவு செய் ¦ Registra questa demo
+Starting the recording… ¦ பதிவு தொடங்குகிறது… ¦ Avvio della registrazione…
+Recording the screen ¦ திரை பதிவாகிறது ¦ Registrazione dello schermo
+Stop ¦ நிறுத்து ¦ Ferma
+Share video ¦ வீடியோவைப் பகிர் ¦ Condividi video
+Save to phone ¦ தொலைபேசியில் சேமி ¦ Salva sul telefono
+Try again ¦ மீண்டும் முயற்சி செய் ¦ Riprova
+Record the screen? ¦ திரையைப் பதிவு செய்யவா? ¦ Registrare lo schermo?
+Everything on the screen is recorded, also notifications that appear. Turn on Do Not Disturb first. ¦ திரையில் தெரியும் அனைத்தும், வரும் அறிவிப்புகளும் பதிவாகும். முதலில் Do Not Disturb-ஐ இயக்கவும். ¦ Viene registrato tutto ciò che appare sullo schermo, anche le notifiche. Prima attiva Non disturbare.
+There is no sound. The recording ends when you tap Stop, when you leave the demo, or after 3 minutes. ¦ ஒலி இல்லை. நிறுத்து என்பதைத் தட்டும்போது, டெமோவை விட்டு வெளியேறும்போது அல்லது 3 நிமிடங்களுக்குப் பின் பதிவு முடியும். ¦ Senza audio. La registrazione finisce quando tocchi Ferma, quando esci dalla demo o dopo 3 minuti.
+The video stays on this phone until you share it. Android asks you once more now. ¦ நீங்கள் பகிரும் வரை வீடியோ இந்தத் தொலைபேசியிலேயே இருக்கும். இப்போது Android மீண்டும் ஒருமுறை கேட்கும். ¦ Il video resta su questo telefono finché non lo condividi. Ora Android te lo chiede ancora una volta.
+I agree, play the tour ¦ சம்மதம், சுற்றுப்பயணத்தைக் காட்டு ¦ Accetto, avvia il tour
+I agree, I show it myself ¦ சம்மதம், நானே காட்டுகிறேன் ¦ Accetto, lo mostro io
+The backend checks your websites when this phone is off, stores screenshots and runs approved recoveries. It has to run on a server first. The setup steps are in backend/README.md in the SitePulse repository. ¦ இந்தத் தொலைபேசி அணைந்திருக்கும்போதும் சேவையகம் உங்கள் தளங்களைச் சரிபார்க்கும், திரைப்படங்களைச் சேமிக்கும், அனுமதித்த மீட்புகளை இயக்கும். முதலில் அது ஒரு சேவையகத்தில் இயங்க வேண்டும். வழிமுறைகள் SitePulse repository-இல் backend/README.md-இல் உள்ளன. ¦ Il backend controlla i siti quando il telefono è spento, conserva gli screenshot ed esegue i ripristini approvati. Prima deve girare su un server. I passaggi sono in backend/README.md nel repository SitePulse.
+Turn on to block every automatic action at once. ¦ எல்லாத் தானியங்கிச் செயல்களையும் உடனே நிறுத்த இதை இயக்கவும். ¦ Attiva per bloccare subito ogni azione automatica.
+GitHub repository (owner/name) ¦ GitHub repository (உரிமையாளர்/பெயர்) ¦ Repository GitHub (proprietario/nome)
+Workflow file ¦ பணிக் கோப்பு ¦ File del flusso
+Supabase project reference ¦ Supabase திட்டக் குறியீடு ¦ Riferimento del progetto Supabase
+Supabase project name ¦ Supabase திட்டப் பெயர் ¦ Nome del progetto Supabase
+Save backup ¦ காப்புப் பிரதியைச் சேமி ¦ Salva backup
+Date from the registry ¦ பதிவகத்திலிருந்து வந்த தேதி ¦ Data dal registro
+The renewal date is not known. ¦ புதுப்பிக்கும் தேதி தெரியவில்லை. ¦ La data di rinnovo non è nota.
+GitHub Watch is switched off or all agents are paused. ¦ GitHub Watch அணைந்துள்ளது அல்லது எல்லா உதவிகளும் நிறுத்தப்பட்டுள்ளன. ¦ GitHub Watch è disattivato o tutti gli agenti sono in pausa.
+Change the note ¦ குறிப்பை மாற்று ¦ Cambia la nota
+Campaign analytics ¦ பிரச்சாரப் பகுப்பாய்வு ¦ Analisi delle campagne
+From your campaigns, the numbers you copied from each app, and your lead list. Missing numbers stay missing. ¦ உங்கள் பிரச்சாரங்கள், ஒவ்வொரு செயலியிலிருந்து நீங்கள் எடுத்த எண்கள், வாடிக்கையாளர் பட்டியல் ஆகியவற்றிலிருந்து. இல்லாத எண்கள் இல்லாமலேயே இருக்கும். ¦ Dalle tue campagne, dai numeri copiati da ogni app e dalla lista dei contatti. I numeri mancanti restano mancanti.
+What the numbers say ¦ எண்கள் சொல்வது ¦ Che cosa dicono i numeri
+New leads per week ¦ வாரத்துக்குப் புதிய வாடிக்கையாளர்கள் ¦ Nuovi contatti a settimana
+No new leads in the last 8 weeks. ¦ கடந்த 8 வாரங்களில் புதியவர்கள் இல்லை. ¦ Nessun nuovo contatto nelle ultime 8 settimane.
+Channels ¦ வழிகள் ¦ Canali
+There is no campaign yet. ¦ இன்னும் பிரச்சாரம் இல்லை. ¦ Non c'è ancora nessuna campagna.
+Share as a table ¦ அட்டவணையாகப் பகிர் ¦ Condividi come tabella
+Research a city ¦ ஒரு நகரத்தை ஆய்வு செய் ¦ Analizza una città
+Counts the possible buyers of these ideas on OpenStreetMap. Takes about a minute. Only the city and the trade are sent, and nobody is contacted. ¦ இந்த யோசனைகளை வாங்கக்கூடியவர்களை OpenStreetMap-இல் எண்ணும். சுமார் ஒரு நிமிடம் ஆகும். நகரமும் தொழிலும் மட்டுமே அனுப்பப்படும், யாரையும் தொடர்புகொள்ளாது. ¦ Conta i possibili acquirenti di queste idee su OpenStreetMap. Richiede circa un minuto. Vengono inviati solo la città e il settore, e nessuno viene contattato.
+Count the buyers ¦ வாங்குபவர்களை எண்ணு ¦ Conta gli acquirenti
+Your price ¦ உங்கள் விலை ¦ Il tuo prezzo
+What one working day must bring in ¦ ஒரு வேலை நாள் ஈட்ட வேண்டிய தொகை ¦ Quanto deve rendere una giornata di lavoro
+First steps ¦ முதல் படிகள் ¦ Primi passi
+First message ¦ முதல் செய்தி ¦ Primo messaggio
+Share the message ¦ செய்தியைப் பகிர் ¦ Condividi il messaggio
+Share as PDF ¦ PDF-ஆகப் பகிர் ¦ Condividi come PDF
+Lead ¦ வாடிக்கையாளர் வாய்ப்பு ¦ Contatto
+How did they find you? ¦ உங்களை எப்படிக் கண்டுபிடித்தார்கள்? ¦ Come ti hanno trovato?
+Which campaign brought them? ¦ எந்தப் பிரச்சாரம் அவர்களைக் கொண்டுவந்தது? ¦ Quale campagna li ha portati?
+Your business name is missing. Add it under Marketing > My business details. ¦ உங்கள் வணிகப் பெயர் இல்லை. விளம்பரம் > என் வணிக விவரங்கள் என்பதில் சேர்க்கவும். ¦ Manca il nome della tua attività. Aggiungilo in Marketing > I dati della mia attività.
+Social media ¦ சமூக ஊடகம் ¦ Social media
+Plan posts, look at the preview and approve them. ¦ பதிவுகளைத் திட்டமிட்டு, முன்னோட்டம் பார்த்து அனுமதிக்கவும். ¦ Pianifica i post, guarda l'anteprima e approvali.
+Which campaign and which channel bring customers? ¦ எந்தப் பிரச்சாரம், எந்த வழி வாடிக்கையாளர்களைக் கொண்டுவருகிறது? ¦ Quale campagna e quale canale portano clienti?
+What you could sell next, compared with your software, your leads and public counts. ¦ அடுத்து எதை விற்கலாம்: உங்கள் மென்பொருள், வாடிக்கையாளர்கள், பொது எண்ணிக்கைகளுடன் ஒப்பிட்டு. ¦ Che cosa potresti vendere dopo, confrontato con il tuo software, i tuoi contatti e i conteggi pubblici.
+No confirmed features yet, so texts stay general. ¦ உறுதியான வசதிகள் இன்னும் இல்லை, அதனால் உரைகள் பொதுவாகவே இருக்கும். ¦ Ancora nessuna funzione confermata, quindi i testi restano generici.
+No campaigns yet ¦ இன்னும் பிரச்சாரங்கள் இல்லை ¦ Ancora nessuna campagna
+Campaigns ¦ பிரச்சாரங்கள் ¦ Campagne
+Edit software ¦ மென்பொருளைத் திருத்து ¦ Modifica software
+Start with + and the country code, otherwise there is no WhatsApp link. ¦ + மற்றும் நாட்டுக் குறியீட்டுடன் தொடங்கவும், இல்லையெனில் WhatsApp இணைப்பு இருக்காது. ¦ Inizia con + e il prefisso internazionale, altrimenti non c'è il link WhatsApp.
+Country (optional) ¦ நாடு (விருப்பம்) ¦ Paese (facoltativo)
+Where you post ¦ எங்கே பதிவிடுவீர்கள் ¦ Dove pubblichi
+You get a strategy, up to 25 posts on a calendar, video scripts, a brochure text, a landing page, a sales pitch and follow-up messages. All are drafts from templates that you check first. ¦ உத்தி, நாட்காட்டியில் 25 பதிவுகள் வரை, வீடியோ வசனங்கள், சிற்றேடு உரை, வலைப்பக்கம், விற்பனைப் பேச்சு, தொடர் செய்திகள் கிடைக்கும். அனைத்தும் நீங்கள் முதலில் சரிபார்க்கும் வரைவுகள். ¦ Ricevi una strategia, fino a 25 post in calendario, copioni video, il testo di una brochure, una pagina web, un discorso di vendita e messaggi di follow-up. Sono tutte bozze da modelli, da controllare prima.
+A complete web page (HTML). Share it as a file and upload it to any web host. ¦ முழுமையான வலைப்பக்கம் (HTML). கோப்பாகப் பகிர்ந்து எந்த வலைச் சேவையிலும் பதிவேற்றவும். ¦ Una pagina web completa (HTML). Condividila come file e caricala su qualsiasi hosting.
+Plan this post ¦ இந்தப் பதிவைத் திட்டமிடு ¦ Pianifica questo post
+Change before ¦ முந்தையதை மாற்று ¦ Cambia il prima
+Change after ¦ பிந்தையதை மாற்று ¦ Cambia il dopo
+Reports ¦ அறிக்கைகள் ¦ Rapporti
+Writing… ¦ எழுதுகிறது… ¦ Scrittura…
+Write a report now ¦ இப்போது அறிக்கை எழுது ¦ Scrivi un rapporto ora
+Share the last 7 as PDF ¦ கடைசி 7-ஐ PDF-ஆகப் பகிர் ¦ Condividi gli ultimi 7 come PDF
+No report yet. ¦ இன்னும் அறிக்கை இல்லை. ¦ Ancora nessun rapporto.
+Your briefings, to read again or share as PDF. ¦ உங்கள் சுருக்கங்கள்: மீண்டும் படிக்க அல்லது PDF-ஆகப் பகிர. ¦ I tuoi riepiloghi, da rileggere o condividere come PDF.
+Time machine ¦ கால இயந்திரம் ¦ Macchina del tempo
+What worked at an earlier moment? ¦ முந்தைய நேரத்தில் எது இயங்கியது? ¦ Che cosa funzionava in un momento passato?
+Move back in time to see what worked at that moment. ¦ அந்த நேரத்தில் எது இயங்கியது என்று பார்க்கப் பின்னோக்கிச் செல்லவும். ¦ Torna indietro nel tempo per vedere che cosa funzionava in quel momento.
+Now ¦ இப்போது ¦ Adesso
+No open incident at that moment ¦ அந்த நேரத்தில் திறந்த சிக்கல் இல்லை ¦ Nessun problema aperto in quel momento
+Open at that moment ¦ அந்த நேரத்தில் திறந்திருந்தவை ¦ Aperti in quel momento
+Shared with others ¦ பிற தளங்களுடன் பகிரப்பட்டது ¦ Condiviso con altri
+The name stays hidden ¦ பெயர் மறைவாகவே இருக்கும் ¦ Il nome resta nascosto
+Edit project ¦ திட்டத்தைத் திருத்து ¦ Modifica progetto
+Title, such as Digital menu ¦ தலைப்பு, எ.கா. டிஜிட்டல் மெனு ¦ Titolo, per esempio Menù digitale
+Customer (stays on this phone) ¦ வாடிக்கையாளர் (இந்தத் தொலைபேசியிலேயே இருக்கும்) ¦ Cliente (resta su questo telefono)
+The customer allowed me to use their name ¦ வாடிக்கையாளர் தம் பெயரைப் பயன்படுத்த அனுமதித்தார் ¦ Il cliente mi ha permesso di usare il suo nome
+Shown instead, such as A restaurant in Bari ¦ பதிலாகக் காட்டப்படுவது, எ.கா. பாரியில் ஓர் உணவகம் ¦ Mostrato al suo posto, per esempio Un ristorante a Bari
+Print measured uptime and speed of ¦ அளவிட்ட இயக்க நேரத்தையும் வேகத்தையும் அச்சிடு: ¦ Stampa disponibilità e velocità misurate di
+Add the features of this software first. Without them the slides stay general. ¦ முதலில் இந்த மென்பொருளின் வசதிகளைச் சேர்க்கவும். இல்லையெனில் ஸ்லைடுகள் பொதுவாகவே இருக்கும். ¦ Aggiungi prima le funzioni di questo software. Senza di esse le slide restano generiche.
+Show finished projects ¦ முடிந்த திட்டங்களைக் காட்டு ¦ Mostra i progetti finiti
+Minimum records ¦ குறைந்தபட்சப் பதிவுகள் ¦ Numero minimo di elementi
+Older entries are deleted now, and again whenever they pass this age. This cannot be undone. ¦ பழைய பதிவுகள் இப்போதும், இந்த வயதைக் கடக்கும் போதும் நீக்கப்படும். இதை மீட்க முடியாது. ¦ Le voci più vecchie vengono eliminate ora e ogni volta che superano questa età. Non si può annullare.
+Write, look at the preview, approve. Only then can a post be sent, at the time you chose. ¦ எழுதி, முன்னோட்டம் பார்த்து, அனுமதிக்கவும். அதன் பிறகே, நீங்கள் தேர்ந்தெடுத்த நேரத்தில் பதிவு அனுப்பப்படும். ¦ Scrivi, guarda l'anteprima, approva. Solo allora un post può partire, all'ora che hai scelto.
+Planned posts need your cloud backend. Without it you can share each text from a campaign by hand. ¦ திட்டமிட்ட பதிவுகளுக்கு உங்கள் மேகச் சேவையகம் தேவை. அது இல்லாமலும் பிரச்சார உரைகளைக் கையால் பகிரலாம். ¦ I post pianificati richiedono il tuo backend cloud. Senza, puoi condividere a mano ogni testo di una campagna.
+Publishing is switched off on your backend. You can prepare and approve posts, but nothing is sent. ¦ உங்கள் சேவையகத்தில் வெளியீடு அணைந்துள்ளது. பதிவுகளைத் தயாரித்து அனுமதிக்கலாம், ஆனால் எதுவும் அனுப்பப்படாது. ¦ La pubblicazione è disattivata sul tuo backend. Puoi preparare e approvare i post, ma non viene inviato nulla.
+Accounts ¦ கணக்குகள் ¦ Account
+No account is connected. ¦ எந்தக் கணக்கும் இணைக்கப்படவில்லை. ¦ Nessun account collegato.
+A grey network needs your own free developer app on the backend first. The steps are in docs/SOCIAL_SETUP.md. ¦ சாம்பல் நிற வலைப்பின்னலுக்கு முதலில் சேவையகத்தில் உங்கள் சொந்த இலவச developer app தேவை. படிகள் docs/SOCIAL_SETUP.md-இல் உள்ளன. ¦ Una rete in grigio richiede prima la tua app sviluppatore gratuita sul backend. I passaggi sono in docs/SOCIAL_SETUP.md.
+Write a post ¦ பதிவு எழுது ¦ Scrivi un post
+Update numbers ¦ எண்களைப் புதுப்பி ¦ Aggiorna i numeri
+Stop this post ¦ இந்தப் பதிவை நிறுத்து ¦ Ferma questo post
+Share by hand ¦ கையால் பகிர் ¦ Condividi a mano
+I posted it myself ¦ நானே பதிவிட்டேன் ¦ L'ho pubblicato io
+Approve this post? ¦ இந்தப் பதிவை அனுமதிக்கவா? ¦ Approvare questo post?
+The picture could not be loaded. Do not approve before you see it. ¦ படத்தை ஏற்ற முடியவில்லை. அதைப் பார்க்கும் முன் அனுமதிக்க வேண்டாம். ¦ Impossibile caricare l'immagine. Non approvare prima di averla vista.
+New post ¦ புதிய பதிவு ¦ Nuovo post
+Edit post ¦ பதிவைத் திருத்து ¦ Modifica post
+Text of the post ¦ பதிவின் உரை ¦ Testo del post
+No account is connected yet. You can still save the draft and share it by hand. ¦ இன்னும் கணக்கு இணைக்கப்படவில்லை. வரைவைச் சேமித்துக் கையால் பகிரலாம். ¦ Nessun account è ancora collegato. Puoi comunque salvare la bozza e condividerla a mano.
+Change day ¦ நாளை மாற்று ¦ Cambia giorno
+Change time ¦ நேரத்தை மாற்று ¦ Cambia ora
+Add a picture ¦ ஒரு படம் சேர் ¦ Aggiungi un'immagine
+Change picture ¦ படத்தை மாற்று ¦ Cambia immagine
+The saved picture stays. ¦ சேமித்த படம் அப்படியே இருக்கும். ¦ L'immagine salvata resta.
+The backend looks every 15 minutes, so a post can go out up to 15 minutes later. ¦ சேவையகம் 15 நிமிடங்களுக்கு ஒருமுறை பார்க்கும், அதனால் பதிவு 15 நிமிடம் வரை தாமதமாகலாம். ¦ Il backend controlla ogni 15 minuti, quindi un post può partire fino a 15 minuti dopo.
+Save draft ¦ வரைவைச் சேமி ¦ Salva bozza
+Measure now ¦ இப்போது அளவிடு ¦ Misura ora
+Load time ¦ ஏற்ற நேரம் ¦ Tempo di caricamento
+Google opens the page on its own servers and rates it. The address of the page is sent to Google. Free. ¦ Google தன் சேவையகங்களில் பக்கத்தைத் திறந்து மதிப்பிடும். பக்கத்தின் முகவரி Google-க்கு அனுப்பப்படும். இலவசம். ¦ Google apre la pagina sui suoi server e la valuta. L'indirizzo della pagina viene inviato a Google. Gratis.
+Computer ¦ கணினி ¦ Computer
+Google is testing… ¦ Google சோதிக்கிறது… ¦ Google sta provando…
+Ask Google ¦ Google-இடம் கேள் ¦ Chiedi a Google
+Google key (saved) ¦ Google சாவி (சேமிக்கப்பட்டது) ¦ Chiave Google (salvata)
+Google key (optional, free) ¦ Google சாவி (விருப்பம், இலவசம்) ¦ Chiave Google (facoltativa, gratuita)
+Save key ¦ சாவியைச் சேமி ¦ Salva chiave
+Remove key ¦ சாவியை அகற்று ¦ Rimuovi chiave
+Edit test ¦ சோதனையைத் திருத்து ¦ Modifica test
+Open the provider's page, then enter what it shows. Site Pulse warns at 50, 75, 90 and 100%. It never buys or changes a plan. ¦ சேவையின் பக்கத்தைத் திறந்து அது காட்டுவதை உள்ளிடவும். Site Pulse 50, 75, 90, 100%-இல் எச்சரிக்கும். அது ஒருபோதும் திட்டம் வாங்கவோ மாற்றவோ செய்யாது. ¦ Apri la pagina del fornitore e inserisci ciò che mostra. Site Pulse avvisa al 50, 75, 90 e 100%. Non compra e non cambia mai un piano.
+Neon's limit was looked up on 28 December 2026. Enter the other limits from your own account pages. ¦ Neon-இன் வரம்பு 28 டிசம்பர் 2026 அன்று பார்க்கப்பட்டது. மற்ற வரம்புகளை உங்கள் கணக்குப் பக்கங்களிலிருந்து உள்ளிடவும். ¦ Il limite di Neon è stato verificato il 28 dicembre 2026. Inserisci gli altri limiti dalle pagine dei tuoi account.
+Import a CSV export from your shop, ERP or restaurant system. It needs a date and an amount column; a product column is optional. The file stays on this phone, and only totals are saved, never customer names. ¦ உங்கள் கடை, ERP அல்லது உணவக அமைப்பிலிருந்து CSV கோப்பை இறக்குமதி செய்யவும். தேதி, தொகை நெடுவரிசைகள் தேவை; பொருள் நெடுவரிசை விருப்பம். கோப்பு இந்தத் தொலைபேசியிலேயே இருக்கும், மொத்தங்கள் மட்டுமே சேமிக்கப்படும், வாடிக்கையாளர் பெயர்கள் அல்ல. ¦ Importa un CSV dal tuo negozio, ERP o sistema del ristorante. Servono una colonna data e una importo; quella del prodotto è facoltativa. Il file resta su questo telefono e si salvano solo i totali, mai i nomi dei clienti.
+If your shop, ERP or restaurant system offers a sales export at a web address, Site Pulse can read it once a day. It accepts CSV, or JSON as a list. It only reads. ¦ உங்கள் அமைப்பு ஒரு வலை முகவரியில் விற்பனை ஏற்றுமதியை வழங்கினால், Site Pulse நாளுக்கு ஒருமுறை அதைப் படிக்கும். CSV அல்லது JSON பட்டியலை ஏற்கும். படிக்க மட்டுமே செய்யும். ¦ Se il tuo sistema offre un export delle vendite a un indirizzo web, Site Pulse può leggerlo una volta al giorno. Accetta CSV o JSON come lista. Legge soltanto.
+Open invoices ¦ செலுத்தப்படாத பில்கள் ¦ Fatture aperte
+A CSV file with the columns Amount and Due date, and optionally Paid. ¦ Amount, Due date நெடுவரிசைகளும், விருப்பமாக Paid-உம் கொண்ட CSV கோப்பு. ¦ Un file CSV con le colonne Amount e Due date, e se vuoi Paid.
+Import invoices ¦ பில்களை இறக்குமதி செய் ¦ Importa fatture
+Stock ¦ கையிருப்பு ¦ Magazzino
+A CSV file with the columns Item and Quantity, and optionally Minimum. ¦ Item, Quantity நெடுவரிசைகளும், விருப்பமாக Minimum-உம் கொண்ட CSV கோப்பு. ¦ Un file CSV con le colonne Item e Quantity, e se vuoi Minimum.
+Import stock ¦ கையிருப்பை இறக்குமதி செய் ¦ Importa magazzino
+Counts businesses in a city, and how many of them list a website. Free, from OpenStreetMap. Only the city and the trade are sent. ¦ ஒரு நகரத்தில் உள்ள வணிகங்களையும், அவற்றில் எத்தனை வலைத்தளம் காட்டுகின்றன என்பதையும் எண்ணும். இலவசம், OpenStreetMap-இலிருந்து. நகரமும் தொழிலும் மட்டுமே அனுப்பப்படும். ¦ Conta le attività di una città e quante indicano un sito web. Gratis, da OpenStreetMap. Vengono inviati solo la città e il settore.
+Count ¦ எண்ணு ¦ Conta
+Key ¦ சாவி ¦ Chiave
+Key (leave empty to keep the saved one) ¦ சாவி (சேமித்ததை வைத்திருக்கக் காலியாக விடவும்) ¦ Chiave (lascia vuoto per tenere quella salvata)
+Choose a provider with a free plan. Costs, if any, are between you and the provider. The key is encrypted on this phone and is not part of a backup. ¦ இலவசத் திட்டம் உள்ள சேவையைத் தேர்ந்தெடுக்கவும். செலவு இருந்தால் அது உங்களுக்கும் சேவைக்கும் இடையிலானது. சாவி இந்தத் தொலைபேசியில் குறியாக்கம் செய்யப்படும், காப்புப் பிரதியில் சேராது. ¦ Scegli un fornitore con un piano gratuito. Eventuali costi sono tra te e il fornitore. La chiave è cifrata su questo telefono e non fa parte del backup.
+Visual inspections run through your cloud backend, so that the inspector's password is never stored on this phone. Connect the backend first. ¦ தோற்றச் சோதனைகள் உங்கள் மேகச் சேவையகம் வழியாக இயங்கும், அதனால் சோதனைக் கருவியின் கடவுச்சொல் இந்தத் தொலைபேசியில் சேமிக்கப்படாது. முதலில் சேவையகத்தை இணைக்கவும். ¦ I controlli visivi passano dal tuo backend cloud, così la password dell'ispettore non viene mai salvata su questo telefono. Prima collega il backend.
+Inspect now ¦ இப்போது சோதி ¦ Controlla ora l'aspetto
+No inspections yet ¦ இன்னும் சோதனைகள் இல்லை ¦ Ancora nessun controllo
+Inspection history ¦ சோதனை வரலாறு ¦ Cronologia dei controlli
+No image is available. The inspector server returned only a hash. It needs the update described in visual-inspector/README.md. ¦ படம் இல்லை. சோதனைச் சேவையகம் குறியீட்டை மட்டுமே தந்தது. visual-inspector/README.md-இல் உள்ள புதுப்பிப்பு தேவை. ¦ Nessuna immagine disponibile. Il server ha restituito solo un hash. Serve l'aggiornamento descritto in visual-inspector/README.md.
+Later inspections are compared with the approved screenshot. ¦ அடுத்த சோதனைகள் அனுமதித்த திரைப்படத்துடன் ஒப்பிடப்படும். ¦ I controlli successivi vengono confrontati con lo screenshot approvato.
+"""
+
+    val lines: List<Triple<String, String, String>> = (CLOUD + SITES + BUSINESS + PLAN).lines().filter { it.isNotBlank() }.map { line ->
         val parts = line.split(" ¦ ")
         check(parts.size == 3) { "Not three parts: $line" }
         Triple(parts[0].trim(), parts[1].trim(), parts[2].trim())

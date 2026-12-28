@@ -22,7 +22,7 @@ class AssistantTest {
             "Check my databases." to Tool.DATABASE,
             "Show recent incidents." to Tool.INCIDENTS,
             "Show today's deployment failures." to Tool.WORKFLOWS,
-            "Generate my business report." to Tool.REPORT,
+            "Generate my business report." to Tool.BUSINESS,
             "Which website is down?" to Tool.WHAT_IS_DOWN,
             "எல்லா website-உம் வேலை செய்கிறதா?" to Tool.CHECK_ALL,
             "இன்றைய report சொல்லு." to Tool.REPORT,

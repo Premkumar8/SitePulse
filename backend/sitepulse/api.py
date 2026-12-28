@@ -1,8 +1,10 @@
 """REST API for the Android app. Every route except /health and /v1/pair needs a paired device."""
 
+import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import threading
 import time
@@ -25,6 +27,9 @@ from .notify import FirebasePush, Notifier
 from .oracle import Oracle
 from .providers import GitHub, ProviderError, Supabase
 from .recovery import RecoveryAgent, RecoveryPolicy
+from .social import NETWORKS, Social
+from .social import Refused as SocialRefused
+from .timeline import TimeMachine
 from .usage import Usage
 from .visual import VisualStore
 
@@ -41,7 +46,7 @@ def _hash(value: str) -> str:
 class Services:
     """Builds the parts once. Tests pass their own network clients and clock."""
 
-    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, ai=None, vercel=None, sleep=time.sleep,
+    def __init__(self, config: Config, clock=time.time, fetcher=None, inspector=None, github=None, supabase=None, push=None, ai=None, vercel=None, social_client=None, sleep=time.sleep,
                  early_seconds: float = 0):
         self.config, self.clock = config, clock
         self.db = Database(config.database)
@@ -67,6 +72,9 @@ class Services:
         self.usage = Usage(self.db, config.neon_api_key, config.neon_project)
         self.guardian = DeploymentGuardian(self.db, vercel, self.monitor, self.notifier, clock)
         self.monitor.guardian = self.guardian
+        self.social = Social(self.db, self.notifier, clock, config, lambda: self.recovery.stopped, social_client)
+        self.monitor.social = self.social
+        self.time_machine = TimeMachine(self.db, self.guardian)
         self.developer = DeveloperAgent(self.db, self.github, self.ai, [r.strip() for r in config.developer_repos.split(",") if r.strip()], clock)
 
     def new_pairing_code(self) -> str:
@@ -124,6 +132,19 @@ class TaskBody(BaseModel):
     repo: str = Field(max_length=140, pattern=r"^[\w.-]+/[\w.-]+$")
     request: str = Field(min_length=5, max_length=2000)
     paths: list[str] = Field(min_length=1, max_length=6)
+
+
+class PostBody(BaseModel):
+    id: int | None = None
+    text: str = Field(max_length=60_000)
+    accounts: list[str] = Field(default_factory=list, max_length=20)
+    publish_at: float = Field(ge=0)
+    image: str | None = Field(default=None, max_length=6_000_000)  # base64 JPG
+    keep_image: bool = False
+
+
+class ApproveBody(BaseModel):
+    fingerprint: str = Field(min_length=64, max_length=64)
 
 
 class PushBody(BaseModel):
@@ -239,7 +260,8 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
             "open_incidents": db.one("SELECT COUNT(*) n FROM incidents WHERE status != 'RESOLVED'")["n"],
             "configured": {"inspector": visual.configured, "github": services.github.http.configured,
                            "supabase": services.supabase.http.configured, "push": services.push_configured, "ai": services.ai.configured,
-                           "vercel": services.cloud.vercel.http.configured, "developer": services.developer.configured}}
+                           "vercel": services.cloud.vercel.http.configured, "developer": services.developer.configured,
+                           "social": {n: services.social.ready(n) for n in NETWORKS}, "social_live": services.social.live}}
 
     @app.get("/v1/sites")
     def sites(_who: dict = Depends(device)) -> list[dict]:
@@ -376,6 +398,123 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
     @app.get("/v1/cloud")
     def cloud(_who: dict = Depends(device)) -> dict:
         return services.cloud.overview(services.repos)
+
+    def social_or_409(function, *args):
+        try:
+            return function(*args)
+        except (SocialRefused, ProviderError) as error:
+            raise HTTPException(409, str(error)) from error
+
+    @app.get("/v1/social")
+    def social(_who: dict = Depends(device)) -> dict:
+        s = services.social
+        return {"live": s.live, "ready": {n: s.ready(n) for n in NETWORKS}, "accounts": s.accounts(), "posts": [s.show(p) for p in s.posts()]}
+
+    @app.post("/v1/social/connect/{network}")
+    def social_connect(network: Literal["facebook", "instagram", "linkedin"], who: dict = Depends(device)) -> dict:
+        audit(who, "social.connecting", network)
+        return {"url": social_or_409(services.social.connect_url, network)}
+
+    @app.get("/social/callback/{network}")
+    def social_callback(network: Literal["facebook", "instagram", "linkedin"], code: str = "", state: str = "") -> Response:
+        """Opened by the network in the owner's browser. Shows plain text and no data of the network."""
+        try:
+            names = services.social.finish(network, code, state) if code else None
+            text = "The connection was cancelled." if names is None else f"Connected: {', '.join(names)}. You can go back to Site Pulse."
+        except (SocialRefused, ProviderError) as error:
+            text = str(error)
+        except (KeyError, ValueError, TypeError):
+            text = "The network answered in an unknown format. Nothing was connected."
+        return Response(text, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
+    @app.get("/social/media/{name}")
+    def social_media(name: str) -> Response:
+        return Response(services.social.public_image(name) or _missing(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    @app.delete("/v1/social/accounts/{account_id}", status_code=204)
+    def social_disconnect(account_id: str, who: dict = Depends(device)) -> None:
+        if not services.social.disconnect(account_id):
+            _missing()
+        audit(who, "social.disconnected", account_id)
+
+    @app.put("/v1/social/posts")
+    def social_write(body: PostBody, who: dict = Depends(device)) -> dict:
+        try:
+            image = base64.b64decode(body.image, validate=True) if body.image else None
+        except ValueError as error:
+            raise HTTPException(422, "The picture could not be read") from error
+        post = social_or_409(services.social.write, body.id, body.text, body.accounts, body.publish_at, image, body.keep_image)
+        audit(who, "social.draft", f"post {post['id']}")
+        return services.social.show(post)
+
+    @app.post("/v1/social/posts/{post_id}/approve")
+    def social_approve(post_id: int, body: ApproveBody, who: dict = Depends(device)) -> dict:
+        post = social_or_409(services.social.approve, post_id, body.fingerprint)
+        audit(who, "social.approved", f"post {post_id}")
+        return services.social.show(post) | {"waiting_for": services.social.may_send(post)}
+
+    @app.post("/v1/social/posts/{post_id}/{action}")
+    def social_action(post_id: int, action: Literal["withdraw", "by-hand"], who: dict = Depends(device)) -> dict:
+        post = social_or_409(services.social.withdraw if action == "withdraw" else services.social.mark_by_hand, post_id)
+        audit(who, "social." + action, f"post {post_id}")
+        return services.social.show(post)
+
+    @app.get("/v1/social/posts/{post_id}/image")
+    def social_image(post_id: int, _who: dict = Depends(device)) -> Response:
+        """The picture in the preview, so that the owner approves exactly what is sent."""
+        return Response(services.social.image(post_id) or _missing(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    @app.delete("/v1/social/posts/{post_id}", status_code=204)
+    def social_delete(post_id: int, _who: dict = Depends(device)) -> None:
+        social_or_409(services.social.delete, post_id)
+
+    @app.post("/v1/social/stats")
+    def social_stats(_who: dict = Depends(device)) -> dict:
+        return {"gaps": services.social.refresh_stats()}
+
+    @app.get("/v1/time-machine")
+    def time_machine(at: float, _who: dict = Depends(device)) -> dict:
+        return services.time_machine.at(at)
+
+    @app.get("/v1/correlations")
+    def correlations(_who: dict = Depends(device)) -> list[dict]:
+        return services.time_machine.correlate()
+
+    @app.get("/v1/cloud/vercel/projects")
+    def vercel_projects(_who: dict = Depends(device)) -> list[dict]:
+        return social_or_409(services.cloud.vercel.projects)
+
+    @app.get("/v1/cloud/vercel/projects/{project}/domains")
+    def vercel_domains(project: str, _who: dict = Depends(device)) -> list[dict]:
+        if not re.fullmatch(r"[\w.-]{1,100}", project):
+            _missing()
+        return social_or_409(services.cloud.vercel.domains, project)
+
+    @app.get("/v1/cloud/vercel/deployments/{deployment}/log")
+    def vercel_log(deployment: str, _who: dict = Depends(device)) -> list[str]:
+        if not re.fullmatch(r"[\w-]{1,100}", deployment):
+            _missing()
+        return social_or_409(services.cloud.vercel.build_log, deployment)
+
+    @app.get("/v1/cloud/github/{owner}/{name}")
+    def github_repository(owner: str, name: str, _who: dict = Depends(device)) -> dict:
+        if f"{owner}/{name}" not in services.repos:
+            _missing()
+        return services.cloud.repository(f"{owner}/{name}")
+
+    @app.get("/v1/developer/files/{owner}/{name}")
+    def developer_files(owner: str, name: str, _who: dict = Depends(device)) -> list[str]:
+        try:
+            return services.developer.files(f"{owner}/{name}")
+        except (Refused, ProviderError) as error:
+            raise HTTPException(409, str(error)) from error
+
+    @app.get("/v1/developer/{task_id}/checks")
+    def developer_checks(task_id: int, _who: dict = Depends(device)) -> dict:
+        try:
+            return services.developer.checks(task_id)
+        except (Refused, ProviderError) as error:
+            raise HTTPException(409, str(error)) from error
 
     @app.get("/v1/usage")
     def usage(_who: dict = Depends(device)) -> dict:

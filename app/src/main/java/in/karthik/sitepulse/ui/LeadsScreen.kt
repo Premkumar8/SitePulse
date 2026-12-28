@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import `in`.karthik.sitepulse.creative.QuotePdf
 import `in`.karthik.sitepulse.creative.Sharing
+import `in`.karthik.sitepulse.data.CampaignAnalytics
 import `in`.karthik.sitepulse.data.Currency
 import `in`.karthik.sitepulse.data.Lead
 import `in`.karthik.sitepulse.data.LeadNote
@@ -152,6 +153,17 @@ private fun LeadEditor(original: Lead?, sales: SalesStore, marketing: MarketingS
         Caption("Interested in")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             marketing.products().forEach { p -> FilterChip(selected = lead.product == p.name, onClick = { lead = lead.copy(product = p.name) }, label = { Text(p.name) }) }
+        }
+        Caption("How did they find you?")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CampaignAnalytics.SOURCES.forEach { s -> FilterChip(selected = lead.channel == s, onClick = { lead = lead.copy(channel = if (lead.channel == s) "" else s) }, label = { Text(s) }) }
+        }
+        val campaigns = remember { marketing.campaigns().take(6) }
+        if (campaigns.isNotEmpty()) {
+            Caption("Which campaign brought them?")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                campaigns.forEach { c -> FilterChip(selected = lead.campaignId == c.id, onClick = { lead = lead.copy(campaignId = if (lead.campaignId == c.id) "" else c.id) }, label = { Text("${c.productName}, ${formatTime(c.startedAt).substringBeforeLast(' ')}") }) }
+            }
         }
         LongField("What does the customer need?", lead.need) { lead = lead.copy(need = it) }
         Caption("Stage")

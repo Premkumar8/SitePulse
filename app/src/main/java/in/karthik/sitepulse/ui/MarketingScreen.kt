@@ -27,6 +27,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import `in`.karthik.sitepulse.creative.ImageFormat
 import `in`.karthik.sitepulse.creative.Sharing
 import `in`.karthik.sitepulse.data.AiSettingsStore
 import `in`.karthik.sitepulse.data.BackendException
+import `in`.karthik.sitepulse.data.BackendStore
 import `in`.karthik.sitepulse.data.ChannelResult
 import `in`.karthik.sitepulse.data.PhoneAi
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
@@ -54,7 +56,6 @@ import `in`.karthik.sitepulse.data.AssetType
 import `in`.karthik.sitepulse.data.Campaign
 import `in`.karthik.sitepulse.data.CampaignWriter
 import `in`.karthik.sitepulse.data.Company
-import `in`.karthik.sitepulse.data.Ideas
 import `in`.karthik.sitepulse.data.Language
 import `in`.karthik.sitepulse.data.MarketingAdvice
 import `in`.karthik.sitepulse.data.MarketingStore
@@ -78,6 +79,8 @@ private sealed interface Page {
     data object MyCompany : Page
     data object Leads : Page
     data object Opportunities : Page
+    data object Analytics : Page
+    data class Social(val text: String?) : Page
     data object Portfolio : Page
     data object SalesNumbers : Page
     data object Research : Page
@@ -89,8 +92,9 @@ private sealed interface Page {
 
 /** Everything here stays on the phone until the user shares it. */
 @Composable
-fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteStore) {
-    var page by remember { mutableStateOf<Page>(Page.Home) }
+fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteStore, backend: BackendStore, start: String?, onStarted: () -> Unit, onConnect: () -> Unit) {
+    var page by remember { mutableStateOf(firstPage(start, marketing)) }
+    LaunchedEffect(Unit) { onStarted() }
     var version by remember { mutableStateOf(0) }
     val home: () -> Unit = { page = Page.Home; version += 1 }
     if (page != Page.Home) BackHandler(onBack = home)
@@ -109,7 +113,9 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteSto
             marketing.saveCampaign(campaign)
             page = Page.Show(campaign.id)
         }
-        is Page.Show -> CampaignPage(now.campaignId, marketing, onBack = home, onDesign = { page = Page.Design(it) }, onResults = { page = Page.Results(it) })
+        is Page.Show -> CampaignPage(now.campaignId, marketing, onBack = home, onDesign = { page = Page.Design(it) }, onResults = { page = Page.Results(it) }, onPlan = { page = Page.Social(it) })
+        is Page.Social -> SocialScreen(backend, now.text, onConnect, home)
+        Page.Analytics -> CampaignAnalyticsScreen(marketing, sales, home)
         is Page.Results -> ResultsScreen(now.campaign) { page = Page.Show(now.campaign.id) }
         Page.SalesNumbers -> SalesDataScreen(home)
         Page.Research -> ResearchScreen(home)
@@ -119,8 +125,21 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteSto
         Page.Portfolio -> PortfolioScreen(marketing, sites, home)
         is Page.News -> AnnouncementScreen(now.product, marketing.company, home)
         is Page.Slides -> SlidesScreen(now.product, marketing, home)
-        Page.Opportunities -> IdeasPage(marketing, home)
+        Page.Opportunities -> OpportunityScreen(marketing, sales, home)
         Page.Leads -> LeadsScreen(sales, marketing, onBack = home)
+    }
+}
+
+/** The assistant can continue at a place such as "ads:qr-menu". Anything unknown opens the start page. */
+private fun firstPage(start: String?, marketing: MarketingStore): Page {
+    val id = start?.substringAfter(':', "").orEmpty()
+    return when (start?.substringBefore(':')) {
+        "leads" -> Page.Leads
+        "ideas" -> Page.Opportunities
+        "ads" -> Page.Design(marketing.products().firstOrNull { it.id == id })
+        "campaign" -> if (marketing.campaigns().any { it.id == id }) Page.Show(id) else Page.Home
+        "social" -> Page.Social(null)
+        else -> Page.Home
     }
 }
 
@@ -150,6 +169,18 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
             }
         }
         item {
+            Panel(onClick = { onOpen(Page.Social(null)) }) {
+                PanelTitle("Social media")
+                Caption("Plan posts, look at the preview and approve them.")
+            }
+        }
+        item {
+            Panel(onClick = { onOpen(Page.Analytics) }) {
+                PanelTitle("Campaign analytics")
+                Caption("Which campaign and which channel bring customers?")
+            }
+        }
+        item {
             Panel(onClick = { onOpen(Page.Design(null)) }) {
                 PanelTitle("Advertisement designer")
                 Caption("Posters, stories and banners from 15 templates. Works offline and is free.")
@@ -176,7 +207,7 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
         item {
             Panel(onClick = { onOpen(Page.Opportunities) }) {
                 PanelTitle("Business ideas")
-                Caption("What you could sell next with the software you already have.")
+                Caption("What you could sell next, compared with your software, your leads and public counts.")
             }
         }
         item {
@@ -211,29 +242,6 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
             }
         }
         item { TextButton(onClick = { onOpen(Page.MyCompany) }) { Text(tr("My business details")) } }
-    }
-}
-
-@Composable
-private fun IdeasPage(marketing: MarketingStore, onBack: () -> Unit) {
-    var known by remember { mutableStateOf(marketing.products().map { it.id }.toSet()) }
-    FormPage("Business ideas", onBack) {
-        BodyText(Ideas.NOTE, Palette.Amber)
-        Ideas.ALL.forEach { idea ->
-            Panel {
-                PanelTitle(idea.name)
-                Caption(idea.industry)
-                BodyText("Problem: ${idea.problem}")
-                BodyText("Solution: ${idea.solution}")
-                BodyText("You can reuse: ${idea.reuse}")
-                BodyText("Effort, estimated: ${idea.effort}")
-                BodyText("Income: ${idea.earning}")
-                idea.firstSteps.forEachIndexed { i, step -> BodyText("${i + 1}. $step") }
-                val product = Ideas.product(idea)
-                if (product.id in known) Caption("In your software list")
-                else OutlinedButton(onClick = { marketing.saveProducts(marketing.products() + product); known = known + product.id }) { Text(tr("Add to my software")) }
-            }
-        }
     }
 }
 
@@ -307,11 +315,20 @@ private fun CompanyEditor(company: Company, onCancel: () -> Unit, onSave: (Compa
 private fun CampaignForm(product: Product, company: Company, onCancel: () -> Unit, onCreate: (Campaign) -> Unit) {
     var audience by remember { mutableStateOf(product.audience) }
     var place by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf("") }
+    var platforms by remember { mutableStateOf(SOCIAL) }
     var languages by remember { mutableStateOf(listOf(Language.ENGLISH)) }
     var days by remember { mutableStateOf(30) }
     FormPage("Market ${product.name}", onCancel) {
         Field("Who should see it", audience) { audience = it }
         Field("City or region (optional)", place) { place = it }
+        Field("Country (optional)", country) { country = it }
+        Caption("Where you post")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(AssetType.FACEBOOK to "Facebook", AssetType.INSTAGRAM to "Instagram", AssetType.LINKEDIN to "LinkedIn").forEach { (type, name) ->
+                FilterChip(selected = type in platforms, onClick = { platforms = if (type in platforms) (platforms - type).ifEmpty { platforms } else platforms + type }, label = { Text(name) })
+            }
+        }
         Caption("Languages")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Language.entries.forEach { l ->
@@ -324,14 +341,14 @@ private fun CampaignForm(product: Product, company: Company, onCancel: () -> Uni
             listOf(14, 30, 60).forEach { FilterChip(selected = days == it, onClick = { days = it }, label = { Text("$it days") }) }
         }
         BodyText("Budget: 0. The campaign uses only your own accounts and contacts.")
-        Button(onClick = { onCreate(CampaignWriter.create(product, company, audience.trim(), place.trim(), languages, days, System.currentTimeMillis())) }) { Text(tr("Prepare campaign")) }
-        Caption("You get a strategy, 25 posts on a calendar, video scripts, a brochure text, a landing page, a sales pitch and follow-up messages. All are drafts from templates that you check first.")
+        Button(onClick = { onCreate(CampaignWriter.create(product, company, audience.trim(), listOf(place.trim(), country.trim()).filter { it.isNotEmpty() }.joinToString(", "), languages, days, System.currentTimeMillis(), platforms)) }) { Text(tr("Prepare campaign")) }
+        Caption("You get a strategy, up to 25 posts on a calendar, video scripts, a brochure text, a landing page, a sales pitch and follow-up messages. All are drafts from templates that you check first.")
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Unit, onDesign: (Product?) -> Unit, onResults: (Campaign) -> Unit) {
+private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Unit, onDesign: (Product?) -> Unit, onResults: (Campaign) -> Unit, onPlan: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var aiMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -379,6 +396,7 @@ private fun CampaignPage(id: String, marketing: MarketingStore, onBack: () -> Un
                         if (asset.type == AssetType.LANDING) Sharing.file(context, "${c.productName}.html", asset.text.toByteArray(), "text/html") else Sharing.text(context, asset.text)
                     }) { Text(tr("Share")) }
                     if (asset.status == AssetStatus.APPROVED && asset.day > 0) OutlinedButton(onClick = { change(asset.copy(status = AssetStatus.POSTED)) }) { Text(tr("Mark as posted")) }
+                    if (asset.status == AssetStatus.APPROVED && asset.type in SOCIAL) OutlinedButton(onClick = { onPlan(asset.text) }) { Text(tr("Plan this post")) }
                     OutlinedButton(onClick = { editing = asset }) { Text(tr("Edit")) }
                     if (product != null && asset.type !in FIXED) TextButton(onClick = { change(CampaignWriter.rewrite(asset, product, marketing.company, c)) }) { Text(tr("Another version")) }
                     if (ai != null && asset.type != AssetType.LANDING) TextButton(onClick = {
@@ -507,6 +525,8 @@ private fun BeforeAfterScreen(company: Company, onBack: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FlowRowButtons(content: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+
+private val SOCIAL = setOf(AssetType.FACEBOOK, AssetType.INSTAGRAM, AssetType.LINKEDIN)
 
 /** Only one version of these exists. */
 private val FIXED = setOf(AssetType.STRATEGY, AssetType.PERSONAS, AssetType.BROCHURE, AssetType.LANDING, AssetType.PITCH)

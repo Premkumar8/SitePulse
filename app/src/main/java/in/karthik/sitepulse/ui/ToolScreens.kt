@@ -42,6 +42,7 @@ import `in`.karthik.sitepulse.data.Journey
 import `in`.karthik.sitepulse.data.JourneyResult
 import `in`.karthik.sitepulse.data.JourneyRules
 import `in`.karthik.sitepulse.data.JourneyStore
+import `in`.karthik.sitepulse.data.Ledger
 import `in`.karthik.sitepulse.data.MarketCount
 import `in`.karthik.sitepulse.data.MarketResearch
 import `in`.karthik.sitepulse.data.OkHttpProbe
@@ -356,6 +357,7 @@ fun SalesDataScreen(onClose: () -> Unit) {
             }
         }
         error?.let { BodyText(it, Palette.Coral) }
+        LedgerPanels(kv)
         numbers?.let { n ->
             Panel {
                 PanelTitle(n.name)
@@ -364,11 +366,66 @@ fun SalesDataScreen(onClose: () -> Unit) {
                 if (n.skipped > 0) BodyText("${n.skipped} rows were skipped, because the date or amount could not be read.", Palette.Amber)
                 BodyText(n.change() ?: "A comparison needs two complete months.")
             }
-            Panel { PanelTitle("Per month"); n.months.takeLast(12).forEach { (m, v) -> BodyText("$m   ${money(v)}") } }
+            Panel { PanelTitle("Per month"); BarChart(n.months.takeLast(12).map { (m, v) -> Bar("$m", v.toLong().coerceAtLeast(0), money(v)) }, "Sales per month"); n.months.takeLast(12).forEach { (m, v) -> BodyText("$m   ${money(v)}") } }
             if (n.products.isNotEmpty()) Panel { PanelTitle("Best products"); n.products.forEach { (p, v) -> BodyText("$p   ${money(v)}") } }
             Panel { PanelTitle("Per weekday"); n.weekdays.forEach { (d, v) -> BodyText("${d.name.lowercase().replaceFirstChar(Char::uppercase)}   ${money(v)}") } }
         }
     }
+}
+
+/** Asks OpenStreetMap once. Throws an [IOException] when the free service does not answer. */
+internal suspend fun countOnMap(place: String, trade: `in`.karthik.sitepulse.data.Trade): MarketCount = withContext(Dispatchers.IO) {
+    val query = MarketResearch.query(place, trade) ?: throw IOException("Not a city")
+    val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+    http.newCall(Request.Builder().url(MarketResearch.URL).header("User-Agent", "SitePulse/0.2 Android (Eagle Innovations)").post(FormBody.Builder().add("data", query).build()).build()).execute().use { r ->
+        if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+        try { MarketResearch.parse(r.body?.string().orEmpty(), place, trade, System.currentTimeMillis()) } catch (e: org.json.JSONException) { throw IOException("Unknown answer") }
+    }
+}
+
+/** Open invoices and stock from CSV exports. Only totals and item names are kept. */
+@Composable
+private fun LedgerPanels(kv: PrefsKeyValueStore) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var invoices by remember { mutableStateOf(kv.get("invoices")?.let { runCatching { Ledger.invoicesFrom(it) }.getOrNull() }) }
+    var stock by remember { mutableStateOf(kv.get("stock")?.let { runCatching { Ledger.stockFrom(it) }.getOrNull() }) }
+    var forStock by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch {
+            error = try {
+                withContext(Dispatchers.IO) {
+                    val text = context.contentResolver.openInputStream(uri)?.use { input -> input.readBytes().also { if (it.size > 20_000_000) throw SalesCsv.Unreadable("The file is larger than 20 MB.") }.toString(Charsets.UTF_8) }.orEmpty()
+                    val now = System.currentTimeMillis()
+                    if (forStock) Ledger.stock(text, now).also { kv.put("stock", Ledger.toJson(it)); stock = it }
+                    else Ledger.invoices(text, java.time.LocalDate.now(), now).also { kv.put("invoices", Ledger.toJson(it)); invoices = it }
+                }
+                null
+            } catch (e: SalesCsv.Unreadable) { e.message } catch (e: IOException) { "The file could not be opened." }
+        }
+    }
+    fun money(v: Double) = "%,.0f".format(Locale.ENGLISH, v)
+    Panel {
+        PanelTitle("Open invoices")
+        invoices?.let { i ->
+            BodyText("${i.open} open, total ${money(i.openTotal)}")
+            if (i.overdue > 0) BodyText("${i.overdue} overdue, total ${money(i.overdueTotal)}, the oldest since ${i.oldest}", Palette.Coral)
+            Caption("Imported ${formatTime(i.at)}" + if (i.skipped > 0) ", ${i.skipped} rows could not be read" else "")
+        } ?: Caption("A CSV file with the columns Amount and Due date, and optionally Paid.")
+        OutlinedButton(onClick = { forStock = false; pick.launch("*/*") }) { Text(tr("Import invoices")) }
+    }
+    Panel {
+        PanelTitle("Stock")
+        stock?.let { s ->
+            BodyText("${s.items} items, ${s.empty.size} empty, ${s.low.size} below the minimum")
+            if (s.empty.isNotEmpty()) BodyText("Empty: ${s.empty.joinToString()}", Palette.Coral)
+            if (s.low.isNotEmpty()) BodyText("Low: ${s.low.joinToString()}", Palette.Amber)
+            Caption("Imported ${formatTime(s.at)}" + if (s.skipped > 0) ", ${s.skipped} rows could not be read" else "")
+        } ?: Caption("A CSV file with the columns Item and Quantity, and optionally Minimum.")
+        OutlinedButton(onClick = { forStock = true; pick.launch("*/*") }) { Text(tr("Import stock")) }
+    }
+    error?.let { BodyText(it, Palette.Coral) }
 }
 
 @Composable
@@ -378,7 +435,9 @@ fun ResearchScreen(onClose: () -> Unit) {
     var trade by remember { mutableStateOf(MarketResearch.TRADES.first()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val results = remember { mutableStateListOf<MarketCount>() }
+    val context = LocalContext.current
+    val store = remember { `in`.karthik.sitepulse.data.ResearchStore(PrefsKeyValueStore(context, "research")) }
+    val results = remember { mutableStateListOf<MarketCount>().apply { addAll(store.counts()) } }
     FormPage("Market research", onClose) {
         Caption("Counts businesses in a city, and how many of them list a website. Free, from OpenStreetMap. Only the city and the trade are sent.")
         Field("City, in its local spelling", place) { place = it }
@@ -389,14 +448,11 @@ fun ResearchScreen(onClose: () -> Unit) {
                 busy = true; error = null
                 scope.launch {
                     try {
-                        results.add(0, withContext(Dispatchers.IO) {
-                            val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
-                            http.newCall(Request.Builder().url(MarketResearch.URL).header("User-Agent", "SitePulse/0.2 Android (Eagle Innovations)").post(FormBody.Builder().add("data", query).build()).build()).execute().use { r ->
-                                if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
-                                MarketResearch.parse(r.body?.string().orEmpty(), place, trade, System.currentTimeMillis())
-                            }
-                        })
-                    } catch (e: Exception) {
+                        val count = countOnMap(place, trade)
+                        store.add(count)
+                        results.removeAll { it.trade == count.trade && it.place.equals(count.place, ignoreCase = true) }
+                        results.add(0, count)
+                    } catch (e: IOException) {
                         error = "OpenStreetMap did not answer. The free service is sometimes busy, so try again in a few minutes."
                     } finally {
                         busy = false
@@ -408,6 +464,7 @@ fun ResearchScreen(onClose: () -> Unit) {
         results.forEach { r ->
             Panel {
                 PanelTitle(r.trade)
+                Caption(formatTime(r.at))
                 BodyText(r.summary())
                 if (r.withoutWebsite.isNotEmpty()) Caption("Without a website on the map: ${r.withoutWebsite.joinToString()}")
             }

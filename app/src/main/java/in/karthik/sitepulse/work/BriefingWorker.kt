@@ -10,7 +10,13 @@ import androidx.work.WorkerParameters
 import `in`.karthik.sitepulse.data.Agent
 import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
+import `in`.karthik.sitepulse.data.AssetStatus
 import `in`.karthik.sitepulse.data.Briefing
+import `in`.karthik.sitepulse.data.BriefingArchive
+import `in`.karthik.sitepulse.data.MarketingAdvice
+import `in`.karthik.sitepulse.data.MarketingStore
+import `in`.karthik.sitepulse.data.OpportunityAgent
+import `in`.karthik.sitepulse.data.ResearchStore
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
 import `in`.karthik.sitepulse.data.BackendClient
 import `in`.karthik.sitepulse.data.BackendStore
@@ -32,38 +38,74 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val agents = AgentStore(PrefsKeyValueStore(applicationContext, "agents"))
         if (!agents.mayRun(Agent.BRIEFING)) return Result.success()
         val now = System.currentTimeMillis()
-        refresh(now)
-        val text = Briefing.write(SiteStore(applicationContext), now, business(now))
+        val text = write(applicationContext, now)
         Notifier.showBriefing(applicationContext, text)
         agents.log(AgentRun(Agent.BRIEFING, now, true, text.lineSequence().first(), "Schedule"))
         return Result.success()
     }
 
-    /** Once a day: measured limits from the backend, and sales from the owner's system. Old values stay when a request fails. */
-    private suspend fun refresh(now: Long) = withContext(Dispatchers.IO) {
-        runCatching {
-            BackendStore(applicationContext).connection()?.let { QuotaStore(PrefsKeyValueStore(applicationContext, "quotas")).apply(BackendClient(it).usage().first, now) }
-        }
-        runCatching { SalesLink.fetch(applicationContext, now) }
-    }
-
-    /** Sales lines appear only when there is something to do. */
-    private fun business(now: Long): List<String> {
-        val sales = SalesStore(PrefsKeyValueStore(applicationContext, "sales"))
-        val due = sales.due(now)
-        val backup = PrefsKeyValueStore(applicationContext, "backup_info").get("last")?.toLongOrNull() ?: 0
-        return buildList {
-            if (due.isNotEmpty()) add("Follow up today: " + due.take(5).joinToString { it.name } + ".")
-            if (sales.leads().isNotEmpty() && now - backup > 14 * 86_400_000L) add("Your leads have no backup from the last two weeks. Save one under More > Backup.")
-            if (SalesLink.address(applicationContext) != null) PrefsKeyValueStore(applicationContext, "business").get("last")
-                ?.let { runCatching { BusinessNumbers.parse(it).change() }.getOrNull() }?.let { add("Sales in $it.") }
-            QuotaStore(PrefsKeyValueStore(applicationContext, "quotas")).all().filter { (it.percent ?: 0) >= 75 && !it.stale(now) }
-                .forEach { add("${it.provider}: ${it.percent}% of the free limit is used.") }
-        }
-    }
-
     companion object {
         private const val NAME = "sitepulse-briefing"
+
+        /** Writes a report and keeps it. Used by the morning schedule and by the button under Reports. */
+        suspend fun write(context: Context, now: Long): String {
+            val waiting = refresh(context, now)
+            val text = Briefing.write(SiteStore(context), now, waiting + business(context, now))
+            BriefingArchive(PrefsKeyValueStore(context, "agents")).add(now, text)
+            return text
+        }
+
+        /** Once a day: measured limits from the backend, and sales from the owner's system. Old values stay when a request fails. */
+        private suspend fun refresh(context: Context, now: Long): List<String> = withContext(Dispatchers.IO) {
+            val waiting = mutableListOf<String>()
+            BackendStore(context).connection()?.let { BackendClient(it) }?.let { client ->
+                runCatching { QuotaStore(PrefsKeyValueStore(context, "quotas")).apply(client.usage().first, now) }
+                runCatching {
+                    val since = now - 86_400_000L
+                    val recoveries = client.recoveries()
+                    val asking = recoveries.count { it.status == "PENDING_APPROVAL" }
+                    if (asking > 0) waiting += "$asking ${if (asking == 1) "recovery waits" else "recoveries wait"} for your approval."
+                    recoveries.filter { it.createdAt >= since && it.status == "SUCCEEDED" }.forEach { waiting += "${it.siteName} was repaired automatically." }
+                    client.providerStatusLines().forEach { waiting += it }
+                }
+                runCatching {
+                    val posts = client.social().posts
+                    posts.count { it.status == "DRAFT" }.let { if (it > 0) waiting += "$it social ${if (it == 1) "post waits" else "posts wait"} for your approval." }
+                    posts.filter { it.status == "FAILED" || it.status == "PARTLY" }.forEach { waiting += "A post could not be published everywhere. Look under Social media." }
+                }
+            }
+            runCatching { SalesLink.fetch(context, now) }
+            waiting
+        }
+
+        /** Sales lines appear only when there is something to do. */
+        private fun business(context: Context, now: Long): List<String> {
+            val sales = SalesStore(PrefsKeyValueStore(context, "sales"))
+            val due = sales.due(now)
+            val marketing = MarketingStore(PrefsKeyValueStore(context, "marketing"))
+            val fresh = sales.leads().count { now - it.createdAt < 86_400_000L }
+            val backup = PrefsKeyValueStore(context, "backup_info").get("last")?.toLongOrNull() ?: 0
+            return buildList {
+                if (fresh > 0) add("$fresh new ${if (fresh == 1) "lead" else "leads"} in the last 24 hours.")
+                // Posts of a campaign that are planned for today and not posted yet.
+                marketing.campaigns().forEach { c ->
+                    val today = ((now - c.startedAt) / 86_400_000L).toInt() + 1
+                    val planned = c.assets.count { it.day == today && it.status != AssetStatus.POSTED && it.status != AssetStatus.REJECTED }
+                    if (planned > 0) add("${c.productName}: $planned ${if (planned == 1) "text is" else "texts are"} planned for today.")
+                }
+                MarketingAdvice.from(marketing, sales, now).firstOrNull()?.let { add("Marketing: ${it.title}. ${it.reason}") }
+                // Once a week is enough for ideas.
+                if (java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).dayOfWeek == java.time.DayOfWeek.MONDAY) {
+                    OpportunityAgent.rank(marketing.products(), sales.leads(), ResearchStore(PrefsKeyValueStore(context, "research")).counts(), now).firstOrNull { it.hasEvidence }?.let { add("Idea of the week: ${it.idea.name}. ${it.next}") }
+                }
+                if (due.isNotEmpty()) add("Follow up today: " + due.take(5).joinToString { it.name } + ".")
+                if (sales.leads().isNotEmpty() && now - backup > 14 * 86_400_000L) add("Your leads have no backup from the last two weeks. Save one under More > Backup.")
+                if (SalesLink.address(context) != null) PrefsKeyValueStore(context, "business").get("last")
+                    ?.let { runCatching { BusinessNumbers.parse(it).change() }.getOrNull() }?.let { add("Sales in $it.") }
+                QuotaStore(PrefsKeyValueStore(context, "quotas")).all().filter { (it.percent ?: 0) >= 75 && !it.stale(now) }
+                    .forEach { add("${it.provider}: ${it.percent}% of the free limit is used.") }
+            }
+        }
 
         /** [changed] moves an existing schedule to the new hour. Otherwise the running schedule is left alone. */
         fun schedule(context: Context, hour: Int, changed: Boolean = false) {

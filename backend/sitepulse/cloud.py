@@ -6,6 +6,7 @@ Nothing here can change, buy, pause or delete anything: every request is a GET.
 import json
 from datetime import datetime
 
+from .developer import SECRETS
 from .oracle import Oracle
 from .providers import GitHub, Http, ProviderError, Supabase
 
@@ -28,11 +29,40 @@ class Vercel:
                  "ready_at": d["ready"] / 1000 if d.get("ready") else None, "commit": (d.get("meta") or {}).get("githubCommitSha", "")[:7]}
                 for d in data["deployments"]]
 
+    def projects(self) -> list[dict]:
+        data = self.http.call("GET", "/v9/projects", params=self._team | {"limit": 50}).json()
+        return [{"id": p["id"], "name": p["name"], "framework": p.get("framework") or ""} for p in data["projects"]]
+
+    def domains(self, project: str) -> list[dict]:
+        data = self.http.call("GET", f"/v9/projects/{project}/domains", params=self._team).json()
+        return [{"name": d["name"], "verified": bool(d.get("verified"))} for d in data["domains"]]
+
+    def build_log(self, deployment: str, lines: int = 60) -> list[str]:
+        """The end of the build log. Anything that looks like a secret is removed."""
+        events = self.http.call("GET", f"/v3/deployments/{deployment}/events", params=self._team | {"builds": 1, "limit": 400}).json()
+        texts = [str(e.get("text") or (e.get("payload") or {}).get("text") or "") for e in events if isinstance(e, dict)]
+        return [SECRETS.sub("[removed]", t)[:300] for t in texts if t.strip()][-lines:]
+
 
 class CloudAccounts:
     def __init__(self, vercel: Vercel, supabase: Supabase, github: GitHub, oracle: Oracle):
         self.oracle = oracle
         self.vercel, self._supabase, self._github = vercel, supabase, github
+
+    def repository(self, repo: str) -> dict:
+        """Open pull requests, releases and known security problems of one repository on the server's list."""
+        def ask(function):
+            try:
+                return {"items": function(), "error": None}
+            except ProviderError as error:
+                return {"items": [], "error": str(error)}
+
+        call, root = self._github.http.call, f"/repos/{repo}"
+        return {
+            "pulls": ask(lambda: [{"number": p["number"], "title": p["title"], "draft": p.get("draft", False), "url": p["html_url"]} for p in call("GET", root + "/pulls", params={"per_page": 10}).json()]),
+            "releases": ask(lambda: [{"tag": r["tag_name"], "at": _seconds(r["published_at"]), "url": r["html_url"]} for r in call("GET", root + "/releases", params={"per_page": 5}).json()]),
+            "alerts": ask(lambda: [{"package": a["dependency"]["package"]["name"], "severity": a["security_advisory"]["severity"], "title": a["security_advisory"]["summary"][:160], "url": a["html_url"]}
+                                   for a in call("GET", root + "/dependabot/alerts", params={"state": "open", "per_page": 20}).json()])}
 
     def overview(self, repos: list[str]) -> dict:
         """Each provider answers alone, so one missing token does not hide the others."""

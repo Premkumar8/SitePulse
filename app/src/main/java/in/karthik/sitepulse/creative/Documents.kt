@@ -194,3 +194,35 @@ object QuotePdf {
         }
     }
 }
+
+/** A simple A4 report from plain text. Blank lines separate paragraphs, and the first line of each is a heading. */
+object ReportPdf {
+    fun create(title: String, subtitle: String, text: String): ByteArray {
+        val document = PdfDocument()
+        var page: PdfDocument.Page? = null
+        var number = 0
+        draw(title, subtitle, text) {
+            page?.let(document::finishPage)
+            document.startPage(PdfDocument.PageInfo.Builder(QuotePdf.WIDTH, QuotePdf.HEIGHT, ++number).create()).also { page = it }.canvas
+        }
+        page?.let(document::finishPage)
+        return ByteArrayOutputStream().also { document.writeTo(it); document.close() }.toByteArray()
+    }
+
+    internal fun draw(title: String, subtitle: String, text: String, newPage: () -> Canvas) {
+        val writer = QuotePdf.Writer(newPage)
+        writer.text(title, 20f, true)
+        writer.text(subtitle, 10f, color = Color.parseColor("#55606E"))
+        writer.space(14f)
+        val blocks = text.split("\n\n")
+        blocks.forEach { block ->
+            val lines = block.lines()
+            if (blocks.size > 1 && lines.size > 1) {
+                writer.keepTogether(48f)
+                writer.text(lines.first(), 12.5f, true)
+                writer.text(lines.drop(1).joinToString("\n"), 10.5f)
+            } else writer.text(block, 11f)
+            writer.space(12f)
+        }
+    }
+}

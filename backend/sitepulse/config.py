@@ -31,6 +31,16 @@ class Config:
     oci_key: str = field(default_factory=lambda: _env("OCI_PRIVATE_KEY"), repr=False)
     oci_region: str = field(default_factory=lambda: _env("OCI_REGION"))
     oci_compartment: str = field(default_factory=lambda: _env("OCI_COMPARTMENT"))
+    # Social media. Without SOCIAL_PUBLISHING=on nothing is ever posted, whatever was approved.
+    social_publishing: str = field(default_factory=lambda: _env("SOCIAL_PUBLISHING").lower())
+    social_key: str = field(default_factory=lambda: _env("SOCIAL_KEY"), repr=False)
+    public_url: str = field(default_factory=lambda: _env("PUBLIC_URL"))
+    meta_id: str = field(default_factory=lambda: _env("META_APP_ID"))
+    meta_secret: str = field(default_factory=lambda: _env("META_APP_SECRET"), repr=False)
+    meta_version: str = field(default_factory=lambda: _env("META_API_VERSION") or "v27.0")
+    linkedin_id: str = field(default_factory=lambda: _env("LINKEDIN_CLIENT_ID"))
+    linkedin_secret: str = field(default_factory=lambda: _env("LINKEDIN_CLIENT_SECRET"), repr=False)
+    linkedin_version: str = field(default_factory=lambda: _env("LINKEDIN_API_VERSION") or "202609")
     # Repositories shown in the app, and separately those the developer agent may prepare changes for.
     github_repos: str = field(default_factory=lambda: _env("GITHUB_REPOS"))
     developer_repos: str = field(default_factory=lambda: _env("DEVELOPER_REPOS"))

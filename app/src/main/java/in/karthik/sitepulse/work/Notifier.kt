@@ -37,6 +37,7 @@ object Notifier {
     private const val CHANNEL_BRIEFING = "briefing"
     private const val CHANNEL_SECURITY = "security"
     private const val CHANNEL_BUSINESS = "business"
+    private const val CHANNEL_MARKETING = "marketing"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -51,6 +52,8 @@ object Notifier {
                 .apply { description = "Domains and certificates that expire soon" },
             NotificationChannel(CHANNEL_BUSINESS, "Leads and follow-ups", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "Reminders you planned for your leads" },
+            NotificationChannel(CHANNEL_MARKETING, "Marketing", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Posts that could not be published" },
         ).forEach(manager::createNotificationChannel)
     }
 
@@ -75,7 +78,7 @@ object Notifier {
             "backend-${n.id}-${n.at}", System.currentTimeMillis(), if (n.kind == "test") "TEST" else n.severity, n.title, n.body, "Backend", site?.url,
             arrival = arrival.text(), handsFree = arrival.handsFree,
         )
-        deliver(context, alert, alert.id.hashCode(), CHANNEL_BACKEND)
+        deliver(context, alert, alert.id.hashCode(), if (n.kind == "marketing") CHANNEL_MARKETING else CHANNEL_BACKEND)
     }
 
     fun showBackendSilent(context: Context) {

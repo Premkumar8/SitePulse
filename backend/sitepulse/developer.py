@@ -13,6 +13,7 @@ from .providers import GitHub, ProviderError
 
 MAX_FILES, MAX_FILE_BYTES, MAX_EDITS = 6, 30_000, 12
 PROTECTED = re.compile(r"(^|/)(\.github|\.git|migrations?)(/|$)|(^|/)\.env|secret|credential|\.(pem|key|jks|keystore|p12)$|(^|/)vercel\.json$", re.I)
+BINARY = re.compile(r"\.(png|jpe?g|gif|webp|ico|svgz|pdf|zip|jar|apk|woff2?|ttf|mp4|db|lock)$", re.I)
 SECRETS = re.compile(r"(gh[pousr]_\w{20,}|github_pat_\w{20,}|sbp_\w{20,}|sk-[\w-]{20,}|AIza[\w-]{30,}|eyJ[\w-]{15,}\.[\w-]{15,}\.[\w-]+|-----BEGIN [A-Z ]*PRIVATE KEY|"
                      r"postgres(?:ql)?://[^\s\"']*:[^\s\"'@]+@)")
 
@@ -71,6 +72,22 @@ class DeveloperAgent:
         return self._save({"id": max(numbers, default=0) + 1, "repo": repo, "request": request, "base": base, "head": head, "summary": summary, "risk": risk,
                            "edits": edits, "status": "WAITING", "created_at": self._clock(), "pull_request": None})
 
+    def files(self, repo: str) -> list[str]:
+        """Names of the files that a suggestion may use."""
+        if repo not in self.repos:
+            raise Refused("This repository is not on the server's list")
+        base = self._github.http.call("GET", f"/repos/{repo}").json()["default_branch"]
+        tree = self._github.http.call("GET", f"/repos/{repo}/git/trees/{base}", params={"recursive": 1}).json()["tree"]
+        return [t["path"] for t in tree if t["type"] == "blob" and t.get("size", 0) <= MAX_FILE_BYTES and not PROTECTED.search(t["path"]) and not BINARY.search(t["path"])][:2000]
+
+    def checks(self, task_id: int) -> dict:
+        """Tests and builds that the repository itself runs for the draft."""
+        task = next((t for t in self.tasks() if t["id"] == task_id and t.get("commit")), None)
+        if task is None:
+            raise Refused("There is no draft for this suggestion yet")
+        runs = self._github.http.call("GET", f"/repos/{task['repo']}/commits/{task['commit']}/check-runs").json()["check_runs"]
+        return {"checks": [{"name": r["name"], "result": r.get("conclusion") or r["status"], "url": r.get("html_url")} for r in runs]}
+
     @staticmethod
     def _apply(files: dict, edits: list[dict]) -> dict:
         if not 1 <= len(edits) <= MAX_EDITS:
@@ -115,4 +132,4 @@ class DeveloperAgent:
         except ProviderError as error:
             self._save(task | {"status": "FAILED", "risk": str(error)})
             raise
-        return self._save(task | {"status": "OPENED", "pull_request": pull["html_url"]})
+        return self._save(task | {"status": "OPENED", "pull_request": pull["html_url"], "commit": new["sha"]})

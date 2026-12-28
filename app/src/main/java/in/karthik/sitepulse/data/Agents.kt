@@ -10,6 +10,8 @@ enum class Agent(val title: String, val purpose: String, val permission: String)
     RECOVERY("Recovery", "Reads the state of the recovery workflow and the backend's recoveries.", "Reads only. Starting a recovery always follows the settings and approvals in Cloud backend."),
     DEPLOYMENTS("GitHub Watch", "Reads workflow runs, releases and commits.", "Reads public GitHub data. Changes nothing."),
     BRIEFING("Morning Briefing", "Writes a daily summary from real check results.", "Reads data on this phone and shows a notification."),
+    MARKETING("Campaign Writer", "Prepares campaigns and advertisements for your software.", "Writes drafts on this phone. You approve and post them."),
+    OPPORTUNITY("Opportunity Research", "Compares business ideas with your software, your leads and public counts of businesses.", "Sends only a city and a trade to OpenStreetMap. Contacts nobody."),
 }
 
 data class AgentRun(val agent: Agent, val at: Long, val ok: Boolean, val summary: String, val trigger: String)
