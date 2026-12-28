@@ -1,0 +1,5 @@
+{
+  "action": "suggest",
+  "request": "Add four entries to the TOOLS dictionary, directly before the entry \"help\": \"list_leads\": \"show new leads and follow-ups\", \"open_advertisement_designer\": \"make an advertisement\", \"business_report\": \"numbers of the business\", \"business_opportunities\": \"what could be sold next\". Change nothing else.",
+  "paths": ["backend/sitepulse/ai.py"]
+}
