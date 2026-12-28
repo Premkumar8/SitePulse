@@ -12,7 +12,7 @@
 | 5 | Notifications | [~] closed-app alerts proven on an Android 12 emulator. Firebase is configured on production (owner's report, 28 December 2026: validate-only 200, paired config 200, unpaired 401). A real push on the OnePlus 7 is deferred by the owner |
 | 6 | AI agent control center | [x] every sentence of the plan is understood, answers can be read aloud. The AI provider is optional. Local Qwen passed two router checks (owner's report), no cloud AI is configured |
 | 7 | Cloud provider management | [~] Vercel with domains and build logs, GitHub with pull requests, releases and package alerts, Supabase, Oracle. Tested with simulated providers. Needs read-only tokens |
-| 8 | AI developer agent | [~] file list, suggestion, approval, draft pull request, test results. Tested with a simulated repository and AI. An offline preview with local Qwen passed (owner's report) |
+| 8 | AI developer agent | [x] works without a key: an open model on GitHub suggested a real change, the tests ran, a wrong approval was refused, the right one created the branch (29 December 2026). The way through the backend for other repositories is optional and needs a provider and a GitHub token |
 | 9 | Performance and deployment guardians | [~] page speed, Google Lighthouse on request, problems shortly after an update. The deployment guardian needs a Vercel token |
 | 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check, free limits. Neon is measured, the others are entered by hand. Spending is not read from any provider |
 | 11 | Business intelligence | [~] leads, sales, open invoices and stock from CSV files, and a sales export at a web address. No real system connected yet |
@@ -207,6 +207,13 @@ The plan was read line by line and every item was searched in the code, not in t
 - [x] Demo recording: 22 seconds, H.264, 908 x 1920, watched frame by frame. How smooth it is on a real phone is not known
 - [x] Same certificate as build 24, no secret in the APK
 - [ ] Small: if the sample restaurant was broken by hand before, the guided tour starts with it broken
+
+### AI developer without a key, 29 December 2026
+- [x] Suggestion by Qwen 2.5 Coder 7B in 3 minutes, tests on a machine without secrets, exact fingerprint needed to open
+- [x] Wrong fingerprint refused in a real run. Changed suggestion, failed tests and foreign runs refused in unit tests
+- [x] Drafts never reach the signing key and never become a release
+- [!] GitHub does not let workflows open pull requests in this repository, a setting only the owner should change. The run shows a link instead. The first draft was opened with the owner's GitHub connection
+- [!] The button "Run workflow" needs `developer.yml` on the default branch. Until then the request file starts it
 
 ## Next task
 Tokens, developer apps, and the test on the OnePlus 7.

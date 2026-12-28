@@ -2,6 +2,7 @@
 
 ## Unreleased (feature/milestones-core)
 ### Added
+- AI developer without a key: an open model on GitHub, tests before the draft, approval by fingerprint
 - Demo recording with consent, guided tour, stop and export
 - Social media: accounts, drafts, preview, approval, scheduling. Publishing is off by default (backend update needed)
 - Campaign analytics, source and campaign of each lead, table export
