@@ -251,7 +251,7 @@ fun FormPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit)
 
 @Composable
 fun LongField(label: String, value: String, onChange: (String) -> Unit) = OutlinedTextField(
-    value = value, onValueChange = onChange, label = { Text(label) }, minLines = 3, modifier = Modifier.fillMaxWidth(),
+    value = value, onValueChange = onChange, label = { Text(tr(label)) }, minLines = 3, modifier = Modifier.fillMaxWidth(),
 )
 
 @Composable
@@ -482,8 +482,8 @@ private fun BeforeAfterScreen(company: Company, onBack: () -> Unit) {
     FormPage("Before and after", onBack) {
         Caption("Choose two pictures of the same page. Use only pictures that the customer allows you to show.")
         FlowRowButtons {
-            OutlinedButton(onClick = { second = false; pick.launch("image/*") }) { Text(if (before == null) "Choose before" else "Change before") }
-            OutlinedButton(onClick = { second = true; pick.launch("image/*") }) { Text(if (after == null) "Choose after" else "Change after") }
+            OutlinedButton(onClick = { second = false; pick.launch("image/*") }) { Text(tr(if (before == null) "Choose before" else "Change before")) }
+            OutlinedButton(onClick = { second = true; pick.launch("image/*") }) { Text(tr(if (after == null) "Choose after" else "Change after")) }
         }
         val old = before; val new = after
         if (old != null && new != null) {

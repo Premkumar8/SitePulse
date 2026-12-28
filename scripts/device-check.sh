@@ -44,6 +44,7 @@ JOURNEY=$(dump | grep -oE 'Passed [0-9][^"]+|Failed at step[^"]+' | head -1); if
 tap "Marketing"; tap "Market research"; field 1 "Bari"; adb shell input keyevent BACK; sleep 1; tap "Count"; sleep 45; shot 50-research
 MARKET=$(dump | grep -oE '[0-9]+ on the map in Bari[^"]+|OpenStreetMap did not answer' | head -1); say "market research: $MARKET"; if grep -q "on the map" <<<"$MARKET"; then pass "counts businesses on OpenStreetMap"; elif [ -n "$MARKET" ]; then pass "explains that OpenStreetMap did not answer"; else fail "market research answers"; fi
 adb shell input keyevent BACK; sleep 1; for _ in 1 2 3 4 5; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
+tap "Sales numbers"; sees "Connect your system"; shot 55-sales; adb shell input keyevent BACK; sleep 1; for _ in 1 2 3; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
 sees "What to do next"; shot 17-marketing; find_text "Restaurant QR Menu Software"; sees "Restaurant QR Menu Software"; find_text "Planned, not in any advertisement"; sees "Planned, not in any advertisement"; shot 42-product
 for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
@@ -96,6 +97,7 @@ find_text "Last background check: "; shot 11-background
 if dump | grep -qE "Last background check: [0-9]"; then pass "background check ran"; else fail "background check ran"; fi
 adb shell am force-stop $APP; start 4; tap "More"
 for _ in 1 2 3 4 5 6 7 8; do dump | grep -qF 'text="Light"' && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done
+tap "தமிழ்"; sleep 2; sees "மேலும்"; shot 51-tamil-more; tap "முகப்பு"; sleep 2; sees "அனைத்தையும் சரிபார்"; shot 52-tamil-home; tap "விளம்பரம்"; shot 53-tamil-marketing; tap "மேலும்"; tap "Italiano"; sleep 2; tap "Home"; sees "Controlla tutto"; shot 54-italian-home; tap "Altro"; tap "English"; sleep 1; sees "Language"
 tap "Light"; find_text "Keep history for"; sees "Keep history for"; shot 24-light-more; tap "Home"; shot 25-light-home; tap "Amutha Surabi"; shot 26-light-site; tap "Marketing"; shot 27-light-marketing
 tap "AI Agents"; tap "Generate my report"; sleep 3; shot 28-light-assistant
 adb shell settings put system font_scale 1.6; sleep 4; start 4; tap "Home"; shot 29-large-home; tap "Amutha Surabi"; shot 30-large-site; tap "Marketing"; shot 31-large-marketing; tap "More"; shot 32-large-more

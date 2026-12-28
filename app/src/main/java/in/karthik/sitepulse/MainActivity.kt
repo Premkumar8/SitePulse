@@ -753,7 +753,7 @@ class MainActivity : FragmentActivity() {
                         OutlinedButton(onClick = {
                             if (revealed) revealed = false
                             else unlockVault({ revealed = true; vaultError = null }, { vaultError = it })
-                        }) { Text(if (revealed) "Hide" else "Reveal") }
+                        }) { Text(tr(if (revealed) "Hide" else "Reveal")) }
                         OutlinedButton(onClick = {
                             unlockVault({ editing = true; vaultError = null }, { vaultError = it })
                         }) { Text(tr("Edit")) }
@@ -842,7 +842,7 @@ class MainActivity : FragmentActivity() {
                 Column(Modifier.selectableGroup()) {
                     AppLanguage.entries.forEach { l -> ChoiceRow(l.label, appLanguage == l) { appLanguage = l; settingsPrefs.edit().putString("language", l.name).apply() } }
                 }
-                Caption("Everyday screens are translated. Longer explanations and notifications are still in English.")
+                Caption("Menus, buttons and alerts are translated. Results with numbers and technical details stay in English.")
             }
             RetentionPanel()
             var lockMode by remember { mutableStateOf(vaultLockMode()) }

@@ -86,6 +86,24 @@ object SalesCsv {
         return BusinessNumbers(name, first!!, last!!, count, total, months.toList(), products.toList().sortedByDescending { it.second }.take(10), weekdays.toList(), body.size - count, now)
     }
 
+    /** An answer of a shop or ERP: CSV, or JSON as a list of records, possibly inside "data", "items" or "orders". */
+    fun readAnswer(name: String, text: String, now: Long): BusinessNumbers {
+        val t = text.trim().removePrefix("\uFEFF")
+        if (!t.startsWith("[") && !t.startsWith("{")) return read(name, t, now)
+        val list = try {
+            if (t.startsWith("[")) JSONArray(t) else JSONObject(t).let { o -> listOf("data", "items", "orders", "sales", "results").firstNotNullOfOrNull { o.optJSONArray(it) } }
+        } catch (e: org.json.JSONException) { null } ?: throw Unreadable("The answer contains no list of sales.")
+        val rows = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+        fun pick(names: List<String>, what: String) = rows.firstOrNull()?.let { r -> names.firstNotNullOfOrNull { n -> r.keys().asSequence().firstOrNull { it.lowercase().replace('_', ' ') == n.replace('_', ' ') } } }
+            ?: throw Unreadable("The records have no $what.")
+        val date = pick(DATE, "date"); val amount = pick(AMOUNT, "amount")
+        val product = runCatching { pick(PRODUCT, "product") }.getOrNull()
+        // Only these three values are read. Everything else, such as customers, is dropped here.
+        fun cell(v: String) = "\"" + v.replace("\"", "\"\"") + "\""
+        val csv = rows.joinToString("\n", prefix = "Date,Amount,Product\n") { r -> listOf(r.optString(date), r.optString(amount), product?.let(r::optString).orEmpty()).joinToString(",") { cell(it) } }
+        return read(name, csv, now)
+    }
+
     fun parseAmount(text: String): Double? {
         val t = text.trim()
         val digits = t.filter { it.isDigit() || it in ".,-" }.trim('.', ',')

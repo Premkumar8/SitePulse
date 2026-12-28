@@ -22,8 +22,10 @@ from .inspector import InspectorClient
 from .monitor import Monitor
 from .net import Blocked, Fetcher, check_url
 from .notify import FirebasePush, Notifier
+from .oracle import Oracle
 from .providers import GitHub, ProviderError, Supabase
 from .recovery import RecoveryAgent, RecoveryPolicy
+from .usage import Usage
 from .visual import VisualStore
 
 CODE_LIFETIME = 600
@@ -60,7 +62,9 @@ class Services:
         self.monitor.recovery = self.recovery
         vercel = vercel or Vercel(config.vercel_token, config.vercel_team)
         self.repos = [r.strip() for r in config.github_repos.split(",") if r.strip()]
-        self.cloud = CloudAccounts(vercel, self.supabase, self.github)
+        self.cloud = CloudAccounts(vercel, self.supabase, self.github, Oracle(
+            config.oci_tenancy, config.oci_user, config.oci_fingerprint, config.oci_key, config.oci_region, config.oci_compartment))
+        self.usage = Usage(self.db, config.neon_api_key, config.neon_project)
         self.guardian = DeploymentGuardian(self.db, vercel, self.monitor, self.notifier, clock)
         self.monitor.guardian = self.guardian
         self.developer = DeveloperAgent(self.db, self.github, self.ai, [r.strip() for r in config.developer_repos.split(",") if r.strip()], clock)
@@ -372,6 +376,10 @@ def create_app(services: Services, run_scheduler: bool = True) -> FastAPI:
     @app.get("/v1/cloud")
     def cloud(_who: dict = Depends(device)) -> dict:
         return services.cloud.overview(services.repos)
+
+    @app.get("/v1/usage")
+    def usage(_who: dict = Depends(device)) -> dict:
+        return services.usage.all()
 
     @app.put("/v1/sites/{site_id}/deployments", status_code=204)
     def link_deployments(site_id: int, body: DeployLinkBody, who: dict = Depends(device)) -> None:

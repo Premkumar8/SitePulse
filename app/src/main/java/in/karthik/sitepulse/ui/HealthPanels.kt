@@ -134,7 +134,7 @@ private fun IncidentPanel(incident: Incident, store: SiteStore, onOpenSite: (Str
             past.solutions.forEach { BodyText("What helped: $it", Palette.Emerald) }
         }
         solution?.let { Caption("What solved it"); BodyText(it) }
-        TextButton(onClick = { writing = true }) { Text(if (solution == null) "Write down what solved it" else "Change the note") }
+        TextButton(onClick = { writing = true }) { Text(tr(if (solution == null) "Write down what solved it" else "Change the note")) }
         Caption("Timeline, ${incident.failedChecks} failed check${if (incident.failedChecks == 1) "" else "s"}")
         incident.timeline.forEach { BodyText("${formatTime(it.at)}  ${it.text}") }
     }

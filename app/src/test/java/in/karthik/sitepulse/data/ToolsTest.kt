@@ -128,4 +128,31 @@ class ToolsTest {
         assertTrue(slides.none { "Swipe" in it.button || Regex("""\d+ / \d+""").matches(it.contact) })
         assertTrue(slides.last().button.isNotBlank())
     }
+
+    @Test
+    fun jsonFromAShop_isReadWithoutCustomers() {
+        val json = """{"orders":[{"created_at":"2026-08-01T10:00:00Z","Total":"100","customer":"Ravi","item":"Ring, gold"},{"created_at":"2026-09-30","Total":250.5,"item":"Chain"}]}"""
+        val n = SalesCsv.readAnswer("shop", json, now)
+        assertEquals(350.5, n.total, 0.01)
+        assertEquals("Ring, gold", n.products[1].first)
+        assertFalse("Ravi" in n.toJson())
+        assertEquals(1, SalesCsv.readAnswer("shop", "Date,Total\n2026-08-01,5", now).sales)
+        listOf("{\"error\":1}", "[{\"a\":1}]", "{broken").forEach { bad ->
+            try { SalesCsv.readAnswer("x", bad, now); throw AssertionError("accepted $bad") } catch (e: SalesCsv.Unreadable) { assertNotNull(e.message) }
+        }
+    }
+
+    @Test
+    fun measuredUsage_keepsTheOwnersLimits() {
+        val store = QuotaStore(MemoryStore())
+        store.apply(listOf(Triple("neon", 75.0, "CU-hours"), Triple("neon-storage", 12.5, "MB"), Triple("supabase", 1.0, "GB")), now)
+        assertEquals(75, store.all().first { it.id == "neon" }.percent)
+        assertEquals(12.5, store.all().first { it.id == "neon-storage" }.used!!, 0.0)
+        assertNull(store.all().first { it.id == "supabase" }.used) // another unit is never mixed in
+    }
+
+    @Test
+    fun marketResearch_saysWhenItStoppedCounting() {
+        assertTrue(MarketCount("Roma", "Restaurants", 590, 300, emptyList(), now, capped = true).summary().startsWith("More than 590"))
+    }
 }

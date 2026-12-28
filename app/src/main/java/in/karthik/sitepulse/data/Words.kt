@@ -103,7 +103,7 @@ object Words {
         Triple("Dark", "இருள்", "Scuro"),
         Triple("Light", "ஒளி", "Chiaro"),
         Triple("Language", "மொழி", "Lingua"),
-        Triple("Everyday screens are translated. Longer explanations and notifications are still in English.", "அன்றாடத் திரைகள் மொழிபெயர்க்கப்பட்டுள்ளன. நீண்ட விளக்கங்களும் அறிவிப்புகளும் இன்னும் ஆங்கிலத்தில் உள்ளன.", "Le schermate di uso quotidiano sono tradotte. Spiegazioni lunghe e notifiche sono ancora in inglese."),
+        Triple("Menus, buttons and alerts are translated. Results with numbers and technical details stay in English.", "மெனுக்கள், பொத்தான்கள், அறிவிப்புகள் மொழிபெயர்க்கப்பட்டுள்ளன. எண்கள் கொண்ட முடிவுகளும் தொழில்நுட்ப விவரங்களும் ஆங்கிலத்திலேயே இருக்கும்.", "Menù, pulsanti e avvisi sono tradotti. I risultati con numeri e i dettagli tecnici restano in inglese."),
         Triple("Login vault lock", "பெட்டகப் பூட்டு", "Blocco archivio accessi"),
         Triple("Fingerprint", "கைரேகை", "Impronta digitale"),
         Triple("Phone PIN", "தொலைபேசி PIN", "PIN del telefono"),
@@ -129,13 +129,21 @@ object Words {
         Triple("My business details", "என் வணிக விவரங்கள்", "Dati della mia attività"),
     )
 
-    val keys: List<String> = LINES.map { it.first }
-    private val tamil = LINES.associate { it.first to it.second }
-    private val italian = LINES.associate { it.first to it.third }
+    private val ALL = LINES + MoreWords.lines
+    val keys: List<String> = ALL.map { it.first }
+    private val tamil = ALL.associate { it.first to it.second }
+    private val italian = ALL.associate { it.first to it.third }
 
     fun translate(text: String, language: AppLanguage): String = when (language) {
         AppLanguage.ENGLISH -> text
         AppLanguage.TAMIL -> tamil[text] ?: text
         AppLanguage.ITALIAN -> italian[text] ?: text
+    }
+
+    /** For titles such as "Shop: Website unavailable". Stored alerts stay English, because duplicates are found by their title. */
+    fun alert(text: String, language: AppLanguage): String {
+        if (language == AppLanguage.ENGLISH) return text
+        val hit = MoreWords.alerts.firstOrNull { text.endsWith(it.first) } ?: return text
+        return text.removeSuffix(hit.first) + if (language == AppLanguage.TAMIL) hit.second else hit.third
     }
 }

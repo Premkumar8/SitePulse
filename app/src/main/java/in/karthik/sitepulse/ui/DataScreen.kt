@@ -84,7 +84,7 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
             PasswordField("Password (recommended)", password) { password = it }
             if (password.isEmpty()) Caption("Without a password, everybody who gets the file can read your leads.")
             else Caption("Nobody can open the file without this password. It cannot be recovered.")
-            Button(enabled = !busy, onClick = { save.launch("site-pulse-backup-${LocalDate.now()}.json") }) { Text(if (busy) "Working…" else "Save backup") }
+            Button(enabled = !busy, onClick = { save.launch("site-pulse-backup-${LocalDate.now()}.json") }) { Text(tr(if (busy) "Working…" else "Save backup")) }
         }
         Panel {
             PanelTitle("Restore a backup")

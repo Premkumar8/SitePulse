@@ -54,6 +54,7 @@ import `in`.karthik.sitepulse.data.SecurityFinding
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.Step
 import `in`.karthik.sitepulse.data.StepKind
+import `in`.karthik.sitepulse.work.SalesLink
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -91,7 +92,7 @@ fun SecurityScreen(site: Site, onClose: () -> Unit) {
                     busy = false
                 }
             }
-        }) { Text(if (busy) "Checking…" else "Check now") }
+        }) { Text(tr(if (busy) "Checking…" else "Check now")) }
         error?.let { BodyText(it, Palette.Coral) }
         found?.let { list ->
             val serious = list.count { it.serious }
@@ -250,10 +251,28 @@ fun QuotaScreen(onClose: () -> Unit) {
     val store = remember { QuotaStore(PrefsKeyValueStore(context, "quotas")) }
     var list by remember { mutableStateOf(store.all()) }
     val now = remember { System.currentTimeMillis() }
+    val scope = rememberCoroutineScope()
+    var note by remember { mutableStateOf("") }
     FormPage("Free plan limits", onClose) {
+        val connection = remember { `in`.karthik.sitepulse.data.BackendStore(context).connection() }
+        if (connection != null) {
+            Button(onClick = {
+                note = "…"
+                scope.launch {
+                    note = try {
+                        val (values, missing) = withContext(Dispatchers.IO) { BackendClient(connection).usage() }
+                        store.apply(values, System.currentTimeMillis()); list = store.all()
+                        (listOf("${values.size} values measured by the backend.") + missing).joinToString("\n")
+                    } catch (e: BackendException) {
+                        if (e.message == "Not Found") "Your backend is older than this feature. It works after the backend is updated." else e.message.orEmpty()
+                    }
+                }
+            }) { Text(tr("Get the numbers from the backend")) }
+            if (note.isNotBlank()) BodyText(note)
+        }
         Caption("Open the provider's page, then enter what it shows. Site Pulse warns at 50, 75, 90 and 100%. It never buys or changes a plan.")
         list.forEach { q ->
-            var used by remember(q.id) { mutableStateOf(q.used?.let { plain(it) } ?: "") }
+            var used by remember(q.id, q.used) { mutableStateOf(q.used?.let { plain(it) } ?: "") }
             var limit by remember(q.id) { mutableStateOf(q.limit?.let { plain(it) } ?: "") }
             Panel {
                 PanelTitle(q.provider)
@@ -304,6 +323,38 @@ fun SalesDataScreen(onClose: () -> Unit) {
     FormPage("Sales numbers", onClose) {
         Caption("Import a CSV export from your shop, ERP or restaurant system. It needs a date and an amount column; a product column is optional. The file stays on this phone, and only totals are saved, never customer names.")
         Button(onClick = { pick.launch("*/*") }) { Text(tr("Choose a CSV file")) }
+        var url by remember { mutableStateOf(SalesLink.address(context) ?: "") }
+        var key by remember { mutableStateOf("") }
+        var busy by remember { mutableStateOf(false) }
+        Panel {
+            PanelTitle("Connect your system")
+            Caption("If your shop, ERP or restaurant system offers a sales export at a web address, Site Pulse can read it once a day. It accepts CSV, or JSON as a list. It only reads.")
+            Field("Address, starting with https://", url) { url = it }
+            SecretField("Key (optional)", key) { key = it }
+            FlowButtons {
+                Button(enabled = !busy && url.isNotBlank(), onClick = {
+                    val clean = SalesLink.cleanUrl(url)
+                    if (clean == null) error = "Enter a full https:// address." else scope.launch {
+                        busy = true; error = null
+                        try {
+                            numbers = withContext(Dispatchers.IO) {
+                                // Tested before it is saved. An empty key keeps the saved one for the same address.
+                                if (key.isNotBlank() || clean != SalesLink.address(context)) {
+                                    SalesLink.fetch(clean, key.trim().ifEmpty { null }, System.currentTimeMillis())
+                                    SalesLink.save(context, clean, key.trim())
+                                }
+                                SalesLink.fetch(context, System.currentTimeMillis())
+                            }
+                            key = ""
+                        } catch (e: SalesCsv.Unreadable) {
+                            error = e.message
+                        }
+                        busy = false
+                    }
+                }) { Text(tr(if (busy) "Working…" else "Get sales now")) }
+                if (SalesLink.address(context) != null) TextButton(onClick = { SalesLink.clear(context); url = "" }) { Text(tr("Remove the connection")) }
+            }
+        }
         error?.let { BodyText(it, Palette.Coral) }
         numbers?.let { n ->
             Panel {
@@ -352,7 +403,7 @@ fun ResearchScreen(onClose: () -> Unit) {
                     }
                 }
             }
-        }) { Text(if (busy) "Counting…" else "Count") }
+        }) { Text(tr(if (busy) "Counting…" else "Count")) }
         error?.let { BodyText(it, Palette.Coral) }
         results.forEach { r ->
             Panel {

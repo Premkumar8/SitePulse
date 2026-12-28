@@ -4,12 +4,13 @@ import org.json.JSONObject
 
 data class Trade(val label: String, val filter: String)
 
-data class MarketCount(val place: String, val trade: String, val total: Int, val withWebsite: Int, val withoutWebsite: List<String>, val at: Long) {
+data class MarketCount(val place: String, val trade: String, val total: Int, val withWebsite: Int, val withoutWebsite: List<String>, val at: Long, val capped: Boolean = false) {
     val share: Int get() = if (total == 0) 0 else withWebsite * 100 / total
 
     fun summary(): String = when {
         total == 0 -> "OpenStreetMap knows none in $place. Check the spelling, or use the local name of the city."
         total < 10 -> "Only $total are on the map in $place. That is too few for a conclusion."
+        capped -> "More than $total on the map in $place. Of the $total that were counted, $withWebsite list a website ($share%)."
         else -> "$total on the map in $place. $withWebsite of them list a website ($share%)."
     }
 }
@@ -17,7 +18,7 @@ data class MarketCount(val place: String, val trade: String, val total: Int, val
 /** Counts businesses on OpenStreetMap. Free, without an account. It reads business names only, no people and no phone numbers. */
 object MarketResearch {
     const val URL = "https://overpass-api.de/api/interpreter"
-    private const val MOST = 600
+    const val MOST = 600
 
     val TRADES = listOf(
         Trade("Restaurants", "\"amenity\"=\"restaurant\""), Trade("Cafés", "\"amenity\"=\"cafe\""), Trade("Jewellery shops", "\"shop\"=\"jewelry\""),
@@ -33,9 +34,10 @@ object MarketResearch {
     }
 
     fun parse(json: String, place: String, trade: Trade, now: Long): MarketCount {
-        val shops = JSONObject(json).getJSONArray("elements").objects().mapNotNull { it.optJSONObject("tags") }.distinctBy { it.optString("name").lowercase() }
+        val found = JSONObject(json).getJSONArray("elements").objects()
+        val shops = found.mapNotNull { it.optJSONObject("tags") }.distinctBy { it.optString("name").lowercase() }
         val (with, without) = shops.partition { t -> listOf("website", "contact:website", "url").any { t.optString(it).isNotBlank() } }
-        return MarketCount(place.trim(), trade.label, shops.size, with.size, without.map { it.getString("name") }.sorted().take(30), now)
+        return MarketCount(place.trim(), trade.label, shops.size, with.size, without.map { it.getString("name") }.distinctBy { it.lowercase() }.sorted().take(30), now, found.size >= MOST)
     }
 
     const val NOTE = "OpenStreetMap is kept by volunteers. A missing website can also mean that nobody entered it, so look before you call. Data © OpenStreetMap contributors."

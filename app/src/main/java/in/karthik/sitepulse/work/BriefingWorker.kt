@@ -12,12 +12,17 @@ import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.Briefing
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.BackendClient
+import `in`.karthik.sitepulse.data.BackendStore
+import `in`.karthik.sitepulse.data.BusinessNumbers
 import `in`.karthik.sitepulse.data.QuotaStore
 import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.SiteStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Duration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
@@ -27,10 +32,19 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val agents = AgentStore(PrefsKeyValueStore(applicationContext, "agents"))
         if (!agents.mayRun(Agent.BRIEFING)) return Result.success()
         val now = System.currentTimeMillis()
+        refresh(now)
         val text = Briefing.write(SiteStore(applicationContext), now, business(now))
         Notifier.showBriefing(applicationContext, text)
         agents.log(AgentRun(Agent.BRIEFING, now, true, text.lineSequence().first(), "Schedule"))
         return Result.success()
+    }
+
+    /** Once a day: measured limits from the backend, and sales from the owner's system. Old values stay when a request fails. */
+    private suspend fun refresh(now: Long) = withContext(Dispatchers.IO) {
+        runCatching {
+            BackendStore(applicationContext).connection()?.let { QuotaStore(PrefsKeyValueStore(applicationContext, "quotas")).apply(BackendClient(it).usage().first, now) }
+        }
+        runCatching { SalesLink.fetch(applicationContext, now) }
     }
 
     /** Sales lines appear only when there is something to do. */
@@ -41,6 +55,8 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
         return buildList {
             if (due.isNotEmpty()) add("Follow up today: " + due.take(5).joinToString { it.name } + ".")
             if (sales.leads().isNotEmpty() && now - backup > 14 * 86_400_000L) add("Your leads have no backup from the last two weeks. Save one under More > Backup.")
+            if (SalesLink.address(applicationContext) != null) PrefsKeyValueStore(applicationContext, "business").get("last")
+                ?.let { runCatching { BusinessNumbers.parse(it).change() }.getOrNull() }?.let { add("Sales in $it.") }
             QuotaStore(PrefsKeyValueStore(applicationContext, "quotas")).all().filter { (it.percent ?: 0) >= 75 && !it.stale(now) }
                 .forEach { add("${it.provider}: ${it.percent}% of the free limit is used.") }
         }

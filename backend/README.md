@@ -71,6 +71,8 @@ None is needed for monitoring. Every token should be read-only, except the GitHu
 | `FCM_CREDENTIALS_JSON`, `FCM_APP_ID`, `FCM_API_KEY`, `FCM_SENDER_ID` | Instant push, see `docs/PUSH_SETUP.md` |
 | `VERCEL_READ_TOKEN`, `VERCEL_TEAM_ID` | Deployments in the app, and the check after each update |
 | `GITHUB_REPOS` | Comma-separated repositories whose workflow runs are shown |
+| `NEON_API_KEY` | Measured compute time and traffic of Neon. Storage is measured without it. Neon keys can change things too, so leave this out if in doubt |
+| `OCI_TENANCY`, `OCI_USER`, `OCI_FINGERPRINT`, `OCI_PRIVATE_KEY`, `OCI_REGION`, `OCI_COMPARTMENT` | State of Oracle servers. Use a separate user in a group with only the policy `Allow group site-pulse to inspect instances in tenancy` |
 | `DEVELOPER_REPOS` | Repositories the AI developer may prepare draft pull requests for. Needs `GITHUB_TOKEN` with contents and pull request access to exactly these, and an AI provider |
 
 Limits of the AI developer: it reads only files you name, refuses workflows, migrations, `.env` files, keys and `vercel.json`,

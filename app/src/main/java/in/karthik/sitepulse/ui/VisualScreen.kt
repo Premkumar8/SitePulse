@@ -128,7 +128,7 @@ fun VisualScreen(site: Site, store: SiteStore, backend: BackendStore, onClose: (
                             reload(siteId!!)
                             selected = result
                         }
-                    }) { Text(if (busy) "Working…" else "Inspect now") }
+                    }) { Text(tr(if (busy) "Working…" else "Inspect now")) }
                 }
                 Caption(if (history.isEmpty()) "No inspections yet" else "Inspection history")
                 history.forEach { item ->

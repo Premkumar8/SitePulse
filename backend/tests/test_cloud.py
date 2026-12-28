@@ -78,7 +78,7 @@ def test_cloud_overview_shows_missing_tokens_honestly(services, api, vercel):
     assert answer["vercel"]["items"][0]["commit"] == "abcdef1"
     services.cloud.vercel = Vercel("")
     assert api.get("/v1/cloud").json()["vercel"] == {"items": [], "error": "No access token is configured"}
-    assert "Not connected" in answer["oracle"]["error"]
+    assert answer["oracle"] == {"items": [], "error": "Oracle access is not configured"}
     assert api.get("/v1/cloud", headers={"Authorization": "Bearer x"}).status_code == 401
 
 
@@ -164,3 +164,55 @@ def test_developer_reject_and_emergency_stop(api, repo):
 
 def test_developer_is_off_without_settings(api):
     assert ask(api).status_code == 409
+
+
+def oracle(handler, **changes):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    from sitepulse.oracle import Oracle
+    key = rsa.generate_private_key(65537, 2048)
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    values = {"tenancy": "ocid1.tenancy.oc1..t", "user": "ocid1.user.oc1..u", "fingerprint": "aa:bb", "key": pem.replace("\n", "\\n"), "region": "eu-milan-1"} | changes
+    return key, Oracle(**values, client=client_for(handler))
+
+
+def test_oracle_request_is_signed_and_read_only():
+    import re
+
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(200, json=[{"displayName": "vm", "lifecycleState": "RUNNING", "shape": "E2.1.Micro"}, {"displayName": "old", "lifecycleState": "TERMINATED"}])
+
+    key, cloud = oracle(handler)
+    assert cloud.instances() == [{"name": "vm", "status": "RUNNING", "shape": "E2.1.Micro"}]
+    request = seen[0]
+    assert request.method == "GET" and request.url.host == "iaas.eu-milan-1.oraclecloud.com"
+    header = request.headers["authorization"]
+    assert 'keyId="ocid1.tenancy.oc1..t/ocid1.user.oc1..u/aa:bb"' in header
+    text = f"date: {request.headers['date']}\n(request-target): get {request.url.raw_path.decode()}\nhost: {request.headers['host']}"
+    key.public_key().verify(base64.b64decode(re.search(r'signature="([^"]+)"', header)[1]), text.encode(), padding.PKCS1v15(), hashes.SHA256())
+
+
+@pytest.mark.parametrize("changes, message", [({"region": "evil.example/"}, "region"), ({"key": "nonsense"}, "key"), ({"user": ""}, "not configured")])
+def test_oracle_reports_wrong_settings_without_sending(changes, message):
+    from sitepulse.providers import ProviderError
+    _, cloud = oracle(lambda r: pytest.fail("no request expected"), **changes)
+    with pytest.raises(ProviderError, match=message):
+        cloud.instances()
+
+
+def test_usage_is_measured_and_gaps_are_named(services, api):
+    from sitepulse.usage import Usage
+    first = api.get("/v1/usage").json()
+    assert ("neon-storage" in [i["id"] for i in first["items"]]) == services.db.is_postgres
+    assert "NEON_API_KEY" in first["errors"][0]
+    services.usage = Usage(services.db, "k", "p1", client_for(lambda r: httpx.Response(200, json={"project": {"compute_time_seconds": 270000, "data_transfer_bytes": 2_500_000_000}})))
+    values = {i["id"]: i["used"] for i in api.get("/v1/usage").json()["items"]}
+    assert values["neon"] == 75.0 and values["neon-transfer"] == 2.5
+    services.usage = Usage(services.db, "k", "p1", client_for(lambda r: httpx.Response(200, json={})))
+    assert "unknown format" in api.get("/v1/usage").json()["errors"][0]

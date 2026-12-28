@@ -6,6 +6,7 @@ Nothing here can change, buy, pause or delete anything: every request is a GET.
 import json
 from datetime import datetime
 
+from .oracle import Oracle
 from .providers import GitHub, Http, ProviderError, Supabase
 
 SLOWER_FACTOR, SLOWER_MS = 1.5, 700
@@ -29,7 +30,8 @@ class Vercel:
 
 
 class CloudAccounts:
-    def __init__(self, vercel: Vercel, supabase: Supabase, github: GitHub):
+    def __init__(self, vercel: Vercel, supabase: Supabase, github: GitHub, oracle: Oracle):
+        self.oracle = oracle
         self.vercel, self._supabase, self._github = vercel, supabase, github
 
     def overview(self, repos: list[str]) -> dict:
@@ -55,7 +57,7 @@ class CloudAccounts:
             return sorted(rows, key=lambda r: -r["created_at"])
 
         return {"vercel": ask(self.vercel.deployments), "supabase": ask(projects), "github": ask(runs),
-                "oracle": {"items": [], "error": "Not connected. The visual inspector is the only service used on the Oracle server"}}
+                "oracle": ask(self.oracle.instances)}
 
 
 class DeploymentGuardian:

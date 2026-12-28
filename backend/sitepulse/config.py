@@ -21,6 +21,16 @@ class Config:
     # Read-only token, and the team id for accounts that belong to a team.
     vercel_token: str = field(default_factory=lambda: _env("VERCEL_READ_TOKEN"), repr=False)
     vercel_team: str = field(default_factory=lambda: _env("VERCEL_TEAM_ID"))
+    # A Neon key can do more than read, so it is optional. The project id is filled in by the Vercel integration.
+    neon_api_key: str = field(default_factory=lambda: _env("NEON_API_KEY"), repr=False)
+    neon_project: str = field(default_factory=lambda: _env("NEON_PROJECT_ID"))
+    # An Oracle user that may only inspect instances.
+    oci_tenancy: str = field(default_factory=lambda: _env("OCI_TENANCY"))
+    oci_user: str = field(default_factory=lambda: _env("OCI_USER"))
+    oci_fingerprint: str = field(default_factory=lambda: _env("OCI_FINGERPRINT"))
+    oci_key: str = field(default_factory=lambda: _env("OCI_PRIVATE_KEY"), repr=False)
+    oci_region: str = field(default_factory=lambda: _env("OCI_REGION"))
+    oci_compartment: str = field(default_factory=lambda: _env("OCI_COMPARTMENT"))
     # Repositories shown in the app, and separately those the developer agent may prepare changes for.
     github_repos: str = field(default_factory=lambda: _env("GITHUB_REPOS"))
     developer_repos: str = field(default_factory=lambda: _env("DEVELOPER_REPOS"))

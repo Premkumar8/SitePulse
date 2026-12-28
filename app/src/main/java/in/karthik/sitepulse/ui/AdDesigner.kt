@@ -144,8 +144,8 @@ fun AdDesigner(product: Product?, company: Company, onBack: () -> Unit) {
         if (link == null) Caption("For a QR code, add a web page to the software or a phone number with country code to your business.")
         else SwitchRow("QR code to ${if (link.startsWith("https://wa.me")) "your WhatsApp" else "the web page"}", qr) { qr = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { if (content.picture == null) picture.launch("image/*") else content = content.copy(picture = null) }) { Text(if (content.picture == null) "Add picture" else "Remove picture") }
-            OutlinedButton(onClick = { if (content.logo == null) logo.launch("image/*") else content = content.copy(logo = null) }) { Text(if (content.logo == null) "Add logo" else "Remove logo") }
+            OutlinedButton(onClick = { if (content.picture == null) picture.launch("image/*") else content = content.copy(picture = null) }) { Text(tr(if (content.picture == null) "Add picture" else "Remove picture")) }
+            OutlinedButton(onClick = { if (content.logo == null) logo.launch("image/*") else content = content.copy(logo = null) }) { Text(tr(if (content.logo == null) "Add logo" else "Remove logo")) }
         }
         if (content.picture != null) SwitchRow("Show the picture on a phone", content.phone) { content = content.copy(phone = it) }
         Caption("Use only screenshots you may show in public, without customer data.")

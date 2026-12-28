@@ -33,6 +33,12 @@ class QuotaStore(private val kv: KeyValueStore) {
         write(if (list.any { it.id == quota.id }) list.map { if (it.id == quota.id) quota else it } else list + quota)
     }
 
+    /** Writes measured values. Limits stay as the owner entered them. */
+    fun apply(values: List<Triple<String, Double, String>>, now: Long) = values.forEach { (id, used, unit) ->
+        val old = all().firstOrNull { it.id == id } ?: Quota(id, "Neon", if (id == "neon-storage") "Database size" else "Traffic this month", null, null, unit, null, "https://console.neon.tech")
+        if (old.unit == unit) save(old.copy(used = used, updatedAt = now))
+    }
+
     fun remove(id: String) = write(all().filter { it.id != id })
 
     private fun write(list: List<Quota>) = kv.put("quotas", JSONArray().also { a ->

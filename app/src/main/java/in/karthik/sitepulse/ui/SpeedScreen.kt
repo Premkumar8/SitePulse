@@ -68,7 +68,7 @@ fun SpeedScreen(site: Site, speeds: SpeedStore, onClose: () -> Unit) {
 
     FormPage("Page speed", onClose) {
         Caption(site.name)
-        Button(enabled = !active, onClick = { error = null; active = true; run++ }) { Text(if (active) "Measuring…" else "Measure now") }
+        Button(enabled = !active, onClick = { error = null; active = true; run++ }) { Text(tr(if (active) "Measuring…" else "Measure now")) }
         Caption("Loads the page once without cache in this phone's browser, on the connection you have now. Results from Wi-Fi and mobile data differ.")
         error?.let { BodyText(it, Palette.Coral) }
         if (active) {

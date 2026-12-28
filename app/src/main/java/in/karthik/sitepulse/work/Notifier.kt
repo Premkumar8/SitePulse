@@ -15,7 +15,9 @@ import `in`.karthik.sitepulse.MainActivity
 import `in`.karthik.sitepulse.R
 import `in`.karthik.sitepulse.data.Alert
 import `in`.karthik.sitepulse.data.AlertStore
+import `in`.karthik.sitepulse.data.AppLanguage
 import `in`.karthik.sitepulse.data.Arrival
+import `in`.karthik.sitepulse.data.Words
 import `in`.karthik.sitepulse.data.BackendNotification
 import `in`.karthik.sitepulse.data.Delivery
 import `in`.karthik.sitepulse.data.IncidentChange
@@ -118,6 +120,9 @@ object Notifier {
     private fun post(context: Context, id: Int, title: String, text: String, incidentId: String?, channel: String = CHANNEL_MONITORING): Boolean {
         if (!canNotify(context)) return false
         createChannels(context)
+        val language = AppLanguage.entries.firstOrNull { it.name == context.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("language", null) } ?: AppLanguage.ENGLISH
+        val shownTitle = Words.alert(title, language)
+        val shownText = Words.alert(text, language)
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(EXTRA_INCIDENT_ID, incidentId)
@@ -125,9 +130,9 @@ object Notifier {
         val open = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentTitle(shownTitle)
+            .setContentText(shownText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(shownText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)
             .setAutoCancel(true)

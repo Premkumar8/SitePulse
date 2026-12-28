@@ -181,8 +181,14 @@ class BackendClient(private val connection: BackendConnection, private val http:
             part("vercel", "Vercel") { Triple(it.getString("project"), listOf(it.getString("state").lowercase(), it.optString("commit")).filter(String::isNotBlank).joinToString(", "), it.millis("created_at")) },
             part("supabase", "Supabase") { Triple(it.getString("name"), it.getString("status").lowercase().replace('_', ' '), null) },
             part("github", "GitHub") { Triple("${it.getString("repo")}: ${it.getString("name")}", it.getString("status"), it.millis("created_at")) },
-            part("oracle", "Oracle Cloud") { Triple("", "", null) },
+            part("oracle", "Oracle Cloud") { Triple(it.getString("name"), listOf(it.getString("status").lowercase(), it.optString("shape")).filter(String::isNotBlank).joinToString(", "), null) },
         )
+    }
+
+    /** Measured values by quota id, and reasons for missing ones. */
+    fun usage(): Pair<List<Triple<String, Double, String>>, List<String>> = JSONObject(call("GET", "/v1/usage")).let { o ->
+        val errors = o.getJSONArray("errors")
+        o.getJSONArray("items").objects().map { Triple(it.getString("id"), it.getDouble("used"), it.getString("unit")) } to (0 until errors.length()).map(errors::getString)
     }
 
     /** Vercel project per backend website id, and the checks after deployments. */

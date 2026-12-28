@@ -90,8 +90,8 @@ fun NotificationsScreen(alerts: AlertStore, sites: List<Site>, onOpen: (Alert) -
                     })
                     Caption("${formatTime(alert.at)}, ${alert.source}")
                 }
-                Text(alert.title, color = Palette.Strong, fontWeight = if (alert.read) FontWeight.Normal else FontWeight.Bold)
-                if (alert.body.isNotBlank()) BodyText(alert.body)
+                Text(`in`.karthik.sitepulse.data.Words.alert(alert.title, appLanguage), color = Palette.Strong, fontWeight = if (alert.read) FontWeight.Normal else FontWeight.Bold)
+                if (alert.body.isNotBlank()) BodyText(`in`.karthik.sitepulse.data.Words.alert(alert.body, appLanguage))
                 alert.arrival?.let { Caption(it) }
                 if (alert.delivery != Delivery.SHOWN) Caption(alert.delivery.label)
             }

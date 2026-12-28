@@ -132,7 +132,7 @@ fun ProfileEditor(profile: SiteProfile, onSave: (SiteProfile) -> Unit, onCancel:
 fun Field(label: String, value: String, number: Boolean = false, onChange: (String) -> Unit) = OutlinedTextField(
     value = value,
     onValueChange = onChange,
-    label = { Text(label) },
+    label = { Text(tr(label)) },
     singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
     modifier = Modifier.fillMaxWidth(),
@@ -140,7 +140,7 @@ fun Field(label: String, value: String, number: Boolean = false, onChange: (Stri
 
 @Composable
 fun SecretField(label: String, value: String, onChange: (String) -> Unit) = OutlinedTextField(
-    value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
+    value = value, onValueChange = onChange, label = { Text(tr(label)) }, singleLine = true,
     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
 )
