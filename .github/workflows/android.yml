@@ -2,6 +2,7 @@ name: Build Site Pulse APK
 
 on:
   push:
+    paths-ignore: ['.github/developer-request.json']
   pull_request:
   workflow_dispatch:
 
@@ -10,6 +11,8 @@ permissions:
 
 jobs:
   build:
+    # Drafts of the AI developer never reach the signing key and never become a release. Their tests run in developer.yml.
+    if: ${{ !startsWith(github.head_ref || github.ref_name, 'site-pulse/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:

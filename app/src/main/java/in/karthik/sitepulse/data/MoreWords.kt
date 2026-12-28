@@ -271,6 +271,9 @@ Remove the connection ¦ இணைப்பை அகற்று ¦ Rimuovi il 
 """
 
     private const val PLAN = """
+Free, without a key ¦ இலவசம், சாவி தேவையில்லை ¦ Gratis, senza chiave
+For the Site Pulse code itself. An open AI model runs on GitHub, so nothing is sent to an AI provider. You start it and approve it on GitHub. ¦ Site Pulse நிரலுக்கு மட்டும். திறந்த AI மாதிரி GitHub-இல் இயங்கும், அதனால் AI சேவைக்கு எதுவும் அனுப்பப்படாது. நீங்கள் GitHub-இல் தொடங்கி அனுமதிக்கிறீர்கள். ¦ Per il codice di Site Pulse stesso. Un modello AI aperto gira su GitHub, quindi nulla viene inviato a un fornitore AI. Lo avvii e lo approvi su GitHub.
+Open on GitHub ¦ GitHub-இல் திற ¦ Apri su GitHub
 Dependency map ¦ சார்பு வரைபடம் ¦ Mappa delle dipendenze
 Everything this website needs, and what is broken. ¦ இந்தத் தளத்துக்குத் தேவையான அனைத்தும், எது பழுது என்பதும். ¦ Tutto ciò che serve a questo sito, e che cosa è rotto.
 No check history yet ¦ இன்னும் சோதனை வரலாறு இல்லை ¦ Ancora nessuna cronologia

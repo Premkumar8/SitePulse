@@ -32,9 +32,11 @@ class AiUnavailable(Exception):
 class AiRouter:
     """provider is "anthropic", or "openai" for every OpenAI-compatible service: OpenAI, Gemini, Groq, or your own Ollama."""
 
-    def __init__(self, provider: str, base_url: str, key: str, model: str, client: httpx.Client | None = None):
+    def __init__(self, provider: str, base_url: str, key: str, model: str, client: httpx.Client | None = None,
+                 long_timeout: float = 90, json_mode: bool = False):
         self._provider, self._base, self._key, self._model = provider, base_url.rstrip("/"), key, model
         self._client = client or httpx.Client(timeout=20)
+        self._long_timeout, self._json_mode = long_timeout, json_mode
 
     @property
     def configured(self) -> bool:
@@ -52,7 +54,7 @@ class AiRouter:
 
     def complete(self, system: str, text: str, max_tokens: int = 4000) -> dict:
         """For a task that the owner started by hand. The caller decides what may be sent."""
-        return self._ask(system, text, max_tokens, timeout=90)
+        return self._ask(system, text, max_tokens, timeout=self._long_timeout)
 
     def _ask(self, system: str, text: str, max_tokens: int, timeout: float = 20) -> dict:
         try:
@@ -65,11 +67,11 @@ class AiRouter:
             else:
                 headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
                 response = self._client.post(f"{self._base}/chat/completions", headers=headers, timeout=timeout,
-                                             json={"model": self._model, "messages": [{"role": "system", "content": system},
-                                                                                       {"role": "user", "content": text}]})
+                                             json={"model": self._model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}]}
+                                             | ({"response_format": {"type": "json_object"}, "temperature": 0} if self._json_mode else {}))
                 response.raise_for_status()
                 answer = response.json()["choices"][0]["message"]["content"]
-            result = json.loads(answer[answer.index("{"):answer.rindex("}") + 1])
+            result = json.loads(answer[answer.index("{"):answer.rindex("}") + 1], strict=False)  # small models write real line breaks inside texts
             if not isinstance(result, dict):
                 raise ValueError("not an object")
             return result

@@ -167,6 +167,11 @@ fun DeveloperScreen(backend: BackendStore, onConnect: () -> Unit, onClose: () ->
 
     FormPage("AI developer", onClose) {
         Caption("Describe a small change. The AI suggests it, you read it, and only your approval opens a draft pull request on GitHub. It cannot merge or publish.")
+        Panel {
+            PanelTitle("Free, without a key")
+            Caption("For the Site Pulse code itself. An open AI model runs on GitHub, so nothing is sent to an AI provider. You start it and approve it on GitHub.")
+            OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FREE_DEVELOPER))) }) { Text(tr("Open on GitHub")) }
+        }
         if (client == null) { Button(onClick = onConnect) { Text(tr("Connect the backend")) }; return@FormPage }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         message?.let { BodyText(it, Palette.Amber) }
@@ -209,3 +214,5 @@ fun DeveloperScreen(backend: BackendStore, onConnect: () -> Unit, onClose: () ->
         }
     }
 }
+
+private const val FREE_DEVELOPER = "https://github.com/Premkumar8/SitePulse/actions/workflows/developer.yml"
