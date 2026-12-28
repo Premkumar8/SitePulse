@@ -10,7 +10,7 @@ Updated 2026-12-28. Branch `feature/milestones-core`, based on `main` + `feature
 - Placeholder: AI Agents. It says "Not connected" and is not counted as a feature.
 
 ## Waiting for you
-1. Decide about the watchdog: it runs every 4 to 8 hours instead of hourly (MILESTONES.md, milestone 3).
+1. Postponed by you: the watchdog. it runs every 4 to 8 hours instead of hourly (MILESTONES.md, milestone 3).
 2. Marketing: enter your business name and phone, and the real features of the Jewellery CRM, ERP and AI products.
 3. Firebase project, for instant push.
 4. Optional: an AI provider key, and read-only tokens for Vercel, Supabase and private GitHub repositories, entered in Vercel.

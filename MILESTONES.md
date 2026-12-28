@@ -19,11 +19,11 @@
 | 12 | Marketing studio | [~] no social accounts or analytics |
 | 13 | Advertisement generator | [~] everything except video |
 | 14 | Social media | [!] needs developer apps and reviews at Meta and LinkedIn. Sharing by hand works |
-| 15 | One-tap campaign | [x] English and Tamil |
+| 15 | One-tap campaign | [x] English, Tamil, Tanglish, Hindi and Italian |
 | 16 | Leads and quotations | [x] |
 | 17 | Business opportunity agent | [~] fixed list of ideas, no research |
 | 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
-| 19 | Premium features | [~] home screen widget, maintenance mode, check everything |
+| 19 | Premium features | [~] widget, maintenance mode, check everything, demo, business health, past incidents |
 | 20 | Production quality | [~] language and AI provider settings open |
 
 ## 1. Website Doctor
@@ -115,6 +115,13 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Text at 1.6 times the normal size looked at on three screens
 - [ ] App language: all texts are still written in the code, in English
 
+## Build 46: parts of 11, 12, 15 and 19
+- [x] Demo for customers: invented `.example` websites in memory, checked by the real engine. It cannot read or change real data
+- [x] Business health: websites, renewals, sales, marketing and backup side by side, with what to do first. No total score on purpose
+- [x] Similar past incidents: how often, how long it usually lasted, and your own notes about what solved it
+- [x] Campaigns also in Italian, Hindi and Tanglish. Not yet read by a native speaker
+- [ ] Of 19: journey testing, comparison slider for customers, portfolio, presentations, case studies, release announcements
+
 ## Next task
-Milestone 19: demo mode with clearly marked sample data, business health, similar past incidents. Then the languages in 12 and 20.
-Milestones 7, 8 and the deployment part of 9 need tokens or an AI key first.
+Milestone 19: portfolio, case studies and presentations from real data, with permission per customer. Then 13: carousels and device mockups.
+Milestones 7, 8 and the deployment part of 9 need tokens or an AI key first. The watchdog decision (milestone 3) is postponed by the owner.

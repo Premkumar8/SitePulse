@@ -85,7 +85,7 @@ find_text "Last background check: "; shot 11-background
 if dump | grep -qE "Last background check: [0-9]"; then pass "background check ran"; else fail "background check ran"; fi
 adb shell am force-stop $APP; start 4; tap "More"
 for _ in 1 2 3 4 5 6 7 8; do dump | grep -qF 'text="Light"' && break; adb shell input swipe 540 1500 540 1000 300; sleep 1; done
-tap "Light"; sees "Keep history for"; shot 24-light-more; tap "Home"; shot 25-light-home; tap "Amutha Surabi"; shot 26-light-site; tap "Marketing"; shot 27-light-marketing
+tap "Light"; find_text "Keep history for"; sees "Keep history for"; shot 24-light-more; tap "Home"; shot 25-light-home; tap "Amutha Surabi"; shot 26-light-site; tap "Marketing"; shot 27-light-marketing
 tap "AI Agents"; tap "Generate my report"; sleep 3; shot 28-light-assistant
 adb shell settings put system font_scale 1.6; sleep 4; start 4; tap "Home"; shot 29-large-home; tap "Amutha Surabi"; shot 30-large-site; tap "Marketing"; shot 31-large-marketing; tap "More"; shot 32-large-more
 alive "works with large text"; adb shell settings put system font_scale 1.0; sleep 3

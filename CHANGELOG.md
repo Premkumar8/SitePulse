@@ -2,6 +2,7 @@
 
 ## Unreleased (feature/milestones-core)
 ### Added
+- Demo for customers, business health, similar past incidents with notes, campaigns in Italian, Hindi and Tanglish
 - Light mode, limit for how long history is kept, names for screen readers
 - Domain expiry with reminders, page speed test, backup and restore, home screen widget, business ideas
 - Marketing: software catalogue, one-tap campaigns in English and Tamil, ad designer with 15 templates, leads, PDF quotations
