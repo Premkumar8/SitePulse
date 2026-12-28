@@ -173,6 +173,18 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 Caption("Totals and trends from a CSV export.")
             }
         }
+        item {
+            Panel(onClick = { onOpen(Page.Opportunities) }) {
+                PanelTitle("Business ideas")
+                Caption("What you could sell next with the software you already have.")
+            }
+        }
+        item {
+            Panel(onClick = { onOpen(Page.Research) }) {
+                PanelTitle("Market research")
+                Caption("How many businesses in a city have no website yet?")
+            }
+        }
         item { Caption("Software you sell") }
         items(products, key = { it.id }) { product ->
             Panel {
@@ -189,18 +201,6 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
             }
         }
         item { OutlinedButton(onClick = { onOpen(Page.EditProduct(null)) }) { Text(tr("Add software")) } }
-        item {
-            Panel(onClick = { onOpen(Page.Opportunities) }) {
-                PanelTitle("Business ideas")
-                Caption("What you could sell next with the software you already have.")
-            }
-        }
-        item {
-            Panel(onClick = { onOpen(Page.Research) }) {
-                PanelTitle("Market research")
-                Caption("How many businesses in a city have no website yet?")
-            }
-        }
         item { Caption(if (campaigns.isEmpty()) "No campaigns yet" else "Campaigns") }
         items(campaigns, key = { it.id }) { campaign ->
             Panel(onClick = { onOpen(Page.Show(campaign.id)) }) {
