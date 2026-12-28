@@ -2,6 +2,15 @@
 
 ## Unreleased (feature/milestones-core)
 ### Added
+- Demo recording with consent, guided tour, stop and export
+- Social media: accounts, drafts, preview, approval, scheduling. Publishing is off by default (backend update needed)
+- Campaign analytics, source and campaign of each lead, table export
+- Business ideas scored with your software, your leads and counts of businesses
+- Time machine, dependency map, problems shortly after an update
+- Reports: briefing archive and PDF. The briefing names approvals, today's posts and new leads
+- Assistant: campaigns, advertisements, leads, business report, ideas, reading aloud
+- Google Lighthouse on request, build logs, domains, pull requests, package alerts, open invoices, stock
+- Charts, refresh by pulling, app version, about 170 more texts in Tamil and Italian
 - Alerts that reach a closed app: exact timer after each backend check, restart handling, optional live watch, measured arrivals, closed-app test
 - Backend and app are ready for Firebase push. The message carries no website names
 - Deployment guardian, cloud accounts, AI developer with approval (backend update needed)

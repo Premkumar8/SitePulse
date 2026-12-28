@@ -9,22 +9,22 @@
 | 2 | Visual inspector | [~] live. The product check and the look after deployments are written and tested, not yet on the server |
 | 3 | Self-healing recovery | [x] through `ams-watch.yml`. Direct recovery by the backend stays off on purpose |
 | 4 | Cloud backend | [x] live on Vercel with Neon, phone paired (reported by the owner, 2026-12-27) |
-| 5 | Notifications | [~] closed-app alerts on an Android 12 emulator, see below. Not yet proven on the OnePlus 7. Instant push needs a Firebase project |
-| 6 | AI agent control center | [x] AI provider optional and not connected |
-| 7 | Cloud provider management | [~] Vercel, Supabase, GitHub and Oracle, tested with simulated providers. Needs read-only tokens. Oracle also needs a backend update |
-| 8 | AI developer agent | [~] written, tested with a simulated repository and AI. Live, needs a token and an AI provider |
-| 9 | Performance and deployment guardians | [~] page speed works. Deployment guardian tested with simulated deployments, needs a token |
-| 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check, free limits. Neon is measured after a backend update, the others are entered by hand |
-| 11 | Business intelligence | [~] leads, CSV files, and a sales export at a web address. No real system connected yet |
-| 12 | Marketing studio | [~] results entered by hand. No social accounts |
+| 5 | Notifications | [~] closed-app alerts proven on an Android 12 emulator. Firebase is configured on production (owner's report, 28 December 2026: validate-only 200, paired config 200, unpaired 401). A real push on the OnePlus 7 is deferred by the owner |
+| 6 | AI agent control center | [x] every sentence of the plan is understood, answers can be read aloud. The AI provider is optional. Local Qwen passed two router checks (owner's report), no cloud AI is configured |
+| 7 | Cloud provider management | [~] Vercel with domains and build logs, GitHub with pull requests, releases and package alerts, Supabase, Oracle. Tested with simulated providers. Needs read-only tokens |
+| 8 | AI developer agent | [~] file list, suggestion, approval, draft pull request, test results. Tested with a simulated repository and AI. An offline preview with local Qwen passed (owner's report) |
+| 9 | Performance and deployment guardians | [~] page speed, Google Lighthouse on request, problems shortly after an update. The deployment guardian needs a Vercel token |
+| 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check, free limits. Neon is measured, the others are entered by hand. Spending is not read from any provider |
+| 11 | Business intelligence | [~] leads, sales, open invoices and stock from CSV files, and a sales export at a web address. No real system connected yet |
+| 12 | Marketing studio | [x] catalogue, campaigns, designer, calendar, leads and campaign analytics. Social accounts are milestone 14 |
 | 13 | Advertisement generator | [x] pictures, PDF and silent video |
-| 14 | Social media | [!] needs developer apps and reviews at Meta and LinkedIn. Sharing by hand works |
+| 14 | Social media | [~] accounts, drafts, preview, approval, scheduling, sending and numbers are written and tested with simulated networks. No post was ever sent. [!] Needs your developer apps, and reviews by Meta |
 | 15 | One-tap campaign | [x] English, Tamil, Tanglish, Hindi and Italian |
 | 16 | Leads and quotations | [x] |
-| 17 | Business opportunity agent | [~] ideas, and counts of businesses from OpenStreetMap |
-| 18 | Voice and briefing | [~] voice input and briefing exist, not yet tried on a real phone |
-| 19 | Premium features | [~] demo recording open. Use the screen recorder of the phone |
-| 20 | Production quality | [~] Tamil and Italian for menus, buttons and alerts. Not yet read by a second speaker. Open: merge into `main` and a release that is not a pre-release |
+| 17 | Business opportunity agent | [x] ideas compared with your software, your leads and counts of businesses, each reason marked as measured, own data or estimate |
+| 18 | Voice and briefing | [~] English and Tamil commands, reading aloud, briefing with archive and PDF. Speech itself not yet tried on a real phone |
+| 19 | Premium features | [x] all 15 features exist, including time machine, dependency map and demo recording. Before and after pictures were not tried with real pictures |
+| 20 | Production quality | [~] open: test on the OnePlus 7 and language review (both deferred by the owner), merge into `main`, a release that is not a pre-release |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
@@ -73,19 +73,19 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Phone alerts for its own incidents, with a link to the incident, and a test button
 - [x] Backend queue with severity, duplicate suppression and quiet hours. The phone collects it with each background check
 - [x] Firebase sender on the backend (signature and message tested against a simulated Google server)
-- [!] Real push: needs a Firebase project, `google-services.json` in the app build, and a test on your phone
+- [~] Real push: Firebase works on production (owner's report). No file is needed in the app, it gets the public settings after pairing. The test on the phone is deferred
 - [x] Notification centre: history with read state, quiet hours, settings per website, one sound when phone and backend report the same outage (unit tests, emulator)
 
 ## 6. AI agent control center
 - [x] Assistant that understands the requested English and Tamil commands without any AI provider, and answers from real checks (unit tests, emulator)
-- [x] It can only choose from 11 fixed tools, and names the tool it ran. Unknown sentences do nothing
-- [x] Five agents with switch, status, last and next run, success count, permissions, activity log and a pause for all
+- [x] It can only choose from 16 fixed tools, and names the tool it ran. Unknown sentences do nothing
+- [x] Seven agents with switch, status, last and next run, success count, permissions, activity log and a pause for all
 - [x] Optional AI provider on the backend: OpenAI-compatible (OpenAI, Gemini, Groq, Ollama) or Anthropic. It gets the sentence and website names only, with a daily limit (backend tests with simulated providers)
 - [!] Ollama on the laptop cannot be reached from Vercel. It works only with a backend that runs where it can reach the laptop privately
 
 ## 7. Cloud providers
 - [x] GitHub: runs, commits, releases, app update check, for public repositories and without a token (tests with real answers downloaded in CI)
-- [!] Private repositories, Vercel, Supabase and Oracle data: need read-only tokens on the backend, and their screens are not built
+- [!] Private repositories, Vercel, Supabase and Oracle data: need read-only tokens on the backend, see below
 
 ## 12, 13 and 15. Marketing
 - [x] Software catalogue. Campaigns state only features you confirmed
@@ -149,7 +149,7 @@ stay paused that long. Every one of those runs succeeded.
 - [x] Force stop: nothing arrives, the missed alert appears after opening. Restart: the timer returns after the first unlock
 - [x] Live watch keeps running after the app is swiped away
 - [~] OnePlus 7: only the owner can test it there
-- [!] Instant push: code is ready in the app and the backend, see docs/PUSH_SETUP.md. Never run against real Firebase
+- [~] Instant push: configured on production on 28 December 2026 (owner's report). A push on a real phone was not tested yet
 
 ### Other milestones
 - [x] Video from slides, made on the phone. The file was read back outside the app: H.264, 720 x 1280, 30 s, 450 frames
@@ -169,5 +169,37 @@ stay paused that long. Every one of those runs succeeded.
 - [~] Oracle: signed requests verified against the public key in a test, never sent to Oracle
 - [~] Neon usage: tested with simulated answers
 
+## Audit against the original plan, 28 December 2026
+The plan was read line by line and every item was searched in the code, not in this tracker. These items had no code at all, and were built:
+
+| Milestone | Was missing | Proof now |
+|---|---|---|
+| 5 | Separate channel for marketing alerts | compiled |
+| 6, 18 | Commands for campaigns, advertisements, leads and business reports. "Why is LeadAI down?" was almost answered with leads, a test caught it | unit tests, emulator |
+| 7 | Build logs, domains, pull requests, releases, package alerts | backend tests, simulated providers |
+| 8 | File list, test results of a draft | backend tests, simulated provider |
+| 9 | Lighthouse, incidents compared with updates | unit and backend tests. Google itself was not asked |
+| 11 | Open invoices, stock | unit tests |
+| 12 | Campaign analytics, source of a lead | unit tests, emulator |
+| 14 | Everything except sharing by hand | backend tests, emulator against a simulated Facebook |
+| 15 | Country and platforms of a campaign | compiled |
+| 17 | Research and scoring | unit tests, emulator |
+| 18 | Report history and PDF, approvals, campaigns and ideas in the briefing | unit tests, emulator |
+| 19 | Time machine, dependency map, demo recording | unit tests, emulator |
+| 20 | App version, refresh by pulling, charts, about 170 untranslated texts | unit tests |
+
+### Demo recording
+- [x] Consent in the app, then Android's own dialog. Refusing records nothing
+- [x] Only while the demo with invented data is open. Leaving it, Stop, the notification or 3 minutes end it
+- [x] Guided tour that breaks and repairs the sample restaurant by itself. No sound
+- [x] Share, save or delete. The file is read back before it is offered
+
+### Social media, not live
+- [x] `SOCIAL_PUBLISHING` is off by default. Without it nothing is sent, whatever was approved
+- [x] An approval belongs to exactly one text, picture, set of accounts and time. A test changes a stored post and proves that it is not sent
+- [x] Sent once, never repeated after a failure. Emergency stop and a limit of one day for late posts
+- [x] Tokens encrypted on the backend, never sent to the phone. Setup: docs/SOCIAL_SETUP.md
+- [!] The new backend part is not deployed. The owner asked not to deploy over the Firebase settings
+
 ## Next task
-The owner's closed-app test on the OnePlus 7. Then Firebase and the tokens.
+Deploy the backend part when the owner agrees. Then tokens, developer apps, and the test on the OnePlus 7.

@@ -43,7 +43,18 @@ adb install "$APK" >/dev/null; adb logcat -c; adb shell locksettings set-pin $PI
 start 8; tap "More"; tap "Cloud backend"
 field 1 "10.0.2.2:8443"; adb shell input keyevent BACK; sleep 1; field 2 "$(control code)"; adb shell input keyevent BACK; sleep 1
 tap "Connect"; sleep 8; shot a1-connected; sees "Connected"
-adb shell input keyevent BACK; sleep 1; tap "Alerts with the app closed"; sleep 2; sees "Exact timers are allowed"; shot a2-before
+adb shell input keyevent BACK; sleep 1
+
+say "--- 0. Social post with approval, against a simulated Facebook"
+tap "Marketing"; tap "Social media"; sleep 4; sees "Practice Page, Facebook Page"; shot s1-social
+tap "Write a post"; field 1 "Hello"; adb shell input keyevent BACK; sleep 1; tap "Practice Page"; tap "Save draft"; sleep 5; sees "Nothing is posted before you approve it"
+if [ "$(control sent)" = 0 ]; then pass "a draft is not sent"; else fail "a draft is not sent"; fi
+tap "Approve"; sleep 1; sees "It goes to Practice Page on"; shot s2-preview; tap "Approve"; sleep 5; find_text "Approved, not sent yet"; sees "Approved, not sent yet"; shot s3-approved
+if [ "$(control sent)" = 0 ]; then pass "an approved post waits for its time"; else fail "an approved post waits for its time"; fi
+tap "Edit"; field 1 "Again"; adb shell input keyevent BACK; sleep 1; tap "Save draft"; sleep 5; find_text 'text="Draft"'; sees 'text="Draft"'; shot s4-edited
+adb shell input keyevent BACK; sleep 1; tap "More"; tap "Time machine"; sleep 4; sees "From the checks of your backend"; shot s5-time; adb shell input keyevent BACK; sleep 1
+for _ in 1 2 3; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
+tap "Alerts with the app closed"; sleep 2; sees "Exact timers are allowed"; shot a2-before
 say "next request: $(dump | grep -oE 'Next: [^"]+')"
 
 say "--- 1. App closed, process ended, phone locked, deep sleep"

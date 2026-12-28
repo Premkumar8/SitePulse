@@ -28,3 +28,7 @@ Never pause a production database to test recovery.
 1. More > Backup: save with a password, for example to Google Drive. Then "Choose file" and restore it.
 2. Hold an empty place on the home screen > Widgets > Site Pulse. Tap "Check now".
 3. Home > a website > Page speed > "Measure now".
+
+## Demo recording and social media
+- `scripts/device-check.sh` refuses a recording, records the guided tour, reads the MP4, and leaves the app during a second recording.
+- `scripts/alert-check.sh` prepares, approves and edits a post against the real backend code and a simulated Facebook that counts requests. Real networks are never used in a test.

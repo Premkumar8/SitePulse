@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-28. Branch `feature/reliable-alerts` (build 58, pre-release), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
+Updated 2026-12-28. Branch `feature/reliable-alerts` (pre-releases), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
 
 ## Audit of the starting point
 - Newest release was build 24. `main`, not the default branch `phase-1`, had the newest merged code.
@@ -9,12 +9,15 @@ Updated 2026-12-28. Branch `feature/reliable-alerts` (build 58, pre-release), ba
 - Missing: incidents, score, diagnosis, uptime, editable checks, alerts, any backend.
 - Placeholder: AI Agents. It says "Not connected" and is not counted as a feature.
 
+## Production backend
+- Vercel production was deployed with commit `cc01dfd` (`dpl_5CNJYkgMDfgxkzuuFUzaWBPdujPH`) on 28 December 2026. Later that day the owner configured Firebase there. **Do not replace those settings.**
+- Older versions to go back to: `dpl_APtDrJAJe4HZjqQ4HDmuBNutTb1q` (`d9f477d`), `dpl_6yA7YpsjBFH5stTXzpRhw6RddMfE` (`4a5ea1a`). Both do not know the Firebase settings that were added later.
+- Not deployed: social media, time machine and update comparison on the backend, build logs, domains, repository details, file list. The app says that the backend is older. The time machine uses the phone's own checks until then.
+
 ## Waiting for you
-1. Closed-app test on the OnePlus 7 (TESTING.md).
-2. The backend was updated on 28 December 2026 with his approval: Vercel production runs commit `d9f477d` (deployment `dpl_APtDrJAJe4HZjqQ4HDmuBNutTb1q`). To go back, use `dpl_6yA7YpsjBFH5stTXzpRhw6RddMfE` (commit `4a5ea1a`); the database structure is the same. Cloud accounts, deployment checks, AI developer and push wait for the settings below.
-3. Optional and free: Firebase project (docs/PUSH_SETUP.md).
-4. Optional: read-only tokens for Vercel, Supabase and private GitHub repositories, and an AI provider, entered in Vercel.
-5. Optional: approval to update the visual inspector on the VM, for the product check.
-6. Meta and LinkedIn developer accounts and reviews, for posting.
-7. Postponed by you: the watchdog interval.
-8. Merge into `main`.
+1. Agreement to deploy the new backend part. It adds no setting that is required, and publishing stays off.
+2. Read-only tokens for Vercel, Supabase and private GitHub repositories, an AI provider, all optional and entered in Vercel.
+3. Meta and LinkedIn developer apps (docs/SOCIAL_SETUP.md), and reviews by Meta for other people's view of the posts.
+4. Approval to update the visual inspector on the VM, for the product check.
+5. Merge into `main`.
+6. Deferred by you: test on the OnePlus 7, language review, watchdog interval.
