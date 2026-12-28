@@ -55,7 +55,7 @@ for _ in 1 2 3; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
 for _ in 1 2 3 4; do adb shell input swipe 540 800 540 1700 300; done; sleep 1
 tap "Advertisement designer"; sleep 4; sees "Share PNG"; shot 18-ad
 adb shell input keyevent BACK; sleep 1
-find_text 'text="Market this software"'; tap "Market this software"; sees "Prepare campaign"; tap "Italian"; sees "Let somebody who speaks"; find_text 'text="Prepare campaign"'; tap "Prepare campaign"; sleep 2; sees "Design a poster for this"; shot 19-campaign
+find_text 'text="Market this software"'; tap "Market this software"; sees "Where you post"; tap "Italian"; sees "Let somebody who speaks"; find_text 'text="Prepare campaign"'; sees "Prepare campaign"; tap "Prepare campaign"; sleep 2; sees "Design a poster for this"; shot 19-campaign
 adb shell input keyevent BACK; sleep 1
 adb shell input swipe 540 800 540 1700 300; adb shell input swipe 540 800 540 1700 300; sleep 1
 find_text "Portfolio and case studies"; tap "Portfolio and case studies"; tap "Add a project"; sees "The customer allowed me to use their name"; shot 38-project
@@ -88,7 +88,7 @@ if ! dump | grep -qF "Do this first"; then fail "demo is open while looking for 
 # Recording: refused, then the guided tour, then leaving the app must end it.
 tap "Record this demo"; sees "also notifications that appear"; shot 60-record-consent; tap "Cancel"
 if adb shell dumpsys activity services $APP | grep -q DemoRecordingService; then fail "nothing is recorded without consent"; else pass "nothing is recorded without consent"; fi
-tap "Record this demo"; tap "I agree, play the tour"; sleep 3; shot 61-record-android; tap "Start now"; sleep 3
+tap "Record this demo"; tap "I agree, play the tour"; sleep 3; shot 61-record-android; tap "START NOW"; sleep 3
 if adb shell dumpsys activity services $APP | grep -A25 DemoRecordingService | grep -q "isForeground=true"; then pass "recording shows its notification"; else fail "recording shows its notification"; fi
 shot 62-recording
 for _ in $(seq 25); do dump | grep -q "Recording ready" && break; sleep 3; done; shot 63-record-ready
@@ -99,7 +99,7 @@ adb shell input keyevent BACK; sleep 2
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; R=$(adb shell "ls /data/data/$APP/cache/share/ | grep site-pulse-demo" | tr -d '\r' | head -1); adb pull "/data/data/$APP/cache/share/$R" "$OUT/demo.mp4" >/dev/null 2>&1; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
 if [ "$(stat -c%s "$OUT/demo.mp4" 2>/dev/null || echo 0)" -gt 50000 ] && head -c 12 "$OUT/demo.mp4" | grep -q ftyp; then pass "the recording is a real MP4"; else fail "the recording is a real MP4"; fi
 dump | grep -qF "Recording ready" || { start 3; }
-tap "Delete"; tap "Record this demo"; tap "I agree, I show it myself"; sleep 2; tap "Start now"; sleep 5; adb shell input keyevent HOME; sleep 4
+tap "Delete"; tap "Record this demo"; tap "I agree, I show it myself"; sleep 2; tap "START NOW"; sleep 5; adb shell input keyevent HOME; sleep 4
 if adb shell dumpsys activity services $APP | grep -q DemoRecordingService; then fail "leaving the app ends the recording"; else pass "leaving the app ends the recording"; fi
 start 3; sees "Recording ready"; tap "Delete"; sees "Record this demo"
 tap "Close"; tap "Reports"; tap "Write a report now"; sleep 12; sees "websites are working"; shot 65-reports; adb shell input keyevent BACK; sleep 1

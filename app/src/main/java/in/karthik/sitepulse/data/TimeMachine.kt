@@ -40,7 +40,7 @@ object DependencyMap {
         val dns = finding("DNS"); val cert = finding("SSL certificate"); val page = finding("Homepage"); val apis = profile.apis.map { it to finding(it.label) }
         return buildList {
             val address = site.url.substringAfter("://").substringBefore('/')
-            add(Part(PartKind.DOMAIN, address, if (dns == null) null else ok("DNS") != false && ok("SSL certificate") != false, listOfNotNull(dns?.detail, cert?.detail).joinToString(". ").ifEmpty { "Not checked yet" }, "The whole website"))
+            add(Part(PartKind.DOMAIN, address, if (dns == null) null else ok("DNS") != false && ok("SSL certificate") != false, listOfNotNull(dns?.detail, cert?.let { "Certificate: ${it.detail.replaceFirstChar(Char::lowercase)}" }).joinToString(". ").ifEmpty { "Not checked yet" }, "The whole website"))
             val host = host(site.url)
             add(Part(PartKind.HOSTING, host ?: "Not known", page?.let { !it.failed || it.cause !in SERVER_GONE }, if (host == null) "The address does not show where the website runs" else "Recognised by the address", "The whole website"))
             add(Part(PartKind.PAGE, "Homepage", page?.let { !it.failed }, page?.detail ?: "Not checked yet", "The first page"))

@@ -65,7 +65,7 @@ object OpportunityAgent {
             }
         }
         val next = when {
-            idea.trade != null && market == null -> "Count ${idea.trade.lowercase()} in your city below."
+            idea.trade != null && market == null -> "Count ${idea.trade.lowercase()} in your city under Business ideas."
             asked.any { it.stage.open } -> "Talk to ${asked.first { it.stage.open }.name} first."
             else -> idea.firstSteps.first()
         }
