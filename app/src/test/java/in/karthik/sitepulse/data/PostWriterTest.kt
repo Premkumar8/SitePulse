@@ -56,6 +56,23 @@ class PostWriterTest {
     }
 
     @Test
+    fun plannedFeatures_areNeverPromised() {
+        assertEquals(listOf("do not speak about prices, the product does not have that yet"), PostWriter.missingFeatures("Change your prices in seconds", order()))
+        assertEquals(1, PostWriter.missingFeatures("Quando cambia il prezzo", order()).size)
+        assertTrue(PostWriter.missingFeatures("Mark a dish as sold out", order()).isEmpty())
+        // The owner may speak about a price himself.
+        assertTrue(PostWriter.missingFeatures("Same price until January", order(prompt = "Same price until January")).isEmpty())
+    }
+
+    @Test
+    fun laterIdeas_knowWhatWasWritten() {
+        val asked = mutableListOf<String>()
+        PostWriter { _, u -> asked += u; json(mapOf("scene" to "Friday, a full terrace", "message" to "Sold out is one tap")) }.write(order(2))
+        assertFalse("Friday, a full terrace" in asked[0])
+        assertTrue("- Friday, a full terrace Message: Sold out is one tap" in asked[1])
+    }
+
+    @Test
     fun lengthHashtagsAndSameOpenings_areChecked() {
         val f = PostWriter.facts(order())
         assertTrue(PostWriter.faults("Too short.", Network.LINKEDIN, f, Language.ENGLISH).single().startsWith("too short"))

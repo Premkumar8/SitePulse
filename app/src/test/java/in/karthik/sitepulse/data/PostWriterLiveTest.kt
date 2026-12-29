@@ -25,7 +25,7 @@ class PostWriterLiveTest {
         fun product(id: String) = Catalogue.PRODUCTS.first { it.id == id }
         val all = Network.entries.toSet()
         val orders = listOf(
-            PostOrder("Post about my QR menu for restaurants in Bari", product("qr-menu"), Catalogue.COMPANY, Language.ENGLISH, all, 2),
+            PostOrder("Post about my QR menu for restaurants in Bari", product("qr-menu"), Catalogue.COMPANY, Language.ENGLISH, all, 3),
             PostOrder("Jewellery shops in Coimbatore should know our CRM before the wedding season", product("jewellery-crm"), Catalogue.COMPANY, Language.ENGLISH, all, 1),
             PostOrder("Menu software for small restaurants", product("qr-menu"), Catalogue.COMPANY, Language.TANGLISH, setOf(Network.INSTAGRAM), 1),
             PostOrder("Menù QR per ristoranti a Bari", product("qr-menu"), Catalogue.COMPANY, Language.ITALIAN, setOf(Network.FACEBOOK), 1),
