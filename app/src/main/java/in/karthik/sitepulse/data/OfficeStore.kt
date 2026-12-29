@@ -126,7 +126,7 @@ class OfficeStore(private val kv: KeyValueStore, private val clock: () -> Long =
         val used = invoice?.let { minOf(amount, s.due(it)) } ?: 0
         val (number, counters) = next(s, "RCP", date)
         val money = Money(amount, currency).toString()
-        val text = Paper("Receipt", number, show(date), listOfNotNull("Paid by" to method.label, ref.takeIf { it.isNotEmpty() }?.let { "Reference" to it }), company.name, company.tagline, sellerLines(s.profile, company), client.title, buyerLines(client),
+        val text = Paper("Receipt", number, show(date), listOfNotNull("Paid by" to method.label, ref.takeIf { it.isNotEmpty() }?.let { "Reference" to it }), company.name, company.tagline, sellerLines(s.profile, company), client.business.ifBlank { client.name }, buyerLines(client),
             listOfNotNull(invoice?.takeIf { used > 0 }?.let { listOf("Payment for invoice ${it.number}", "1", Money(used, currency).toString(), Money(used, currency).toString()) },
                 (amount - used).takeIf { it > 0 }?.let { listOf("Advance payment", "1", Money(it, currency).toString(), Money(it, currency).toString()) }),
             emptyList(), "Received" to money, listOf("Note" to note.trim()).filter { it.second.isNotEmpty() }, logo = s.profile.logo, signature = s.profile.signature).write()

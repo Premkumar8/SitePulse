@@ -54,7 +54,7 @@ object InvoicePdf {
         }
         if (p.signature.isNotEmpty()) picture(p.signature)?.let {
             w.space(16f); w.keepTogether(74f)
-            w.image(it, 150f, 50f, right = true); w.text("For ${p.seller}", 9.5f, color = gray)
+            w.image(it, 150f, 50f, right = true); w.text("For ${p.seller}", 9.5f, color = gray, right = true)
         }
     }
 }

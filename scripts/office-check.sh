@@ -9,8 +9,11 @@ mkdir -p "$OUT"; REPORT=$OUT/office.txt; : > "$REPORT"
 back() { adb shell input keyevent BACK; sleep 1; }
 top() { for _ in 1 2 3; do adb shell input swipe 540 600 540 1900 120; done; sleep 1; }
 fill() { tap "$1"; adb shell input text "$2"; sleep 1; back; } # taps the label inside an empty field
-sheet_closes() { sleep 4; if adb shell dumpsys activity activities | grep -qE 'topResumedActivity.*(Chooser|Resolver)'; then pass "$1"; else fail "$1"; fi; back; sleep 1; }
-office() { tap "Marketing"; top; tap "My business"; sleep 2; }
+front() { { adb shell dumpsys activity activities | grep -iE 'ResumedActivity'; adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'; } | tr -d '\r'; }
+sheet_closes() { # the share sheet of Android is in front, then it is closed without choosing an app
+  local i now; for i in 1 2 3 4 5 6; do sleep 2; now=$(front); grep -qiE 'chooser|resolver|sharesheet' <<<"$now" && break; done
+  if grep -qiE 'chooser|resolver|sharesheet' <<<"$now"; then pass "$1"; back; else fail "$1"; say "in front: $(head -c 600 <<<"$now")"; grep -q "mCurrentFocus.*$APP" <<<"$now" || back; fi; sleep 1; }
+office() { adb shell am force-stop $APP; start 5; tap "Marketing"; top; tap "My business"; sleep 2; }
 
 say "Android $(adb shell getprop ro.build.version.release | tr -d '\r')"
 adb logcat -c; adb install "$OLD" >/dev/null; start 8; tap "Marketing"; tap "Leads and quotations"; tap "Add lead"; fill "Name" "Oldlead"; tap "Save"; sleep 2; sees "Oldlead"
@@ -29,7 +32,7 @@ fill "Description" "Website"; fill "Price each" "25000"; tap "Save and share PDF
 back; back; office; tap "From enquiry to support"; sleep 1; tap "The customer accepted"; sees "not issued and not sent"; tap "Yes, accepted"; sleep 2; shot 05-draft
 sees "Issue invoice"; tap "Issue invoice"; sees "can no longer be changed"; tap "Issue"; sleep 2; top; find_text "INV-"; sees "INV-"; shot 06-issued
 tap "Share PDF"; sheet_closes "the invoice is offered as a PDF"
-tap "Show code"; sleep 1; shot 07-upi; tap "Open UPI app"; sleep 3; if adb shell dumpsys activity activities | grep -q "topResumedActivity.*$APP"; then :; else back; fi
+tap "Show code"; sleep 1; shot 07-upi; tap "Open UPI app"; sleep 3; dump | grep -qF 'text="Understood"' || back
 if dump | grep -qF 'text="Understood"'; then pass "after the UPI app nothing is booked by itself"; tap "Understood"; else fail "after the UPI app nothing is booked by itself"; fi
 top; sees "Open, open"
 
@@ -47,7 +50,7 @@ tap "Send to my AI"; sleep 1; sees "Your draft works without it"; tap "Understoo
 tap "Reports and exports"; sleep 1; sees "Profit"; shot 13-reports; back
 
 say "--- a restart keeps everything, and the files on the phone are not readable"
-adb shell am force-stop $APP; start 5; office; tap "Invoices"; sleep 1; sees "Paid"; back; back
+office; tap "Invoices"; sleep 1; sees "Paid"; back; back
 adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
 PDF=$(adb shell "ls /data/data/$APP/cache/share/ | grep -m1 INV-" | tr -d '\r'); adb exec-out "cat /data/data/$APP/cache/share/$PDF" > "$OUT/invoice.pdf"
 if head -c 4 "$OUT/invoice.pdf" | grep -q "%PDF" && [ "$(stat -c%s "$OUT/invoice.pdf")" -gt 3000 ]; then pass "the shared invoice is a real PDF: $PDF"; else fail "the shared invoice is a real PDF: $PDF"; fi
@@ -57,14 +60,14 @@ if grep -qE "Kumar|Oldlead|INV-|okbank" <<<"$FILES"; then fail "names, numbers a
 
 say "--- backup, a new phone, restore"
 start 3; tap "More"; tap "Backup"; sleep 1; sees "at least 8 characters"; fill "Password (recommended)" "longpassword"; tap "Save backup"; sleep 5; shot 14-save
-dump | grep -qF 'text="SAVE"' && tap "SAVE" || tap "Save"; sleep 8; sees "Backup saved and checked."; shot 15-saved
+dump | grep -qF 'text="SAVE"' && tap "SAVE" || tap "Save"; sleep 6; find_text "Backup saved and checked."; sees "Backup saved and checked."; shot 15-saved
 FILE=$(adb shell "ls /sdcard/Download /sdcard/Documents 2>/dev/null" | tr -d '\r' | grep -m1 "site-pulse-backup"); say "file: $FILE"
 if adb shell "cat /sdcard/Download/$FILE /sdcard/Documents/$FILE 2>/dev/null" | grep -qE "Kumar|INV-|okbank"; then fail "the backup file is encrypted"; else pass "the backup file is encrypted"; fi
 adb shell pm clear $APP >/dev/null; start 8; tap "Marketing"; tap "Leads and quotations"; if dump | grep -qF "Oldlead"; then fail "the phone is empty now"; else pass "the phone is empty now"; fi; back
 tap "More"; tap "Backup"; tap "Choose file"; sleep 5; shot 16-pick; find_text "$FILE"; tap "$FILE"; sleep 4
 tap "Password of this backup"; adb shell input text wrongpass; sleep 1; back; tap "Replace"; sleep 5; sees "The password is wrong"
 tap "•••••••••"; for _ in $(seq 10); do adb shell input keyevent DEL; done; adb shell input text longpassword; sleep 1; back; tap "Replace"; sleep 8; shot 17-restored
-adb shell am force-stop $APP; start 6; office; tap "Invoices"; sleep 1; sees "INV-"; sees "Paid"; shot 18-invoice-back; back; back
+office; tap "Invoices"; sleep 1; sees "INV-"; sees "Paid"; shot 18-invoice-back; back; back
 tap "Marketing"; top; tap "Leads and quotations"; sees "Oldlead"
 if adb logcat -d | grep -A3 "FATAL EXCEPTION" | grep -q "$APP"; then fail "no crash in the system log"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -60 >> "$REPORT"; else pass "no crash in the system log"; fi
 exit $FAILED

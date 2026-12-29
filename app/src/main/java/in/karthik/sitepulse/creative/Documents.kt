@@ -163,10 +163,10 @@ object QuotePdf {
         /** Starts a new page when less than [height] is left, so that a heading never stands alone. */
         fun keepTogether(height: Float) = need(height)
 
-        fun text(text: String, size: Float, bold: Boolean = false, color: Int = Color.BLACK) {
+        fun text(text: String, size: Float, bold: Boolean = false, color: Int = Color.BLACK, right: Boolean = false) {
             // One paragraph at a time, so that long terms continue on the next page.
             text.split("\n").forEach { line ->
-                val l = layout(line.ifEmpty { " " }, size, bold, color, WIDTH - 2 * MARGIN)
+                val l = layout(line.ifEmpty { " " }, size, bold, color, WIDTH - 2 * MARGIN, right)
                 need(l.height.toFloat())
                 draw(l, MARGIN, y)
                 y += l.height + 2
