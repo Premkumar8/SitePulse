@@ -108,7 +108,7 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (DistributionLink.connected(context)) {
                     numbers.get("invoices")?.let { runCatching { Ledger.invoicesFrom(it) }.getOrNull() }?.let { if (it.overdue > 0) add("${it.overdue} ${if (it.overdue == 1) "invoice is" else "invoices are"} overdue, total ${"%,.0f".format(java.util.Locale.ENGLISH, it.overdueTotal)}.") }
                     numbers.get("stock")?.let { runCatching { Ledger.stockFrom(it) }.getOrNull() }?.let { if (it.empty.isNotEmpty()) add("Out of stock: ${it.empty.take(5).joinToString()}.") }
-                    if (DistributionLink.open(context)) add("The Eagle Distribution database can be read by anyone on the internet.")
+                    if (DistributionLink.open(context)) add("The Eagle Distribution database can be read by strangers.")
                 }
                 QuotaStore(PrefsKeyValueStore(context, "quotas")).all().filter { (it.percent ?: 0) >= 75 && !it.stale(now) }
                     .forEach { add("${it.provider}: ${it.percent}% of the free limit is used.") }

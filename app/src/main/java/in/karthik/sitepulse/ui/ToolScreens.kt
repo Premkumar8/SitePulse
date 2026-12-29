@@ -410,7 +410,7 @@ private fun DistributionPanel(onRead: () -> Unit) {
         Caption("Reads orders, invoices and stock of your distribution app once a day. It only reads. Names of shops are never stored.")
         if (connected) {
             BodyText(tr("Connected"), Palette.Emerald)
-            if (DistributionLink.open(context)) BodyText("Your database is open: anyone on the internet can read it. Finish the steps in SECURITY_SETUP.md.", Palette.Coral)
+            if (DistributionLink.open(context)) BodyText("Your database is open: strangers can read it. Finish the steps in SECURITY_SETUP.md.", Palette.Coral)
             DistributionLink.samples(context).let { if (it > 0) BodyText("$it orders belong to example shops of an older version. They are part of these totals until you delete them there.", Palette.Amber) }
             Caption("An order counts as overdue after ${`in`.karthik.sitepulse.data.Distribution.DAYS_TO_PAY} days without full payment.")
             FlowButtons {

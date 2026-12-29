@@ -70,7 +70,7 @@ class Services:
         self.cloud = CloudAccounts(vercel, self.supabase, self.github, Oracle(
             config.oci_tenancy, config.oci_user, config.oci_fingerprint, config.oci_key, config.oci_region, config.oci_compartment))
         self.usage = Usage(self.db, config.neon_api_key, config.neon_project)
-        self.guardian = DeploymentGuardian(self.db, vercel, self.monitor, self.notifier, clock)
+        self.guardian = DeploymentGuardian(self.db, vercel, self.monitor, self.notifier, clock, self.github)
         self.monitor.guardian = self.guardian
         self.social = Social(self.db, self.notifier, clock, config, lambda: self.recovery.stopped, social_client)
         self.monitor.social = self.social
@@ -125,7 +125,7 @@ class StopBody(BaseModel):
 
 
 class DeployLinkBody(BaseModel):
-    project: str = Field(default="", max_length=100, pattern=r"^[\w.-]*$")
+    project: str = Field(default="", max_length=140, pattern=r"^[\w.-]*(/[\w.-]+)?$")
 
 
 class TaskBody(BaseModel):

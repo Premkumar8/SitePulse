@@ -4,13 +4,15 @@ Nothing here can change, buy, pause or delete anything: every request is a GET.
 """
 
 import json
-from datetime import datetime
+import math
+from datetime import datetime, timezone
 
 from .developer import SECRETS
 from .oracle import Oracle
 from .providers import GitHub, Http, ProviderError, Supabase
 
 SLOWER_FACTOR, SLOWER_MS = 1.5, 700
+EXPIRY_DAYS = (1, 3, 7, 14, 30)
 
 
 def _seconds(iso: str) -> float:
@@ -42,6 +44,32 @@ class Vercel:
         events = self.http.call("GET", f"/v3/deployments/{deployment}/events", params=self._team | {"builds": 1, "limit": 400}).json()
         texts = [str(e.get("text") or (e.get("payload") or {}).get("text") or "") for e in events if isinstance(e, dict)]
         return [SECRETS.sub("[removed]", t)[:300] for t in texts if t.strip()][-lines:]
+
+
+class GitHubDeployments:
+    """Production deployments that a host such as Vercel reports to a connected GitHub repository. A read-only token is enough."""
+
+    STATES = {"success": "READY", "inactive": "READY", "failure": "ERROR", "error": "ERROR"}
+
+    def __init__(self, github: GitHub):
+        self.http = github.http
+
+    def latest(self, repo: str) -> dict | None:
+        found = self.http.call("GET", f"/repos/{repo}/deployments", params={"environment": "Production", "per_page": 1}).json()
+        if not found:
+            return None
+        d = found[0]
+        statuses = self.http.call("GET", f"/repos/{repo}/deployments/{d['id']}/statuses", params={"per_page": 1}).json()
+        return {"id": f"github-{d['id']}", "project": repo, "state": self.STATES.get(statuses[0]["state"] if statuses else "", "BUILDING"),
+                "created_at": _seconds(d["created_at"]), "commit": d["sha"][:7]}
+
+    def token_expires(self) -> float | None:
+        """GitHub names the end of a token in every answer. None for a token without an end."""
+        end = self.http.call("GET", "/rate_limit").headers.get("github-authentication-token-expiration", "")
+        try:
+            return datetime.strptime(end, "%Y-%m-%d %H:%M:%S %z").timestamp() if end[-5:-4] in "+-" else datetime.strptime(end, "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            return None
 
 
 class CloudAccounts:
@@ -93,8 +121,35 @@ class CloudAccounts:
 class DeploymentGuardian:
     """Compares a website before and after each new production deployment. It recommends a rollback and never performs one."""
 
-    def __init__(self, db, vercel: Vercel, monitor, notifier, clock):
+    def __init__(self, db, vercel: Vercel, monitor, notifier, clock, github: GitHub | None = None):
         self._db, self._vercel, self._monitor, self._notifier, self._clock = db, vercel, monitor, notifier, clock
+        self._github = GitHubDeployments(github) if github else None
+
+    def _latest(self, project: str) -> dict | None:
+        """A name with a slash is a GitHub repository, any other name is a Vercel project."""
+        if "/" in project:
+            return self._github.latest(project) if self._github else None
+        return next(iter(self._vercel.deployments(project, 1)), None)
+
+    def _token(self) -> None:
+        """Looks once a day whether the GitHub token ends soon."""
+        if not self._github or not self._github.http.configured or self._clock() - self._db.setting("token_seen", 0) < 24 * 3600:
+            return
+        self._db.set_setting("token_seen", self._clock())
+        try:
+            end = self._github.token_expires()
+        except ProviderError as error:
+            self._remind("refused", "The GitHub access of the backend does not work", str(error))
+            return
+        left = math.ceil((end - self._clock()) / 86400) if end else 999
+        step = next((d for d in EXPIRY_DAYS if left <= d), None)
+        self._remind(f"{end}-{step}" if step else "", f"The GitHub access of the backend ends in {max(left, 0)} days", "Create a new read-only token and replace it in the settings of the backend.")
+
+    def _remind(self, about: str, title: str, body: str) -> None:
+        """Each stage is told once, not every day."""
+        if about and about != self._db.setting("token_told", ""):
+            self._notifier.add("security", "WARNING", title, body, "sitepulse://cloud", f"github-token-{about}")
+        self._db.set_setting("token_told", about)
 
     def link(self, site_id: int, project: str) -> None:
         links = self._db.setting("deploy_links", {})
@@ -110,16 +165,15 @@ class DeploymentGuardian:
         return self._db.setting("deploy_results", [])
 
     def run(self) -> None:
-        if not self._vercel.http.configured:
-            return
+        self._token()
         seen, results = self._db.setting("deploy_seen", {}), self.results()
         for site_id, project in self.links().items():
             site = self._db.one("SELECT * FROM sites WHERE id = ?", int(site_id))
             if site is None:
                 continue
             try:
-                latest = next(iter(self._vercel.deployments(project, 1)), None)
-            except ProviderError:
+                latest = self._latest(project)
+            except (ProviderError, KeyError, IndexError, TypeError, ValueError):
                 continue
             if latest is None or latest["state"] not in ("READY", "ERROR", "CANCELED") or seen.get(site_id) == latest["id"]:
                 continue
@@ -135,7 +189,7 @@ class DeploymentGuardian:
         result = {"site": site["name"], "at": self._clock(), "deployment": deployment["id"], "commit": deployment["commit"], "problems": []}
         if deployment["state"] != "READY":
             result["verdict"] = "FAILED"
-            result["problems"] = [f"Vercel reports {deployment['state']}. The earlier version stays online"]
+            result["problems"] = [f"The host reports {deployment['state']}. The earlier version stays online"]
         else:
             broken_before = self._monitor.active_incident(site["id"]) is not None
             usual = self._db.one("SELECT AVG(response_ms) ms, COUNT(*) n FROM (SELECT response_ms FROM checks WHERE site_id = ? AND ok = 1 AND at < ? "
@@ -152,7 +206,7 @@ class DeploymentGuardian:
                     result["problems"] += [f["detail"] for f in json.loads(look["findings"]) if f["severity"] == "critical"]
             result["verdict"] = "PROBLEM" if result["problems"] else "GOOD"
         if result["verdict"] != "GOOD":
-            advice = "" if result["verdict"] == "FAILED" else " Consider going back to the previous version in Vercel."
+            advice = "" if result["verdict"] == "FAILED" else " Consider going back to the previous version at your host."
             self._notifier.add("deployment", "HIGH", f"{site['name']}: problem after an update", "; ".join(result["problems"]) + "." + advice,
                                "sitepulse://deployments", f"deployment:{deployment['id']}")
         return result

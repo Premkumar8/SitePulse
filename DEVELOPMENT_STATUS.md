@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-28. Branch `feature/reliable-alerts` (pre-releases), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
+Updated 2026-12-29. `main` holds the first stable release (build 75). Branch `feature/reliable-alerts` (pre-releases), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
 
 ## Audit of the starting point
 - Newest release was build 24. `main`, not the default branch `phase-1`, had the newest merged code.
@@ -10,14 +10,15 @@ Updated 2026-12-28. Branch `feature/reliable-alerts` (pre-releases), based on `f
 - Placeholder: AI Agents. It says "Not connected" and is not counted as a feature.
 
 ## Production backend
-- Runs commit `f5f945b` (`dpl_24X3gDiaotinbw3GwUsGRx3ngqik`) since 28 December 2026, 23:23. Approved by the owner. No setting was changed, Firebase stays as the owner configured it.
-- Version before: `dpl_7JrmLrQr9qov1Y7ni2wb5RWxzaLp` (`810eb2e`, deployed outside this work at 19:16). It has the Firebase settings, so it is the one to go back to. An older post record is carried over, a return to the old version would not show posts written since.
-- Social publishing is off: `SOCIAL_PUBLISHING` and the network settings do not exist on Vercel.
+- **Do not deploy from this repository.** Since 29 December 2026, 20:23, production runs a private build (`dpl_EgiDqytUzMPWoS1ZeVKmKaz3GHcZ`) that this repository does not contain.
+- Compared by file fingerprints: it equals commit `f5f945b` except for `api.py`, `social.py`, `pyproject.toml` and added private files. Changes made here since then are in other files, apart from two lines in `api.py`. The private build has to be merged and tested outside this public repository first.
+- Firebase, database and monitoring settings are unchanged. 13 of 13 websites answered at the check of 21:03.
 - **Look at what production runs before every deployment.** More than one tool deploys there.
 
 ## Waiting for you
-1. Read-only tokens for Vercel, Supabase and private GitHub repositories, an AI provider, all optional and entered in Vercel.
-2. Meta and LinkedIn developer apps (docs/SOCIAL_SETUP.md). Your own accounts need no review by Meta.
-3. Approval to update the visual inspector on the VM, for the product check.
-4. A login for the Eagle Distribution app (SECURITY_SETUP.md there, steps 2 to 4), for milestone 11.
-5. Deferred by you: test on the OnePlus 7, watchdog interval.
+1. The private backend build, to merge it outside this repository.
+2. Read-only GitHub token (Actions, Contents, Dependabot alerts, Deployments, Pull requests) and a Supabase token with "Project settings: Read". No Vercel token is needed.
+3. Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+4. Separate approvals: backend deployment, visual inspector on the shared server, merge into `main`.
+5. One phone session (TESTING.md) and the language review (docs/LANGUAGE_REVIEW.md).
+6. Meta: blocked, no access at present.

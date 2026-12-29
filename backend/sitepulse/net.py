@@ -27,7 +27,17 @@ class Page:
 
 def resolve_public(host: str) -> list[str]:
     """Addresses of a public host. Raises Blocked if any of them is private."""
-    addresses = sorted({info[4][0] for info in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)})
+    for attempt in range(3):
+        try:
+            found = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+            break
+        except socket.gaierror:
+            raise
+        except OSError:  # "Device or resource busy" on the server itself says nothing about the website
+            if attempt == 2:
+                raise
+            time.sleep(0.3)
+    addresses = sorted({info[4][0] for info in found})
     if not addresses or any(not ipaddress.ip_address(a.split("%")[0]).is_global for a in addresses):
         raise Blocked(host)
     return addresses

@@ -6,8 +6,8 @@ internal object MoreWords {
 Reads your providers through the backend. It cannot change, buy or delete anything there. ¦ சேவையகம் வழியாக உங்கள் சேவைகளைப் படிக்கும். அங்கே எதையும் மாற்றவோ, வாங்கவோ, நீக்கவோ முடியாது. ¦ Legge i tuoi fornitori tramite il backend. Non può modificare, comprare o eliminare nulla.
 Connect the backend ¦ சேவையகத்தை இணை ¦ Collega il backend
 Checks after an update ¦ புதுப்பிப்புக்குப் பின் சோதனைகள் ¦ Controlli dopo un aggiornamento
-Choose the Vercel project of a website. After each new version the backend checks the website, and warns you if it became broken or much slower. It never goes back to an older version by itself. ¦ தளத்தின் Vercel திட்டத்தைத் தேர்ந்தெடுக்கவும். ஒவ்வொரு புதிய பதிப்புக்குப் பிறகும் சேவையகம் தளத்தைச் சரிபார்த்து, பழுதானாலோ மிக மெதுவானாலோ எச்சரிக்கும். தானாகப் பழைய பதிப்புக்குத் திரும்பாது. ¦ Scegli il progetto Vercel di un sito. Dopo ogni nuova versione il backend controlla il sito e ti avvisa se si è rotto o è molto più lento. Non torna mai da solo a una versione precedente.
-Vercel project name or ID (empty turns it off) ¦ Vercel திட்டப் பெயர் அல்லது ID (காலியாக இருந்தால் அணைந்திருக்கும்) ¦ Nome o ID del progetto Vercel (vuoto = disattivato)
+Choose the Vercel project of a website, or its GitHub repository as owner/name. After each new version the backend checks the website, and warns you if it became broken or much slower. It never goes back to an older version by itself. ¦ தளத்தின் Vercel திட்டத்தையோ, owner/name வடிவில் GitHub repository-யையோ தேர்ந்தெடுக்கவும். ஒவ்வொரு புதிய பதிப்புக்குப் பிறகும் சேவையகம் தளத்தைச் சரிபார்த்து, பழுதானாலோ மிக மெதுவானாலோ எச்சரிக்கும். தானாகப் பழைய பதிப்புக்குத் திரும்பாது. ¦ Scegli il progetto Vercel di un sito, oppure il suo repository GitHub come owner/name. Dopo ogni nuova versione il backend controlla il sito e ti avvisa se si è rotto o è molto più lento. Non torna mai da solo a una versione precedente.
+Vercel project or GitHub repository (empty turns it off) ¦ Vercel திட்டம் அல்லது GitHub repository (காலியாக இருந்தால் அணைந்திருக்கும்) ¦ Progetto Vercel o repository GitHub (vuoto = disattivato)
 Describe a small change. The AI suggests it, you read it, and only your approval opens a draft pull request on GitHub. It cannot merge or publish. ¦ ஒரு சிறிய மாற்றத்தை விவரிக்கவும். AI பரிந்துரைக்கும், நீங்கள் படிக்கலாம்; உங்கள் அனுமதிக்குப் பிறகே GitHub-இல் வரைவு திறக்கப்படும். அதனால் இணைக்கவோ வெளியிடவோ முடியாது. ¦ Descrivi una piccola modifica. L'AI la propone, tu la leggi, e solo la tua approvazione apre una bozza su GitHub. Non può unirla né pubblicarla.
 What should change? ¦ எது மாற வேண்டும்? ¦ Che cosa deve cambiare?
 Files the AI may read and change, one per line ¦ AI படித்து மாற்றக்கூடிய கோப்புகள், வரிக்கு ஒன்று ¦ File che l'AI può leggere e modificare, uno per riga
@@ -283,7 +283,8 @@ Connect the backend to plan and post them automatically. Until then, share them 
 Save as drafts ¦ வரைவுகளாகச் சேமி ¦ Salva come bozze
 Saving posts nothing. You approve them on the next page. ¦ சேமிப்பது எதையும் பதிவிடாது. அடுத்த பக்கத்தில் அனுமதிப்பீர்கள். ¦ Salvare non pubblica nulla. Li approvi nella pagina successiva.
 Write with AI ¦ AI மூலம் எழுது ¦ Scrivi con l'AI
-Approve all drafts ¦ எல்லா வரைவுகளையும் அனுமதி ¦ Approva tutte le bozze
+Review drafts one by one ¦ வரைவுகளை ஒவ்வொன்றாகப் பார் ¦ Rivedi le bozze una alla volta
+Skip ¦ தவிர் ¦ Salta
 Google Gemini, free plan ¦ Google Gemini, இலவசத் திட்டம் ¦ Google Gemini, piano gratuito
 On the free plan Google may read and use what you send. Never enter customer data. Do not add a card in Google AI Studio, then nothing can be charged. ¦ இலவசத் திட்டத்தில் நீங்கள் அனுப்புவதை Google படித்துப் பயன்படுத்தலாம். வாடிக்கையாளர் தகவலை உள்ளிட வேண்டாம். Google AI Studio-வில் அட்டையைச் சேர்க்க வேண்டாம், அப்போது கட்டணம் வராது. ¦ Con il piano gratuito Google può leggere e usare ciò che invii. Non inserire mai dati dei clienti. Non aggiungere una carta in Google AI Studio, così non può essere addebitato nulla.
 Free, without a key ¦ இலவசம், சாவி தேவையில்லை ¦ Gratis, senza chiave
@@ -449,7 +450,7 @@ Reads orders, invoices and stock of your distribution app once a day. It only re
 Address of the dashboard ¦ டாஷ்போர்டின் முகவரி ¦ Indirizzo della dashboard
 The password is used once to sign in and is not stored. ¦ கடவுச்சொல் உள்நுழைய ஒருமுறை மட்டுமே பயன்படும், சேமிக்கப்படாது. ¦ La password serve una sola volta per accedere e non viene salvata.
 Read the numbers now ¦ எண்களை இப்போது படி ¦ Leggi ora i numeri
-Your database is open: anyone on the internet can read it. Finish the steps in SECURITY_SETUP.md. ¦ உங்கள் தரவுத்தளம் திறந்துள்ளது: இணையத்தில் எவரும் அதைப் படிக்கலாம். SECURITY_SETUP.md-இல் உள்ள படிகளை முடிக்கவும். ¦ Il tuo database è aperto: chiunque su internet può leggerlo. Completa i passaggi in SECURITY_SETUP.md.
+Your database is open: strangers can read it. Finish the steps in SECURITY_SETUP.md. ¦ உங்கள் தரவுத்தளம் திறந்துள்ளது: அந்நியர்கள் அதைப் படிக்கலாம். SECURITY_SETUP.md-இல் உள்ள படிகளை முடிக்கவும். ¦ Il tuo database è aperto: degli estranei possono leggerlo. Completa i passaggi in SECURITY_SETUP.md.
 Open invoices ¦ செலுத்தப்படாத பில்கள் ¦ Fatture aperte
 A CSV file with the columns Amount and Due date, and optionally Paid. ¦ Amount, Due date நெடுவரிசைகளும், விருப்பமாக Paid-உம் கொண்ட CSV கோப்பு. ¦ Un file CSV con le colonne Amount e Due date, e se vuoi Paid.
 Import invoices ¦ பில்களை இறக்குமதி செய் ¦ Importa fatture

@@ -1,11 +1,12 @@
 import base64
 import json
+from datetime import datetime, timezone
 
 import httpx
 import pytest
 
 from sitepulse.ai import AiRouter
-from sitepulse.cloud import Vercel
+from sitepulse.cloud import GitHubDeployments, Vercel
 from sitepulse.providers import GitHub, Supabase
 
 from .conftest import client_for
@@ -69,6 +70,70 @@ def test_failed_build_is_reported_and_unfinished_builds_wait(world, services, ap
     deploy(world, vercel, "d2", "ERROR")
     services.monitor.tick()
     assert api.get("/v1/deployments").json()["results"][0]["verdict"] == "FAILED"
+
+
+@pytest.fixture
+def github_host(world, services):
+    """A repository whose host reports deployments to GitHub."""
+    state = {"list": [], "status": "success", "expires": "", "code": 200}
+
+    def handler(request):
+        assert request.method == "GET", "the guardian must never change a repository"
+        if state["code"] != 200:
+            return httpx.Response(state["code"])
+        if request.url.path == "/rate_limit":
+            return httpx.Response(200, json={}, headers={"github-authentication-token-expiration": state["expires"]} if state["expires"] else {})
+        if request.url.path.endswith("/statuses"):
+            return httpx.Response(200, json=[{"state": state["status"]}] if state["status"] else [])
+        assert request.url.path == "/repos/me/site/deployments" and request.url.params["environment"] == "Production"
+        return httpx.Response(200, json=state["list"])
+
+    services.guardian._github = GitHubDeployments(GitHub("read-only", client_for(handler)))
+    return state
+
+
+def iso(at):
+    return datetime.fromtimestamp(at, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def test_guardian_works_with_a_read_only_github_token(world, services, api, site, github_host):
+    github_host["list"] = [{"id": 1, "sha": "a" * 40, "created_at": iso(world.now - 60)}]
+    assert api.put(f"/v1/sites/{site['id']}/deployments", json={"project": "me/site"}).status_code == 204
+    assert api.put(f"/v1/sites/{site['id']}/deployments", json={"project": "me/site/../x"}).status_code == 422
+    services.monitor.tick()
+    assert api.get("/v1/deployments").json()["results"] == []
+    world.now += 900
+    github_host["list"] = [{"id": 2, "sha": "b" * 40, "created_at": iso(world.now)}]
+    github_host["status"] = "in_progress"
+    services.monitor.tick()
+    assert api.get("/v1/deployments").json()["results"] == []
+    github_host["status"] = "success"
+    world.inspection = "FAIL"
+    services.monitor.tick()
+    services.monitor.tick()
+    results = api.get("/v1/deployments").json()["results"]
+    assert [(r["verdict"], r["commit"]) for r in results] == [("PROBLEM", "bbbbbbb")]
+    world.now += 900
+    github_host.update(list=[{"id": 3, "sha": "c" * 40, "created_at": iso(world.now)}], status="failure")
+    services.monitor.tick()
+    assert api.get("/v1/deployments").json()["results"][0]["verdict"] == "FAILED"
+
+
+def test_owner_is_reminded_before_the_github_token_ends(world, services, api, github_host):
+    def notes():
+        return [n["title"] for n in api.get("/v1/notifications").json() if n["kind"] == "security"]
+    services.monitor.tick()
+    assert notes() == []  # a token without an end
+    end = world.now + 32 * 86400
+    github_host["expires"] = datetime.fromtimestamp(end, timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    for _ in range(12):
+        world.now += 86400
+        services.monitor.tick()
+    assert len(notes()) == 1 and "30 days" in notes()[0]
+    github_host["code"] = 401
+    world.now += 86400
+    services.monitor.tick()
+    assert any("does not work" in t for t in notes())
 
 
 def test_cloud_overview_shows_missing_tokens_honestly(services, api, vercel):

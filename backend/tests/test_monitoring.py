@@ -123,3 +123,17 @@ def test_one_broken_site_does_not_stop_the_others(world, services, api, site):
     services.db.execute("INSERT INTO sites (url, name, profile) VALUES ('https://b.example/', 'Broken', 'not json')")
     services.monitor.tick()
     assert services.db.one("SELECT state FROM sites WHERE name = 'Restaurant'")["state"] == "HEALTHY"
+
+
+def test_a_busy_name_service_is_asked_again(monkeypatch):
+    from sitepulse import net
+    answers = [OSError(16, "Device or resource busy"), [(2, 1, 6, "", ("1.1.1.1", 443))]]
+
+    def lookup(*_args, **_kwargs):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    monkeypatch.setattr(net.socket, "getaddrinfo", lookup)
+    monkeypatch.setattr(net.time, "sleep", lambda _s: None)
+    assert net.resolve_public("example.com") == ["1.1.1.1"]

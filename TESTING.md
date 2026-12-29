@@ -10,6 +10,13 @@
 
 CI writes results to the branches `ci-report` (tests and build) and `ci-device` (emulator report and screenshots).
 
+## One session on the OnePlus 7 (about 15 minutes)
+1. Install the new APK over the old one. Websites, saved logins and the backend connection are still there.
+2. More > Alerts with the app closed > Start the test. Close the app, lock the phone, wait two minutes. The page must then say "Arrived by itself".
+3. More > Cloud backend > send a test notification, close the app, lock the phone. Note how the alert arrived.
+4. AI Agents: say "Check all websites", then "எல்லா தளங்களையும் சரிபார்". Tap "Read aloud".
+5. Marketing > Social media: open a draft and look at the text and picture. Approve nothing.
+
 ## Closed-app alerts on the OnePlus 7
 1. More > Alerts with the app closed. Allow everything the page marks in yellow.
 2. Start the test, close the app, lock the phone and do not touch it. An alert should arrive after about two minutes.

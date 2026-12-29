@@ -2,8 +2,15 @@
 
 ## Unreleased (feature/milestones-core)
 ### Fixed
+- A post that waits at a scheduling service is shown as not published yet. Unknown states are no longer called a failure, which could have led to a second post
+- An account of an unknown network no longer stops the social page
+- The backend asks a busy name service again instead of skipping a check
 - Tamil: wrong words for screenshot, quotation, exact alarm and assistant. Italian: unclear buttons
+### Changed
+- Several drafts are approved one at a time, each with its full text and picture
 ### Added
+- Deployment guardian with a read-only GitHub token, reminders before that token ends
+- Better warning about an unprotected database in the distribution connection
 - Eagle Distribution as a source of sales, open invoices and stock, with your own login. Reads only, stores totals only, and warns when that database is open to everyone
 - Posts from one sentence: your own AI account writes different texts for LinkedIn, Facebook and Instagram with a picture. Invented numbers, promises, experiences and missing features are refused. Saved as drafts, posted only after approval
 - AI developer without a key: an open model on GitHub, tests before the draft, approval by fingerprint

@@ -6,19 +6,19 @@
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Website Doctor | [x] |
-| 2 | Visual inspector | [~] live. The product check and the look after deployments are written and tested, not yet on the server |
+| 2 | Visual inspector | [~] live. A check with a required word passed on the live server on 29 December 2026. The count of products is tested in Chromium but not on the server yet. [!] The server also hosts a restaurant, so the update needs the owner's separate approval |
 | 3 | Self-healing recovery | [x] through `ams-watch.yml`. Direct recovery by the backend stays off on purpose |
 | 4 | Cloud backend | [x] live on Vercel with Neon, phone paired (reported by the owner, 2026-12-27) |
 | 5 | Notifications | [~] closed-app alerts proven on an Android 12 emulator. Firebase is configured on production (owner's report, 28 December 2026: validate-only 200, paired config 200, unpaired 401). A real push on the OnePlus 7 is deferred by the owner |
 | 6 | AI agent control center | [x] every sentence of the plan is understood, answers can be read aloud. The AI provider is optional. Local Qwen passed two router checks (owner's report), no cloud AI is configured |
 | 7 | Cloud provider management | [~] Vercel with domains and build logs, GitHub with pull requests, releases and package alerts, Supabase, Oracle. Tested with simulated providers. Needs read-only tokens |
 | 8 | AI developer agent | [x] works without a key: an open model on GitHub suggested a real change, the tests ran, a wrong approval was refused, the right one created the branch, and the owner opened pull request #2 (29 December 2026). GitHub does not let the workflow open it, so that click stays with the owner. The way through the backend for other repositories is optional and needs a provider and a GitHub token |
-| 9 | Performance and deployment guardians | [~] page speed, Google Lighthouse on request, problems shortly after an update. The deployment guardian needs a Vercel token |
-| 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check, free limits. Neon is measured, the others are entered by hand. Spending is not read from any provider |
-| 11 | Business intelligence | [x] leads, sales, open invoices and stock from CSV files, a sales export at a web address, and the Eagle Distribution app. The owner connected its real database on the OnePlus 7 on 29 December 2026 and saw his open invoices. Known gap: the warning about an open database only notices reading without any login, not reading with an anonymous login |
+| 9 | Performance and deployment guardians | [~] page speed, Google Lighthouse on request, problems shortly after an update. The deployment guardian accepts a Vercel project or a GitHub repository, so a read-only GitHub token is enough (tested with a simulated GitHub, not deployed). [!] Needs that token and an approved deployment |
+| 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check, free limits. Reminders before the backend's GitHub token ends (simulated, not deployed). Neon is measured, the others are entered by hand. Spending is not read from any provider, all plans are free |
+| 11 | Business intelligence | [x] leads, sales, open invoices and stock from CSV files, a sales export at a web address, and the Eagle Distribution app. The owner connected its real database on the OnePlus 7 on 29 December 2026 and saw his open invoices. |
 | 12 | Marketing studio | [x] catalogue, campaigns, designer, calendar, leads and campaign analytics. Social accounts are milestone 14 |
 | 13 | Advertisement generator | [x] pictures, PDF and silent video |
-| 14 | Social media | [~] accounts, drafts, preview, approval, scheduling, sending and numbers are written and tested with simulated networks. No post was ever sent. Posts can be written from one sentence with your own AI account. [!] Needs your developer apps |
+| 14 | Social media | [~] accounts, drafts, preview, approval one post at a time, scheduling, sending and numbers are written and tested with simulated networks. Posts can be written from one sentence with your own AI account. A separate private build with a scheduling service runs in production and is not in this repository. [!] Meta: no access. [!] The private build has to be reconciled before any deployment from here |
 | 15 | One-tap campaign | [x] English, Tamil, Tanglish, Hindi and Italian |
 | 16 | Leads and quotations | [x] |
 | 17 | Business opportunity agent | [x] ideas compared with your software, your leads and counts of businesses, each reason marked as measured, own data or estimate |
