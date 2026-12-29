@@ -19,5 +19,5 @@ Updated 2026-12-28. Branch `feature/reliable-alerts` (pre-releases), based on `f
 1. Read-only tokens for Vercel, Supabase and private GitHub repositories, an AI provider, all optional and entered in Vercel.
 2. Meta and LinkedIn developer apps (docs/SOCIAL_SETUP.md). Your own accounts need no review by Meta.
 3. Approval to update the visual inspector on the VM, for the product check.
-4. Merge into `main`.
-5. Deferred by you: test on the OnePlus 7, language review, watchdog interval.
+4. A login for the Eagle Distribution app (SECURITY_SETUP.md there, steps 2 to 4), for milestone 11.
+5. Deferred by you: test on the OnePlus 7, watchdog interval.

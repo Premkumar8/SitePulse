@@ -24,7 +24,7 @@
 | 17 | Business opportunity agent | [x] ideas compared with your software, your leads and counts of businesses, each reason marked as measured, own data or estimate |
 | 18 | Voice and briefing | [~] English and Tamil commands, reading aloud, briefing with archive and PDF. Speech itself not yet tried on a real phone |
 | 19 | Premium features | [x] all 15 features exist, including time machine, dependency map and demo recording. Before and after pictures were not tried with real pictures |
-| 20 | Production quality | [~] texts in Tamil and Italian reviewed on 29 December 2026, wrong words corrected, not by a native speaker. Builds of `main` are stable releases. Open: test on the OnePlus 7 |
+| 20 | Production quality | [~] texts in Tamil and Italian reviewed on 29 December 2026, wrong words corrected, not by a native speaker. Merged into `main` on 29 December 2026 after 74 passed checks on an Android emulator (build 70, updated from build 24). Builds of `main` are stable releases. Open: test on the OnePlus 7 |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
