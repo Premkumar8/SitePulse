@@ -134,7 +134,6 @@ class CreativeTest {
         val receipt = store.recordPayment(c.id, 500_000, Currency.INR, `in`.karthik.sitepulse.data.PayMethod.UPI, "UTR123", "", store.today(), one.id, firm).let { pages(`in`.karthik.sitepulse.data.Paper.open(it.paper, it.seal)) }
         assertEquals(1, receipt.size)
         sheet("invoice", first + long.take(1) + receipt, 4, 800)
-        assertTrue(String(InvoicePdf.create(paper, { null }).copyOf(4)) == "%PDF")
     }
 
     private val shop = MarketingStore.DEFAULT_PRODUCTS.first()

@@ -245,16 +245,47 @@ class OfficeTest {
     }
 
     @Test
-    fun helpers_useOnlyRecords_andNamesStayOnThePhone() {
+    fun helpers_useOnlyRecords() {
         store.saveProfile(OfficeProfile(upiId = "eagle@okbank"))
         val c = client(); val i = invoice(c); pay(c, 25_000, i); day = day.plusDays(35)
         val s = store.state()
         val a = OfficeAssistant.advise(Desk.COLLECTION, s, emptyList(), emptyList(), company, 0, day).single()
         assertTrue("20 days" in a.message && "₹750" in a.message && "eagle@okbank" in a.message && i.number in a.message)
-        val masked = OfficeAssistant.mask(a.message, s, emptyList())
-        assertFalse("Ravi" in masked.text); assertEquals(a.message, masked.restore(masked.text))
         assertTrue(Desk.entries.filter { it != Desk.COLLECTION && it != Desk.GROWTH }.all { OfficeAssistant.advise(it, s, emptyList(), emptyList(), company, 0, day).isEmpty() })
         assertEquals(emptyList<Hint>(), OfficeAssistant.advise(Desk.GROWTH, s, emptyList(), emptyList(), company, 0, day))
+    }
+
+    @Test
+    fun aiDrafting_seesNoNamesAmountsOrNumbers_andPutsThemBackExactly() {
+        store.saveProfile(OfficeProfile(upiId = "eagle@okbank")); val c = client(); val i = invoice(c, 123_456); day = day.plusDays(40)
+        val s = store.state(); val text = OfficeAssistant.advise(Desk.COLLECTION, s, emptyList(), emptyList(), company, 0, day).single().message + " Write to ravi@example.com, +91 90000 00000 or https://shop.example/a?b=1. RAVI knows."
+        val safe = OfficeDrafting.prepare(text, s, listOf(Lead("l", "Meena Devi")), company)
+        listOf("ravi", "kumar", "eagle", "1,234", i.number, "okbank", "example.com", "shop.example", "2026", "25").forEach { assertFalse(it, it in safe.sent.lowercase()) }
+        assertFalse(safe.sent, OfficeDrafting.leaks(safe.sent))
+        var seen = ""
+        val same = OfficeDrafting({ true }) { _, t -> seen = t; t }.draft(text, safe, Style.CLEARER)
+        assertEquals(text, same.text); assertNull(same.note); assertEquals(safe.sent, seen)
+        assertEquals(PhoneAi_clean(safe.sent), safe.sent)
+        assertEquals(s, store.state()) // a draft never writes to the books
+    }
+    /** The last filter before the network must find nothing left to remove. */
+    private fun PhoneAi_clean(t: String) = Regex("""[\w.+-]+@[\w-]+\.[\w.-]+|\+?\d(?:[\s().-]?\d){7,}|\b[A-Za-z0-9_-]{24,}\b""").replace(t, "[removed]")
+
+    @Test
+    fun aiDrafting_isOffByDefault_andFallsBackToTheTextOfThePhone() {
+        val c = client(); invoice(c); val s = store.state(); val text = "Hello Ravi, please pay ₹1,000 by 25 December 2026."
+        val safe = OfficeDrafting.prepare(text, s, emptyList(), company); assertEquals("Hello [A1], please pay [A3] by [A2].", safe.sent)
+        var calls = 0
+        fun ai(answer: () -> String) = OfficeDrafting({ true }) { _, _ -> calls++; answer() }.draft(text, safe, Style.FIRMER)
+        assertEquals(text, OfficeDrafting({ false }) { _, _ -> calls++; "x" }.draft(text, safe, Style.CLEARER).text); assertEquals(0, calls)
+        assertTrue("could not be reached" in ai { throw BackendException("The AI provider could not be reached.") }.also { assertEquals(text, it.text) }.note!!)
+        assertEquals("Dear Ravi, kindly send ₹1,000 until 25 December 2026.", ai { "Dear [A1], kindly send [A3] until [A2]." }.text)
+        listOf("" to "empty", "Dear [A1], pay by [A2]." to "left out", "Dear [A1] [A1], pay [A3] by [A2]." to "repeated", "Dear [A1], pay [A3] or 500 by [A2]." to "added a number", "Dear [A1], pay [A3] by [A2] or we go to court." to "threat",
+            "Dear [A1], pay [A3] by [A2] with a discount." to "promise", ("Dear [A1], pay [A3] by [A2]. " + "word ".repeat(200)) to "too long", "Dear [A9], pay [A3] by [A2]." to "left out").forEach { (answer, why) ->
+            val d = ai { answer }; assertEquals(text, d.text); assertTrue("$why: ${d.note}", why in d.note!!)
+        }
+        // A text that was changed after the preview so that a number stands in it is not sent.
+        val before = calls; assertEquals(text, OfficeDrafting({ true }) { _, _ -> calls++; "x" }.draft(text, SafeText("Pay 500", emptyMap()), Style.CLEARER).text); assertEquals(before, calls)
     }
 
     @Test

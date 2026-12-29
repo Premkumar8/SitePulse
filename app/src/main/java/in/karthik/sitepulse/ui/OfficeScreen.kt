@@ -53,6 +53,7 @@ import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.Money
 import `in`.karthik.sitepulse.data.OfficeAssistant
 import `in`.karthik.sitepulse.data.OfficeCommands
+import `in`.karthik.sitepulse.data.OfficeDrafting
 import `in`.karthik.sitepulse.data.OfficeFiles
 import `in`.karthik.sitepulse.data.OfficeRefused
 import `in`.karthik.sitepulse.data.OfficeReminders
@@ -65,6 +66,7 @@ import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.SiteStore
 import `in`.karthik.sitepulse.data.Span
 import `in`.karthik.sitepulse.data.Stage
+import `in`.karthik.sitepulse.data.Style
 import `in`.karthik.sitepulse.data.TicketStatus
 import `in`.karthik.sitepulse.data.Workflow
 import `in`.karthik.sitepulse.work.OfficeVault
@@ -374,12 +376,19 @@ private fun HelpersPage(o: Office) {
         OfficeAssistant.advise(desk, o.state, leads, o.sales.quotes(), o.company, now, o.today, o.sites.sites().mapNotNull { site -> o.sites.latestDoctorReport(site.url)?.let { site.url to it.headline } }.toMap())
     }
     var texts by remember(hints) { mutableStateOf(hints.map { it.message }) }
-    var asking by remember { mutableStateOf<Int?>(null) }
+    var asking by remember(hints) { mutableStateOf<Int?>(null) }
+    // Off until the owner allows it. The choice is not part of a backup, so a new phone asks again.
+    val ai = remember { `in`.karthik.sitepulse.data.PrefsKeyValueStore(context, "office_ai") }
+    var allowed by remember { mutableStateOf(ai.get("office") == "1") }
+    var style by remember { mutableStateOf(Style.CLEARER) }
     var busy by remember { mutableStateOf(false) }
     FormPage("Helpers", o.back) {
         Caption("They read your records on this phone and write drafts. They never send, issue or book anything.")
         Chips(Desk.entries.toList(), desk, { it.label }) { desk = it }
         BodyText(desk.purpose)
+        SwitchRow("Allow drafting with my AI", allowed) { allowed = it; ai.put("office", if (it) "1" else null) }
+        Caption(if (allowed) "Before each request you see the exact text that is sent. Nothing is sent to customers." else "Off. All drafts are written on this phone without internet.")
+        if (allowed) Chips(Style.entries.toList(), style, { it.label }) { style = it }
         if (hints.isEmpty()) Panel { BodyText("Nothing to do here at the moment.", Palette.Emerald) }
         hints.forEachIndexed { i, h: Hint ->
             Panel {
@@ -389,30 +398,27 @@ private fun HelpersPage(o: Office) {
                 if (h.message.isNotEmpty()) LongField("Message", message) { new -> texts = texts.mapIndexed { n, t -> if (n == i) new else t } }
                 Buttons {
                     if (h.message.isNotEmpty()) Button(onClick = { shareMessage(context, h.phone, message) }) { Text(tr("Share")) }
-                    if (h.message.isNotEmpty()) TextButton(enabled = !busy, onClick = { asking = i }) { Text(tr("Improve with AI")) }
+                    if (allowed && h.message.isNotEmpty()) TextButton(enabled = !busy, onClick = { asking = i }) { Text(tr(if (busy) "Working…" else "Improve with AI")) }
                     if (h.open.isNotEmpty()) TextButton(onClick = { o.open(h.open) }) { Text(tr("Open")) }
                 }
             }
         }
     }
     asking?.let { i ->
-        val masked = remember(i) { OfficeAssistant.mask(texts[i], o.state, leads) }
-        val sent = PhoneAi.clean(masked.text)
-        Confirm("Send this text to your AI?", "$sent\n\nNames are replaced on this phone and put back afterwards. Amounts and invoice numbers are sent. On a free plan the provider may read them.", "Send to my AI", { asking = null }) {
+        val safe = remember(i, texts[i]) { OfficeDrafting.prepare(texts[i], o.state, leads, o.company) }
+        Confirm("Send this text to your AI?", "${safe.sent}\n\nThis is everything that is sent. The marks stand for names, amounts, dates and numbers, which stay on this phone. Look for anything else that is private. On a free plan the provider may read the text.", "Send to my AI", { asking = null }) {
             asking = null
             val settings = AiSettingsStore(context).load()
-            if (settings == null) { o.say("Connect an AI provider under More first. The draft works without it."); return@Confirm }
+            if (settings == null) { o.say("Connect an AI provider under More first. Your draft works without it."); return@Confirm }
             busy = true
             scope.launch {
-                try {
-                    val answer = withContext(Dispatchers.IO) {
-                        if (!AiSettingsStore(context).take(System.currentTimeMillis() / 86_400_000)) throw BackendException("Today's limit of ${AiSettingsStore.DAILY} AI requests is reached.")
-                        PhoneAi(settings).complete("Improve this message of a small software company to a customer. Friendly, short, clear. Keep every fact, number, date and every mark such as [NAME1] exactly. Add nothing new. Answer only with the message.", sent)
-                    }
-                    val lost = Regex("\\[NAME\\d+]").findAll(sent).map { it.value }.toSet().filter { it !in answer }
-                    val invented = PhoneAi.inventedNumbers(sent, answer)
-                    if (invented.isNotEmpty() || lost.isNotEmpty() || "[removed]" in answer) o.say("The AI changed facts, so your text stays as it was.") else texts = texts.mapIndexed { n, t -> if (n == i) masked.restore(answer) else t }
-                } catch (e: BackendException) { o.say(e.message.orEmpty()) }
+                val drafting = OfficeDrafting({ allowed }) { system, text ->
+                    if (!AiSettingsStore(context).take(System.currentTimeMillis() / 86_400_000)) throw BackendException("Today's limit of ${AiSettingsStore.DAILY} AI requests is reached.")
+                    PhoneAi(settings).complete(system, text)
+                }
+                val result = withContext(Dispatchers.IO) { drafting.draft(texts[i], safe, style) }
+                texts = texts.mapIndexed { n, t -> if (n == i) result.text else t }
+                o.say(result.note ?: "The draft is ready. Read it before you share it.")
                 busy = false
             }
         }

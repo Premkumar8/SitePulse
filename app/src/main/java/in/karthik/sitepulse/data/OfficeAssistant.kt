@@ -77,16 +77,6 @@ object OfficeAssistant {
     }
 
     private fun nextStep(stage: Stage) = when (stage) { Stage.NEW -> "write the first message"; Stage.CONTACTED -> "offer a demo"; Stage.DEMO -> "send a quotation"; Stage.PROPOSAL, Stage.NEGOTIATION -> "ask for a decision"; else -> "" }
-
-    /** For an outside AI: the words of the message without anything that names the customer. [restore] puts the names back on the phone. */
-    data class Masked(val text: String, private val names: Map<String, String>) { fun restore(answer: String) = names.entries.fold(answer) { t, (mark, real) -> t.replace(mark, real) } }
-    fun mask(text: String, s: OfficeState, leads: List<Lead>): Masked {
-        val names = (s.clients.flatMap { listOf(it.business, it.name) + it.contacts.map { c -> c.name } } + leads.flatMap { listOf(it.business, it.name) } + s.profile.upiId).filter { it.length >= 2 }.distinct().sortedByDescending { it.length }
-        val used = mutableMapOf<String, String>()
-        var out = text
-        names.forEach { n -> if (out.contains(n, ignoreCase = true)) { val mark = "[NAME${used.size + 1}]"; used[mark] = n; out = out.replace(n, mark, ignoreCase = true) } }
-        return Masked(out, used)
-    }
 }
 
 /** One step on the way from an enquiry to support, for one client or lead. */

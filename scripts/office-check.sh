@@ -40,12 +40,17 @@ tap "Share receipt"; sheet_closes "the receipt is offered as a PDF"; back; top; 
 say "--- support and project"
 office; fill "What do you want to do?" "New%sticket%sfor%sKumar:%spage%sis%sslow"; tap "Prepare"; sleep 2; sees "New ticket"; tap "Save"; sleep 2; sees "T-001"; shot 10-ticket; back
 top; tap "Projects"; tap "New project"; tap "Kumar"; fill "Title" "Relaunch"; fill "New task" "Design"; tap "Add task"; tap "Design"; sleep 1; tap "Save"; sleep 2; sees "100% done"; shot 11-project; back
-tap "Helpers"; sleep 1; tap "Support"; sleep 1; sees "T-001"; shot 12-helpers; back
+tap "Helpers"; sleep 1; tap "Support"; sleep 1; sees "T-001"; top; sees "Off. All drafts are written on this phone"; shot 12-helpers
+tap "Allow drafting with my AI"; sleep 1; tap "Improve with AI"; sleep 1; sees "Send this text to your AI?"; shot 12b-ai-preview
+if dump | grep -F "[A1]" | grep -qF "Hello [A" && ! dump | grep -oE 'text="[^"]*\[A1\][^"]*"' | grep -qE "Kumar|T-001"; then pass "the preview names nobody"; else fail "the preview names nobody"; fi
+tap "Send to my AI"; sleep 1; sees "Your draft works without it"; tap "Understood"; back
 tap "Reports and exports"; sleep 1; sees "Profit"; shot 13-reports; back
 
 say "--- a restart keeps everything, and the files on the phone are not readable"
 adb shell am force-stop $APP; start 5; office; tap "Invoices"; sleep 1; sees "Paid"; back; back
 adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
+PDF=$(adb shell "ls /data/data/$APP/cache/share/ | grep -m1 INV-" | tr -d '\r'); adb exec-out "cat /data/data/$APP/cache/share/$PDF" > "$OUT/invoice.pdf"
+if head -c 4 "$OUT/invoice.pdf" | grep -q "%PDF" && [ "$(stat -c%s "$OUT/invoice.pdf")" -gt 3000 ]; then pass "the shared invoice is a real PDF: $PDF"; else fail "the shared invoice is a real PDF: $PDF"; fi
 FILES=$(adb shell "cat /data/data/$APP/shared_prefs/office.xml /data/data/$APP/shared_prefs/sales.xml" 2>/dev/null)
 if [ "${#FILES}" -gt 500 ]; then pass "the stored files were found"; else fail "the stored files were found"; fi
 if grep -qE "Kumar|Oldlead|INV-|okbank" <<<"$FILES"; then fail "names, numbers and invoices are encrypted"; else pass "names, numbers and invoices are encrypted"; fi
