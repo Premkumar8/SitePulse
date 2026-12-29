@@ -21,6 +21,10 @@ TOOLS = {
     "workflow_status": "deployments, builds and GitHub workflows",
     "daily_report": "summary or report",
     "help": "what the assistant can do",
+    "list_leads": "show new leads and follow-ups",
+    "open_advertisement_designer": "make an advertisement",
+    "business_report": "numbers of the business",
+    "business_opportunities": "what could be sold next",
 }
 SENSITIVE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+|\+?\d(?:[\s().-]?\d){7,}|\b[A-Za-z0-9_-]{24,}\b")
 
