@@ -306,7 +306,7 @@ class BackendClient(private val connection: BackendConnection, private val http:
     private fun socialPost(o: JSONObject): SocialPost {
         val results = o.getJSONObject("results"); val stats = o.getJSONObject("stats")
         return SocialPost(
-            o.getInt("id"), o.getString("text"), o.getJSONArray("accounts").strings(), o.millis("publish_at"), o.getString("status"), o.getBoolean("has_image"), o.getString("fingerprint"),
+            o.getInt("id"), o.getString("text"), o.getJSONArray("accounts").strings(), o.millis("publish_at"), /* A post at a scheduling service is "SENT" for older versions of this app. */ o.optString("buffer_status").ifEmpty { o.getString("status") }, o.getBoolean("has_image"), o.getString("fingerprint"),
             o.getJSONArray("problems").strings(), o.stringOrNull("waiting_for"), results.keys().asSequence().associateWith { k -> results.getJSONObject(k).let { if (it.getBoolean("ok")) null else it.getString("error") } },
             stats.keys().asSequence().associateWith { k -> stats.getJSONObject(k).let { it.getInt("likes") to it.getInt("comments") } },
         )

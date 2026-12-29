@@ -183,6 +183,46 @@ jobs:
           git add . && git commit -qm "Device check: ${{ job.status }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-device
 
+  # The business part from an enquiry to support, an update from the last stable release, and a restore on an empty phone. Put [office] in the commit message.
+  office:
+    needs: build
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[office]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SitePulse-apk
+          path: new
+      - name: Get the last stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download build-75 --repo "${{ github.repository }}" --pattern '*.apk' --dir old
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Work through the business part on Android 12
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: ./scripts/office-check.sh old/app-release.apk new/app-release.apk office-report
+      - name: Record the result on the ci-office branch
+        if: always()
+        run: |
+          mkdir -p office-report && cd office-report
+          { echo "commit: ${{ github.sha }}"; echo "status: ${{ job.status }}"; } >> office.txt
+          git init -q -b ci-office
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Office check: ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-office
+
   # Closed-app alerts take an hour in real time. Put [alerts] in the commit message.
   alerts:
     needs: build

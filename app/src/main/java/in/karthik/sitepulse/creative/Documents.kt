@@ -183,6 +183,23 @@ object QuotePdf {
             canvas.drawLine(MARGIN, y, WIDTH - MARGIN, y, Paint().apply { color = if (header) Color.BLACK else Color.LTGRAY; strokeWidth = if (header) 1f else 0.5f })
         }
 
+        /** Draws a picture into a box and keeps its proportions. */
+        fun image(picture: Bitmap, most: Float, height: Float, right: Boolean = false, advance: Boolean = true) {
+            val scale = minOf(most / picture.width, height / picture.height, 1.5f)
+            val w = picture.width * scale; val h = picture.height * scale
+            need(h)
+            val x = if (right) WIDTH - MARGIN - w else MARGIN
+            canvas.drawBitmap(picture, null, RectF(x, y, x + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG))
+            if (advance) y += h + 6
+        }
+
+        /** Large pale letters across the page, for a draft or a cancelled document. */
+        fun stamp(text: String) {
+            canvas.save(); canvas.rotate(-32f, WIDTH / 2f, HEIGHT / 2f)
+            canvas.drawText(text, WIDTH / 2f, HEIGHT / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 84f; textAlign = Paint.Align.CENTER; color = Color.argb(36, 180, 30, 30); typeface = Typeface.DEFAULT_BOLD })
+            canvas.restore()
+        }
+
         fun sum(label: String, value: String, strong: Boolean) {
             val size = if (strong) 13f else 10f
             val l = layout(label, size, strong, Color.BLACK, 280f, true)

@@ -135,7 +135,7 @@ fun SocialScreen(backend: BackendStore, firstText: String?, onConnect: () -> Uni
                 post.stats.forEach { (id, n) -> BodyText("${s.accounts.firstOrNull { it.id == id }?.name ?: id}: ${n.first} likes, ${n.second} comments") }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (post.status == "DRAFT") Button(enabled = !busy && post.problems.isEmpty(), onClick = { approving = listOf(post) }) { Text(tr("Approve")) }
-                    if (post.status == "APPROVED") Button(enabled = !busy, onClick = { work { client.withdrawSocialPost(post.id); "Stopped. It is a draft again." } }) { Text(tr("Stop this post")) }
+                    if (post.status == "APPROVED" || post.status == "QUEUED") Button(enabled = !busy, onClick = { work { client.withdrawSocialPost(post.id); "Stopped. It is a draft again." } }) { Text(tr("Stop this post")) }
                     if (post.status in setOf("DRAFT", "APPROVED", "FAILED")) {
                         OutlinedButton(enabled = !busy, onClick = { editing = post }) { Text(tr("Edit")) }
                         OutlinedButton(onClick = { Sharing.text(context, post.text) }) { Text(tr("Share by hand")) }
@@ -157,6 +157,7 @@ fun SocialScreen(backend: BackendStore, firstText: String?, onConnect: () -> Uni
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("It goes to ${line(post)}, publicly, with exactly the text${if (post.hasImage) " and picture" else ""} shown. Any later change needs a new approval.")
+                    if (post.accounts.any { ":buffer:" in it }) Text("\nAfter your approval it is handed to Buffer at once and waits there for its time.")
                     Text("\n${post.text}")
                     if (post.hasImage) PostPicture(client!!, post)
                 }

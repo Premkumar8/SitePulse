@@ -35,7 +35,7 @@ Send websites ¦ தளங்களை அனுப்பு ¦ Invia i siti
 Emergency stop ¦ அவசர நிறுத்தம் ¦ Arresto di emergenza
 No recovery can start. Monitoring continues. ¦ எந்த மீட்பும் தொடங்காது. கண்காணிப்பு தொடரும். ¦ Nessun ripristino può partire. Il monitoraggio continua.
 Remove from the backend ¦ சேவையகத்திலிருந்து அகற்று ¦ Rimuovi dal backend
-Contains websites, checks, results, incidents, leads, quotations, campaigns and settings. ¦ தளங்கள், சோதனைகள், முடிவுகள், சிக்கல்கள், விசாரணைகள், விலைப்புள்ளிகள், பிரச்சாரங்கள், அமைப்புகள் இதில் உள்ளன. ¦ Contiene siti, controlli, risultati, problemi, contatti, preventivi, campagne e impostazioni.
+Contains websites, checks, results, incidents, leads, quotations, clients, invoices, documents, campaigns and settings. ¦ தளங்கள், சோதனைகள், முடிவுகள், சிக்கல்கள், விசாரணைகள், விலைப்புள்ளிகள், வாடிக்கையாளர்கள், பில்கள், ஆவணங்கள், பிரச்சாரங்கள், அமைப்புகள் இதில் உள்ளன. ¦ Contiene siti, controlli, risultati, problemi, contatti, preventivi, clienti, fatture, documenti, campagne e impostazioni.
 Saved logins and the backend connection are not included. They are locked to this phone. After a restore on a new phone, enter the logins again and pair the backend again. ¦ சேமித்த உள்நுழைவுகளும் சேவையக இணைப்பும் இதில் இல்லை; அவை இந்தத் தொலைபேசியுடன் பூட்டப்பட்டவை. புதிய தொலைபேசியில் மீட்டெடுத்த பின் அவற்றை மீண்டும் உள்ளிடவும். ¦ Accessi salvati e collegamento al backend non sono inclusi: sono legati a questo telefono. Dopo un ripristino su un nuovo telefono, inseriscili di nuovo.
 Save a backup ¦ காப்புப்பிரதி எடு ¦ Salva un backup
 Password (recommended) ¦ கடவுச்சொல் (பரிந்துரைக்கப்படுகிறது) ¦ Password (consigliata)
@@ -209,7 +209,6 @@ Web page for customers (optional) ¦ வாடிக்கையாளருக�
 Remove from the catalogue ¦ பட்டியலிலிருந்து அகற்று ¦ Rimuovi dal catalogo
 My business ¦ என் வணிகம் ¦ La mia attività
 Slogan ¦ முழக்கம் ¦ Slogan
-Phone with country code, such as +39 ¦ நாட்டுக் குறியீட்டுடன் தொலைபேசி, எ.கா. +91 ¦ Telefono con prefisso, ad esempio +39
 Website ¦ இணையதளம் ¦ Sito web
 Address ¦ முகவரி ¦ Indirizzo
 Tax number on quotations (optional) ¦ விலைப்புள்ளியில் வரி எண் (விருப்பம்) ¦ Partita IVA sui preventivi (facoltativa)
@@ -268,6 +267,56 @@ Connect your system ¦ உங்கள் அமைப்பை இணை ¦ Col
 Key (optional) ¦ சாவி (விருப்பம்) ¦ Chiave (facoltativa)
 Get sales now ¦ விற்பனையை இப்போது பெறு ¦ Recupera ora le vendite
 Remove the connection ¦ இணைப்பை அகற்று ¦ Rimuovi il collegamento
+"""
+
+    private const val OFFICE = """
+Clients, invoices, payments, projects and support in one place. ¦ வாடிக்கையாளர்கள், பில்கள், பணம், திட்டங்கள், உதவி அனைத்தும் ஒரே இடத்தில். ¦ Clienti, fatture, pagamenti, progetti e assistenza in un solo posto.
+What do you want to do? ¦ என்ன செய்ய வேண்டும்? ¦ Che cosa vuoi fare?
+Prepare ¦ தயார் செய் ¦ Prepara
+Speak English ¦ ஆங்கிலத்தில் பேசு ¦ Parla inglese
+Speak Tamil ¦ தமிழில் பேசு ¦ Parla tamil
+Needs attention ¦ கவனம் தேவை ¦ Da seguire
+From enquiry to support ¦ விசாரணை முதல் உதவி வரை ¦ Dalla richiesta all'assistenza
+Clients ¦ வாடிக்கையாளர்கள் ¦ Clienti
+Client ¦ வாடிக்கையாளர் ¦ Cliente
+Add client ¦ வாடிக்கையாளரைச் சேர் ¦ Aggiungi cliente
+Invoices ¦ பில்கள் ¦ Fatture
+Invoice ¦ பில் ¦ Fattura
+New invoice ¦ புதிய பில் ¦ Nuova fattura
+Issue invoice ¦ பில்லை வெளியிடு ¦ Emetti fattura
+Issue this invoice? ¦ இந்தப் பில்லை வெளியிடவா? ¦ Emettere questa fattura?
+Issue ¦ வெளியிடு ¦ Emetti
+Preview PDF ¦ PDF முன்னோட்டம் ¦ Anteprima PDF
+Cancel invoice ¦ பில்லை ரத்து செய் ¦ Annulla fattura
+Payments ¦ பணம் பெற்றவை ¦ Pagamenti
+Payment ¦ பணம் ¦ Pagamento
+Record payment ¦ பணம் பெற்றதைப் பதிவு செய் ¦ Registra pagamento
+Check and confirm ¦ சரிபார்த்து உறுதி செய் ¦ Controlla e conferma
+Did you receive this money? ¦ இந்தப் பணம் வந்ததா? ¦ Hai ricevuto questi soldi?
+Yes, received ¦ ஆம், வந்தது ¦ Sì, ricevuti
+Share receipt ¦ ரசீதைப் பகிர் ¦ Condividi ricevuta
+Refund ¦ பணத்தைத் திரும்பக் கொடு ¦ Rimborso
+Record only money that you have seen in your bank, your UPI app or your cash box. ¦ உங்கள் வங்கி, UPI செயலி அல்லது பணப்பெட்டியில் பார்த்த பணத்தை மட்டும் பதிவு செய்யவும். ¦ Registra solo soldi che hai visto in banca, nell'app UPI o in cassa.
+Expenses ¦ செலவுகள் ¦ Spese
+Add expense ¦ செலவைச் சேர் ¦ Aggiungi spesa
+Recurring bills and renewals ¦ தொடர் பில்களும் புதுப்பித்தலும் ¦ Fatture ricorrenti e rinnovi
+Projects ¦ திட்டங்கள் ¦ Progetti
+Project ¦ திட்டம் ¦ Progetto
+New project ¦ புதிய திட்டம் ¦ Nuovo progetto
+Support ¦ உதவி ¦ Assistenza
+New ticket ¦ புதிய புகார் ¦ Nuova segnalazione
+Helpers ¦ உதவியாளர்கள் ¦ Aiutanti
+Reports and exports ¦ அறிக்கைகளும் ஏற்றுமதியும் ¦ Rapporti ed esportazioni
+My company ¦ என் நிறுவனம் ¦ La mia azienda
+Amount ¦ தொகை ¦ Importo
+New enquiry ¦ புதிய விசாரணை ¦ Nuova richiesta
+The customer accepted ¦ வாடிக்கையாளர் ஏற்றுக்கொண்டார் ¦ Il cliente ha accettato
+Did the customer accept? ¦ வாடிக்கையாளர் ஏற்றுக்கொண்டாரா? ¦ Il cliente ha accettato?
+Yes, accepted ¦ ஆம், ஏற்றார் ¦ Sì, accettato
+Enquiry ¦ விசாரணை ¦ Richiesta
+Quotation ¦ விலைப்புள்ளி ¦ Preventivo
+Delivery ¦ ஒப்படைப்பு ¦ Consegna
+Next ¦ அடுத்து ¦ Prossimo passo
 """
 
     private const val PLAN = """
@@ -470,7 +519,7 @@ No image is available. The inspector server returned only a hash. It needs the u
 Later inspections are compared with the approved screenshot. ¦ அடுத்த சோதனைகள் அனுமதித்த திரைப்பிடிப்புடன் ஒப்பிடப்படும். ¦ I controlli successivi vengono confrontati con lo screenshot approvato.
 """
 
-    val lines: List<Triple<String, String, String>> = (CLOUD + SITES + BUSINESS + PLAN).lines().filter { it.isNotBlank() }.map { line ->
+    val lines: List<Triple<String, String, String>> = (CLOUD + SITES + BUSINESS + OFFICE + PLAN).lines().filter { it.isNotBlank() }.map { line ->
         val parts = line.split(" ¦ ")
         check(parts.size == 3) { "Not three parts: $line" }
         Triple(parts[0].trim(), parts[1].trim(), parts[2].trim())

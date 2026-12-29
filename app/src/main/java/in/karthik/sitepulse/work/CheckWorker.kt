@@ -30,8 +30,9 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         // Repairs the timer if anything removed it.
         AlertAlarm.schedule(applicationContext)
         LiveWatchService.keep(applicationContext)
-        SalesStore(PrefsKeyValueStore(applicationContext, "sales")).takeReminders(System.currentTimeMillis())
+        SalesStore(`in`.karthik.sitepulse.work.OfficeVault.sales(applicationContext)).takeReminders(System.currentTimeMillis())
             .forEach { Notifier.showFollowUp(applicationContext, it) }
+        withContext(Dispatchers.IO) { OfficeVault.daily(applicationContext) }
         withContext(Dispatchers.IO) { RenewalCheck.run(applicationContext, store) }
         RetentionStore(PrefsKeyValueStore(applicationContext, "agents")).apply(store, AlertStore(PrefsKeyValueStore(applicationContext, "alerts")), agents, System.currentTimeMillis())
         StatusWidget.refresh(applicationContext)

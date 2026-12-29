@@ -153,7 +153,7 @@ private fun ChatTab(store: SiteStore, agents: AgentStore, backend: BackendStore,
     val scope = rememberCoroutineScope()
     val marketing = remember { MarketingStore(PrefsKeyValueStore(context, "marketing")) }
     val assistant = remember {
-        Assistant(store, agents, PhoneActions(context.applicationContext, store, backend), marketing = marketing, sales = SalesStore(PrefsKeyValueStore(context, "sales")),
+        Assistant(store, agents, PhoneActions(context.applicationContext, store, backend), marketing = marketing, sales = SalesStore(`in`.karthik.sitepulse.work.OfficeVault.sales(context)),
             counts = { ResearchStore(PrefsKeyValueStore(context, "research")).counts() })
     }
     // Reads answers aloud with the phone's own voice. Null until Android has loaded it.
@@ -178,7 +178,15 @@ private fun ChatTab(store: SiteStore, agents: AgentStore, backend: BackendStore,
         chat.add(ChatLine(true, clean))
         scope.launch {
             val sites = store.sites()
-            val call = CommandParser.parse(clean, sites, marketing.products()) ?: withContext(Dispatchers.IO) {
+            // Business sentences only prepare a page. Money is booked there, after the owner has confirmed it.
+            val known = CommandParser.parse(clean, sites, marketing.products())
+            val office = runCatching { `in`.karthik.sitepulse.work.OfficeVault.store(context).let { `in`.karthik.sitepulse.data.OfficeCommands.parse(clean, it.state(), it.today()) } }.getOrNull()
+            if (office != null && !(office.open.startsWith("client:") && known != null)) {
+                chat.add(ChatLine(false, office.text, emptyList(), null, "office:${office.open}"))
+                busy = false
+                return@launch
+            }
+            val call = known ?: withContext(Dispatchers.IO) {
                 // Only sentences the app does not know go to the AI provider, and only if one is set up.
                 runCatching { backend.connection()?.let { BackendClient(it).interpret(clean, sites) } }.getOrNull()
                     ?: runCatching { askOwnProvider(context, clean, sites) }.getOrNull()
@@ -218,7 +226,7 @@ private fun ChatTab(store: SiteStore, agents: AgentStore, backend: BackendStore,
                     PanelTitle("Ask about your websites")
                     Caption("Answers come from checks that run now or from stored results. The assistant cannot change a website.")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Check all my websites", "Which website is slow?", "Check my databases", "Show deployment failures", "Generate my report", "Show today's leads", "Create a campaign", "Business opportunities").forEach {
+                        listOf("Check all my websites", "Which website is slow?", "Check my databases", "Show deployment failures", "Generate my report", "Show today's leads", "Create a campaign", "Who owes me money?", "What is my profit?", "Business opportunities").forEach {
                             SuggestionChip(onClick = { ask(it) }, enabled = !busy, label = { Text(it) })
                         }
                     }

@@ -82,7 +82,7 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
         /** Sales lines appear only when there is something to do. */
         private fun business(context: Context, now: Long): List<String> {
-            val sales = SalesStore(PrefsKeyValueStore(context, "sales"))
+            val sales = SalesStore(`in`.karthik.sitepulse.work.OfficeVault.sales(context))
             val due = sales.due(now)
             val marketing = MarketingStore(PrefsKeyValueStore(context, "marketing"))
             val fresh = sales.leads().count { now - it.createdAt < 86_400_000L }

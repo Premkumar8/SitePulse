@@ -16,8 +16,12 @@ import javax.crypto.spec.SecretKeySpec
  * this phone's keystore and would be unreadable or unsafe anywhere else.
  */
 object Backup {
+    /** Clients, invoices and bank details. In the file they are protected only by its password. */
+    const val OFFICE = "office"
+    const val OFFICE_FILES = "office_files"
+
     /** Names of the stores in a backup. */
-    val STORES = listOf("sitepulse", "alerts", "agents", "marketing", "sales", "renewals", "speed", "quotas", "business", "journeys", "campaign_results", "research")
+    val STORES = listOf("sitepulse", "alerts", "agents", "marketing", "sales", "renewals", "speed", "quotas", "business", "journeys", "campaign_results", "research", OFFICE, OFFICE_FILES)
     private const val FORMAT = "site-pulse-backup"
     private const val ROUNDS = 210_000
 
@@ -80,6 +84,13 @@ object Backup {
         SiteStore(kv("sitepulse")).apply { sites().forEach { profile(it); history(it.url); latestDoctorReport(it.url); uptime(it.url) }; incidents() }
         SalesStore(kv("sales")).apply { leads(); quotes() }
         MarketingStore(kv("marketing")).apply { company; products(); campaigns(); projects() }
+        if (OFFICE in stores) try {
+            OfficeStore(kv(OFFICE)).state().let { s ->
+                OfficeStore.guard(s, s)
+                s.invoices.filter { it.issued }.forEach { Paper.open(it.paper, it.seal) }; s.payments.forEach { Paper.open(it.paper, it.seal) }
+            }
+        } catch (e: OfficeRefused) { throw Unreadable("The invoices in this file are damaged. ${e.message}") }
+        stores[OFFICE_FILES]?.forEach { (name, value) -> require(Regex("[a-z0-9-]{1,80}").matches(name)); Base64.getDecoder().decode(value) }
         AlertStore(kv("alerts")).all()
         AgentStore(kv("agents")).runs()
     }

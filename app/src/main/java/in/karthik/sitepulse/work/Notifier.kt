@@ -93,6 +93,13 @@ object Notifier {
         deliver(context, alert, alert.id.hashCode(), CHANNEL_BUSINESS)
     }
 
+    /** Names and amounts stay out of the locked screen. The app shows them. */
+    fun showOffice(context: Context, reasons: List<Pair<String, String>>) {
+        if (reasons.isEmpty()) return
+        val alert = Alert("office-${reasons.first().second}", System.currentTimeMillis(), "INFO", "Your business: ${reasons.size} ${if (reasons.size == 1) "reminder" else "reminders"}", "Open Marketing > My business to see ${if (reasons.size == 1) "it" else "them"}.", "Business")
+        deliver(context, alert, alert.id.hashCode(), CHANNEL_BUSINESS)
+    }
+
     fun showRenewal(context: Context, r: Renewal) {
         val time = when { r.days < 0 -> "has expired"; r.days == 0L -> "expires today"; r.days == 1L -> "expires tomorrow"; else -> "expires in ${r.days} days" }
         val advice = if (r.kind == RenewalStore.DOMAIN) "Renew it at the company where you bought the domain. The website stops working without it."

@@ -78,6 +78,7 @@ private sealed interface Page {
     data class Design(val product: Product?) : Page
     data object MyCompany : Page
     data object Leads : Page
+    data class Business(val start: String) : Page
     data object Opportunities : Page
     data object Analytics : Page
     data class Social(val text: String?) : Page
@@ -98,7 +99,7 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteSto
     LaunchedEffect(Unit) { onStarted() }
     var version by remember { mutableStateOf(0) }
     val home: () -> Unit = { page = Page.Home; version += 1 }
-    if (page != Page.Home) BackHandler(onBack = home)
+    if (page != Page.Home && page !is Page.Business) BackHandler(onBack = home)
 
     when (val now = page) {
         Page.Home -> MarketingHome(marketing, sales, version) { page = it }
@@ -123,12 +124,13 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteSto
         Page.Research -> ResearchScreen(home)
         Page.BeforeAfter -> BeforeAfterScreen(marketing.company, home)
         is Page.Design -> AdDesigner(now.product, marketing.company, onBack = home)
-        Page.MyCompany -> CompanyEditor(marketing.company, onCancel = home) { marketing.company = it; home() }
+        Page.MyCompany -> OfficeScreen(marketing, sales, sites, "company", onLeads = { page = Page.Leads }, onClose = home)
         Page.Portfolio -> PortfolioScreen(marketing, sites, home)
         is Page.News -> AnnouncementScreen(now.product, marketing.company, home)
         is Page.Slides -> SlidesScreen(now.product, marketing, home)
         Page.Opportunities -> OpportunityScreen(marketing, sales, home)
         Page.Leads -> LeadsScreen(sales, marketing, onBack = home)
+        is Page.Business -> OfficeScreen(marketing, sales, sites, now.start, onLeads = { page = Page.Leads }, onClose = home)
     }
 }
 
@@ -137,6 +139,7 @@ private fun firstPage(start: String?, marketing: MarketingStore): Page {
     val id = start?.substringAfter(':', "").orEmpty()
     return when (start?.substringBefore(':')) {
         "leads" -> Page.Leads
+        "office" -> Page.Business(id)
         "ideas" -> Page.Opportunities
         "ads" -> Page.Design(marketing.products().firstOrNull { it.id == id })
         "campaign" -> if (marketing.campaigns().any { it.id == id }) Page.Show(id) else Page.Home
@@ -163,7 +166,14 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 BodyText("Add your business name and phone number first. They appear on posts, ads and quotations.", Palette.Amber)
             }
         }
+        item {
+            Panel(onClick = { onOpen(Page.Business("home")) }) {
+                PanelTitle("My business")
+                Caption("Clients, invoices, payments, projects and support in one place.")
+            }
+        }
         item { AdvicePanel(advice) }
+        if (`in`.karthik.sitepulse.work.OfficeVault.sales(androidx.compose.ui.platform.LocalContext.current).broken) item { Panel { BodyText("Your leads cannot be opened on this phone. Nothing was deleted. Restore a backup under More > Backup.", Palette.Coral) } }
         item {
             Panel(onClick = { onOpen(Page.Leads) }) {
                 PanelTitle("Leads and quotations")
@@ -300,22 +310,6 @@ private fun ProductEditor(product: Product?, onCancel: () -> Unit, onDelete: () 
             }
         }) { Text(tr("Save")) }
         if (product != null) TextButton(onClick = onDelete) { Text(tr("Remove from the catalogue"), color = Palette.Coral) }
-    }
-}
-
-@Composable
-private fun CompanyEditor(company: Company, onCancel: () -> Unit, onSave: (Company) -> Unit) {
-    var c by remember { mutableStateOf(company) }
-    FormPage("My business", onCancel) {
-        Field("Business name", c.name) { c = c.copy(name = it) }
-        Field("Slogan", c.tagline) { c = c.copy(tagline = it) }
-        Field("Phone with country code, such as +39", c.phone) { c = c.copy(phone = it) }
-        if (c.phone.isNotBlank() && CampaignWriter.whatsApp(c, "x") == null) BodyText("Start with + and the country code, otherwise there is no WhatsApp link.", Palette.Amber)
-        Field("Email", c.email) { c = c.copy(email = it) }
-        Field("Website", c.website) { c = c.copy(website = it) }
-        LongField("Address", c.address) { c = c.copy(address = it) }
-        Field("Tax number on quotations (optional)", c.taxId) { c = c.copy(taxId = it) }
-        Button(onClick = { onSave(Company(c.name.trim(), c.phone.trim(), c.email.trim(), c.website.trim(), c.address.trim(), c.taxId.trim(), c.tagline.trim())) }) { Text(tr("Save")) }
     }
 }
 
