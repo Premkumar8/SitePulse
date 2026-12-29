@@ -158,6 +158,8 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
     val numbers = remember(version) { sales.numbers() }
     val advice = remember(version) { MarketingAdvice.from(marketing, sales, System.currentTimeMillis()) }
     val due = remember(version) { sales.due(System.currentTimeMillis()).size }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val broken = remember(version) { `in`.karthik.sitepulse.work.OfficeVault.sales(context).broken }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenTitle("Marketing") }
@@ -173,7 +175,7 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
             }
         }
         item { AdvicePanel(advice) }
-        if (`in`.karthik.sitepulse.work.OfficeVault.sales(androidx.compose.ui.platform.LocalContext.current).broken) item { Panel { BodyText("Your leads cannot be opened on this phone. Nothing was deleted. Restore a backup under More > Backup.", Palette.Coral) } }
+        if (broken) item { Panel { BodyText("Your leads cannot be opened on this phone. Nothing was deleted. Restore a backup under More > Backup.", Palette.Coral) } }
         item {
             Panel(onClick = { onOpen(Page.Leads) }) {
                 PanelTitle("Leads and quotations")
