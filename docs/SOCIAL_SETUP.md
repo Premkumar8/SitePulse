@@ -22,7 +22,7 @@ Put these into the backend's environment settings, never into the app, the chat 
 ## Facebook and Instagram
 1. Create an app of the type Business at developers.facebook.com.
 2. Add Facebook Login, and enter these return addresses: `PUBLIC_URL/social/callback/facebook` and `PUBLIC_URL/social/callback/instagram`.
-3. People with a role in the app can connect their own Pages in development mode. Other people see such posts only after Meta has reviewed the app for the permissions `pages_manage_posts`, `pages_read_engagement`, `instagram_basic` and `instagram_content_publish`.
+3. For accounts that belong to people with a role in the app, Meta's standard access is enough and needs no review. Switch the app from development to live before the first post, and look at that post from another account. A review is needed only to post for other people.
 4. Instagram needs a professional account that is linked to a Facebook Page, and a picture in every post.
 
 ## LinkedIn
@@ -31,6 +31,15 @@ Put these into the backend's environment settings, never into the app, the chat 
 3. Enter the return address `PUBLIC_URL/social/callback/linkedin`.
 4. This posts to your own profile. Company pages need a separate approval by LinkedIn and are not supported.
 5. LinkedIn ends the access after about 60 days. The app shows the date.
+
+## Posts from one sentence
+Marketing > Social media > Write with AI. It runs on the phone with your own AI account, so the backend needs no key.
+1. Create a free key at aistudio.google.com. Add no card, then nothing can be charged.
+2. In the app: More > AI provider > "Google Gemini, free plan". Enter the key there, never in a chat. Tap "Test and save".
+3. Write one sentence, read the texts, save them as drafts, and approve each one.
+
+On the free plan Google may read what is sent. The app sends your sentence and the software's public features, without phone numbers and email addresses. Do not enter customer data.
+The app refuses invented numbers, promises, personal stories and features that are only planned. It cannot catch every mistake, so read each text.
 
 ## First test
 Connect one account, write a post, approve it, and see "Publishing is switched off on the server". Only then decide about `SOCIAL_PUBLISHING=on`.

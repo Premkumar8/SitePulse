@@ -20,12 +20,27 @@ data class PostIdea(val texts: Map<Network, String>, val headline: String, val s
 /** Turns one sentence into posts. [ask] is the owner's AI provider. Nothing is posted here. */
 class PostWriter(private val attempts: Int = 3, private val ask: (system: String, user: String) -> String) {
 
+    /** Why the last call ended before all ideas were written. */
+    var stopped: String? = null
+        private set
+
     private data class Plan(val feature: String?, val scene: String, val message: String)
 
     fun write(order: PostOrder, progress: (Int) -> Unit = {}): List<PostIdea> {
         progress(0)
-        val written = mutableListOf<String>()
-        return plan(order).mapIndexed { i, p -> if (i > 0) progress(i); idea(order, p, written).also { written += it.texts.values } }
+        stopped = null
+        val done = mutableListOf<PostIdea>()
+        plan(order).forEachIndexed { i, p ->
+            if (i > 0) progress(i)
+            try {
+                done += idea(order, p, done.flatMap { it.texts.values })
+            } catch (e: Exception) { // for example a free limit that ends in the middle of the week
+                if (done.isEmpty()) throw e
+                stopped = e.message
+                return done
+            }
+        }
+        return done
     }
 
     /** Chooses a different feature and scene for each idea first. Otherwise a model tells its favourite story every day. */
@@ -55,7 +70,7 @@ class PostWriter(private val attempts: Int = 3, private val ask: (system: String
             if (missing.isEmpty()) return@repeat
             val answer = read(ask(system(order.language, missing), question + hint))
             if (answer == null) { hint = "\n\nYour last answer was not a JSON object. Answer only with the JSON object."; faults = missing.associateWith { listOf("no usable answer") }; return@repeat }
-            val texts = missing.associateWith { tidy(answer.optString(it.id)) }
+            val texts = missing.associateWith { withTags(tidy(answer.optString(it.id)), it, order) }
             faults = texts.mapValues { (network, text) -> faults(text, network, facts, order.language) + missingFeatures(text, order) + sameStart(text, written + good.values + texts.filterKeys { k -> k.ordinal < network.ordinal }.values) }.filterValues { it.isNotEmpty() }
             good += texts.filterKeys { it !in faults }
             // The words of the picture follow the same rules as the texts.
@@ -177,11 +192,8 @@ Answer only with this JSON object, with \n for line breaks inside texts:
             val least = if (language == Language.TAMIL) network.words.first / 2 else network.words.first
             if (words < least) add("too short, $words words")
             if (words > network.words.last) add("too long, $words words, at most ${network.words.last}")
-            val tags = Regex("#[\\p{L}\\p{M}\\p{N}_]+").findAll(text).count()
-            if (tags > network.tags) add("$tags hashtags, at most ${network.tags}")
             val lower = text.lowercase()
             TIRED.filter { it in lower }.forEach { add("do not use \"$it\"") }
-            if (network == Network.INSTAGRAM && tags < 3) add("$tags hashtags, write 5 to 8 in the last line")
             if (wrongLanguage(body, language)) add("this is not ${tongue(language)}")
             addAll(claims(text, facts))
         }
@@ -221,6 +233,21 @@ Answer only with this JSON object, with \n for line breaks inside texts:
         private fun sameStart(text: String, others: Collection<String>): List<String> {
             fun start(t: String) = t.lines().first().lowercase().filter { it.isLetterOrDigit() || it == ' ' }.take(35)
             return if (text.isNotBlank() && others.any { start(it) == start(text) }) listOf("starts like another network's text") else emptyList()
+        }
+
+        /** Hashtags are the app's job: too many are cut, the company's name is taken out, and Instagram always gets some. */
+        fun withTags(text: String, network: Network, o: PostOrder): String {
+            if (text.isBlank()) return text
+            val tag = Regex("#[\\p{L}\\p{M}\\p{N}_]+")
+            val company = o.company.name.lowercase().filter { it.isLetterOrDigit() }.take(5)
+            var tags = tag.findAll(text).map { it.value }.distinctBy { it.lowercase() }.filter { company.length < 5 || company !in it.lowercase() }.toList()
+            if (network == Network.INSTAGRAM && tags.size < 3) {
+                fun make(words: String) = "#" + words.split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).joinToString("") { w -> w.replaceFirstChar(Char::uppercase) }
+                tags = (tags + listOfNotNull(o.product?.id, o.product?.audience, "small business").map(::make)).distinctBy { it.lowercase() }
+            }
+            // A hashtag inside a sentence stays there as a normal word.
+            val lines = text.lines().map { line -> if (tag.replace(line, "").isBlank()) "" else line.replace(Regex("(?:\\s*#[\\p{L}\\p{M}\\p{N}_]+)+\\s*$"), "").replace("#", "") }
+            return (tidy(lines.joinToString("\n")) + "\n\n" + tags.take(network.tags).joinToString(" ")).trim()
         }
 
         /** Adds the owner's contact before the hashtags. It never goes through the AI. */

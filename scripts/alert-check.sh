@@ -52,6 +52,19 @@ if [ "$(control sent)" = 0 ]; then pass "a draft is not sent"; else fail "a draf
 tap "Approve"; sleep 1; sees "It goes to Practice Page on"; shot s2-preview; tap "Approve"; sleep 5; find_text "Approved, not sent yet"; sees "Approved, not sent yet"; shot s3-approved
 if [ "$(control sent)" = 0 ]; then pass "an approved post waits for its time"; else fail "an approved post waits for its time"; fi
 tap "Edit"; field 1 "Again"; adb shell input keyevent BACK; sleep 1; tap "Save draft"; sleep 5; find_text 'text="Draft"'; sees 'text="Draft"'; shot s4-edited
+adb shell input keyevent BACK; sleep 1
+
+say "--- 0b. Posts from one sentence, with a simulated AI"
+tap "Marketing"; tap "Social media"; sleep 3; tap "Write with AI"; field 1 "Post%sabout%smy%sQR%smenu"; adb shell input keyevent BACK; sleep 1; tap "Write the posts"
+find_text "Connect an AI provider under More first"; sees "Connect an AI provider under More first"; shot w1-no-ai
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; tap "More"; tap "AI provider"
+field 1 "https://10.0.2.2:8443/ai"; adb shell input keyevent BACK; sleep 1; field 2 "simulated"; adb shell input keyevent BACK; sleep 1; tap "Test and save"; sleep 4
+for _ in 1 2; do adb shell input swipe 540 600 540 1800 150; done; sleep 1; sees "Connected. The test question was answered."; shot w2-ai
+adb shell input keyevent BACK; sleep 1; tap "Marketing"; tap "Social media"; sleep 3; tap "Write with AI"; field 1 "Post%sabout%smy%sQR%smenu"; adb shell input keyevent BACK; sleep 1; shot w3-prompt
+tap "1 idea"; tap "Write the posts"; sleep 14; find_text "A waiter tells a table"; sees "A waiter tells a table"; shot w4-posts
+find_text "#SmallBusiness"; sees "#SmallBusiness"
+tap "Save as drafts (3)"; sleep 8; find_text "The pasta is finished, and the guests"; sees "The pasta is finished, and the guests"; shot w5-saved
+if [ "$(control sent)" = 0 ]; then pass "written posts are only drafts, nothing is sent"; else fail "written posts are only drafts, nothing is sent"; fi
 adb shell input keyevent BACK; sleep 1; tap "More"; tap "Time machine"; sleep 4; sees "From the checks of your backend"; shot s5-time; adb shell input keyevent BACK; sleep 1
 for _ in 1 2 3; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
 tap "Alerts with the app closed"; sleep 2; sees "Exact timers are allowed"; shot a2-before

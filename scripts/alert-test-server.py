@@ -4,6 +4,7 @@ Usage: alert-test-server.py CERT KEY DATABASE [SECONDS_BETWEEN_CHECKS]
 Phones use https port 8443. The test script controls the invented website on http://127.0.0.1:8088.
 """
 
+import json
 import logging
 import sys
 import threading
@@ -80,4 +81,27 @@ class Control(BaseHTTPRequestHandler):
 
 threading.Thread(target=schedule, daemon=True).start()
 threading.Thread(target=HTTPServer(("127.0.0.1", 8088), Control).serve_forever, daemon=True).start()
-uvicorn.run(create_app(services, run_scheduler=False), host="0.0.0.0", port=8443, ssl_certfile=cert, ssl_keyfile=key)
+app = create_app(services, run_scheduler=False)
+
+# A simulated AI provider with fixed answers. It leaves out the hashtags, as real models often do.
+POST = {
+    "linkedin": "A waiter tells a table that the pasta they ordered is already finished. The guests have to look back at the menu to find something else to eat.\n\n"
+                "When a dish runs out, somebody has to cross it out by hand or explain it at every table. This takes time away from the guests.\n\n"
+                "With a QR menu, the kitchen can mark a dish as sold out in seconds. Guests see it on their phones before they choose.\n\nWhat do your guests ask for most?",
+    "facebook": "Sold out at eight, and the next table still orders it. Every restaurant knows this evening.\n\nWith a QR menu you mark a dish as sold out in seconds, and nobody has to cross it out by hand.",
+    "instagram": "The pasta is finished, and the guests have already ordered it.\n\nWith a QR menu you mark a dish as sold out in seconds. Guests see it before they choose.",
+    "headline": "The pasta is finished", "subline": "Mark dishes as sold out in seconds",
+}
+
+
+@app.post("/ai/chat/completions")
+def simulated_ai(body: dict):
+    system = body["messages"][0]["content"]
+    if "You plan social media posts" in system:
+        answer = json.dumps({"ideas": [{"feature": 4, "scene": "A waiter tells a table that a dish is finished.", "message": "Guests see it before they order."}]})
+    else:
+        answer = json.dumps(POST) if "response_format" in body else "Ready"
+    return {"choices": [{"message": {"content": answer}}]}
+
+
+uvicorn.run(app, host="0.0.0.0", port=8443, ssl_certfile=cert, ssl_keyfile=key)

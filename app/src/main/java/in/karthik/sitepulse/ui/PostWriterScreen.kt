@@ -98,10 +98,15 @@ fun PostWriterScreen(marketing: MarketingStore, backend: BackendStore, firstProm
             try {
                 val written = withContext(Dispatchers.IO) {
                     val ai = PhoneAi(settings)
-                    PostWriter { system, user ->
+                    var asked = 0L
+                    val writer = PostWriter { system, user ->
                         if (!store.take(day)) throw BackendException("Today's limit of ${AiSettingsStore.DAILY} AI requests is reached.")
+                        // Free plans count requests per minute.
+                        Thread.sleep((asked + 4000 - System.currentTimeMillis()).coerceIn(0, 4000))
+                        asked = System.currentTimeMillis()
                         ai.complete(system, user, json = true)
-                    }.write(order) { busy = "Writing idea ${it + 1} of $ideas…" }
+                    }
+                    writer.write(order) { busy = "Writing idea ${it + 1} of $ideas…" }.also { done -> writer.stopped?.let { message = "Only ${done.size} of $ideas ideas were written. $it" } }
                 }
                 val days = PostWriter.days(ideas)
                 drafts = withContext(Dispatchers.Default) {

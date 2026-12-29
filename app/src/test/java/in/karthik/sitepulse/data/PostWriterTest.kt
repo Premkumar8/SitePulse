@@ -83,6 +83,22 @@ class PostWriterTest {
     }
 
     @Test
+    fun hashtags_areRepairedByTheApp() {
+        val o = order()
+        assertEquals("A dish is gone.\n\n#QrMenu #RestaurantOwners #SmallBusiness", PostWriter.withTags("A dish is gone.", Network.INSTAGRAM, o))
+        assertEquals("Text here.\n\n#bari #menu", PostWriter.withTags("Text here. #bari #menu #food\n#EagleInnovations", Network.FACEBOOK, o))
+        assertEquals("Our menu today is short.\n\n#menu #x", PostWriter.withTags("Our #menu today is short. #x", Network.LINKEDIN, o))
+    }
+
+    @Test
+    fun aLimitInTheMiddle_keepsWhatIsFinished() {
+        var calls = 0
+        val writer = PostWriter(1) { s, _ -> if (isPlan(s)) plan(3) else if (++calls == 2) throw IllegalStateException("limit") else json() }
+        assertEquals(1, writer.write(order(3)).size)
+        assertEquals("limit", writer.stopped)
+    }
+
+    @Test
     fun inventedExperiences_areRefused() {
         val f = PostWriter.facts(order())
         listOf("I watched this happen a few times last week.", "I saw it while talking to owners.", "I have noticed that notes get lost.", "I watched a colleague print.", "Last week a customer called.", "La settimana scorsa ho visto un cameriere.").forEach {
@@ -105,7 +121,6 @@ class PostWriterTest {
     fun lengthHashtagsAndSameOpenings_areChecked() {
         val f = PostWriter.facts(order())
         assertTrue(PostWriter.faults("Too short.", Network.LINKEDIN, f, Language.ENGLISH).single().startsWith("too short"))
-        assertTrue(PostWriter.faults(words(40) + "#a #b #c", Network.FACEBOOK, f, Language.ENGLISH).single().startsWith("3 hashtags"))
         val same = words(60, "The same opening sentence for everybody here.")
         val idea = PostWriter(1) { s, _ -> if (isPlan(s)) plan() else json(mapOf("linkedin" to words(90, "The same opening sentence for everybody here."), "facebook" to same)) }.write(order()).single()
         assertEquals(listOf("starts like another network's text"), idea.dropped[Network.FACEBOOK])

@@ -31,4 +31,6 @@ Never pause a production database to test recovery.
 
 ## Demo recording and social media
 - `scripts/device-check.sh` refuses a recording, records the guided tour, reads the MP4, and leaves the app during a second recording.
+- `scripts/alert-check.sh` writes posts from one sentence with a simulated AI and saves them as drafts.
+- `.github/workflows/content-check.yml` writes sample posts with an open model, for a person to judge. Change `.github/content-check.txt` to start it. The result is on the branch `ci-content`.
 - `scripts/alert-check.sh` prepares, approves and edits a post against the real backend code and a simulated Facebook that counts requests. Real networks are never used in a test.

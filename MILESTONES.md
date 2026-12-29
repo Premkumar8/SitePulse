@@ -18,7 +18,7 @@
 | 11 | Business intelligence | [~] leads, sales, open invoices and stock from CSV files, and a sales export at a web address. No real system connected yet |
 | 12 | Marketing studio | [x] catalogue, campaigns, designer, calendar, leads and campaign analytics. Social accounts are milestone 14 |
 | 13 | Advertisement generator | [x] pictures, PDF and silent video |
-| 14 | Social media | [~] accounts, drafts, preview, approval, scheduling, sending and numbers are written and tested with simulated networks. No post was ever sent. [!] Needs your developer apps, and reviews by Meta |
+| 14 | Social media | [~] accounts, drafts, preview, approval, scheduling, sending and numbers are written and tested with simulated networks. No post was ever sent. Posts can be written from one sentence with your own AI account. [!] Needs your developer apps |
 | 15 | One-tap campaign | [x] English, Tamil, Tanglish, Hindi and Italian |
 | 16 | Leads and quotations | [x] |
 | 17 | Business opportunity agent | [x] ideas compared with your software, your leads and counts of businesses, each reason marked as measured, own data or estimate |
@@ -195,6 +195,7 @@ The plan was read line by line and every item was searched in the code, not in t
 - [x] Share, save or delete. The file is read back before it is offered
 
 ### Social media, not live
+- [~] Posts from one sentence: planned, written, checked and saved as drafts on the phone (unit tests). The content was judged with the open model Gemma 4 12B on GitHub, not with Gemini, because no key exists yet
 - [x] `SOCIAL_PUBLISHING` is off by default. Without it nothing is sent, whatever was approved
 - [x] An approval belongs to exactly one text, picture, set of accounts and time. A test changes a stored post and proves that it is not sent
 - [x] Sent once, also when two schedulers run at the same moment or the owner stops it at the last second (tested on SQLite and PostgreSQL). Never repeated after a failure. Emergency stop and a limit of one day for late posts
