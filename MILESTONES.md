@@ -195,7 +195,7 @@ The plan was read line by line and every item was searched in the code, not in t
 - [x] Share, save or delete. The file is read back before it is offered
 
 ### Social media, not live
-- [~] Posts from one sentence: planned, written, checked and saved as drafts on the phone (unit tests). The content was judged with the open model Gemma 4 12B on GitHub, not with Gemini, because no key exists yet
+- [x] Posts from one sentence: planned, written, checked and saved as drafts on the phone (build 67: unit tests, and the whole way on the emulator with a simulated AI). In the last content round none of 14 texts was refused at the end. The content was judged with the open model Gemma 4 12B on GitHub, not with Gemini, because no key exists yet
 - [x] `SOCIAL_PUBLISHING` is off by default. Without it nothing is sent, whatever was approved
 - [x] An approval belongs to exactly one text, picture, set of accounts and time. A test changes a stored post and proves that it is not sent
 - [x] Sent once, also when two schedulers run at the same moment or the owner stops it at the last second (tested on SQLite and PostgreSQL). Never repeated after a failure. Emergency stop and a limit of one day for late posts
