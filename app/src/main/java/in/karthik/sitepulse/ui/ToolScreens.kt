@@ -55,6 +55,7 @@ import `in`.karthik.sitepulse.data.SecurityFinding
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.Step
 import `in`.karthik.sitepulse.data.StepKind
+import `in`.karthik.sitepulse.work.DistributionLink
 import `in`.karthik.sitepulse.work.SalesLink
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -327,6 +328,8 @@ fun SalesDataScreen(onClose: () -> Unit) {
         var url by remember { mutableStateOf(SalesLink.address(context) ?: "") }
         var key by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
+        var round by remember { mutableStateOf(0) }
+        var other by remember { mutableStateOf(0) }
         Panel {
             PanelTitle("Connect your system")
             Caption("If your shop, ERP or restaurant system offers a sales export at a web address, Site Pulse can read it once a day. It accepts CSV, or JSON as a list. It only reads.")
@@ -343,10 +346,11 @@ fun SalesDataScreen(onClose: () -> Unit) {
                                 if (key.isNotBlank() || clean != SalesLink.address(context)) {
                                     SalesLink.fetch(clean, key.trim().ifEmpty { null }, System.currentTimeMillis())
                                     SalesLink.save(context, clean, key.trim())
+                                    DistributionLink.clear(context)
                                 }
                                 SalesLink.fetch(context, System.currentTimeMillis())
                             }
-                            key = ""
+                            key = ""; other++
                         } catch (e: SalesCsv.Unreadable) {
                             error = e.message
                         }
@@ -357,7 +361,8 @@ fun SalesDataScreen(onClose: () -> Unit) {
             }
         }
         error?.let { BodyText(it, Palette.Coral) }
-        LedgerPanels(kv)
+        androidx.compose.runtime.key(other) { DistributionPanel { round++; numbers = kv.get("last")?.let { runCatching { BusinessNumbers.parse(it) }.getOrNull() } } }
+        androidx.compose.runtime.key(round) { LedgerPanels(kv) }
         numbers?.let { n ->
             Panel {
                 PanelTitle(n.name)
@@ -380,6 +385,49 @@ internal suspend fun countOnMap(place: String, trade: `in`.karthik.sitepulse.dat
     http.newCall(Request.Builder().url(MarketResearch.URL).header("User-Agent", "SitePulse/0.2 Android (Eagle Innovations)").post(FormBody.Builder().add("data", query).build()).build()).execute().use { r ->
         if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
         try { MarketResearch.parse(r.body?.string().orEmpty(), place, trade, System.currentTimeMillis()) } catch (e: org.json.JSONException) { throw IOException("Unknown answer") }
+    }
+}
+
+/** The owner's own distribution app as a source, with the owner's own login. */
+@Composable
+private fun DistributionPanel(onRead: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var connected by remember { mutableStateOf(DistributionLink.connected(context)) }
+    var address by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun run(work: () -> Unit) = scope.launch {
+        busy = true
+        error = try { withContext(Dispatchers.IO) { work() }; password = ""; onRead(); null } catch (e: SalesCsv.Unreadable) { e.message }
+        connected = DistributionLink.connected(context)
+        busy = false
+    }
+    Panel {
+        PanelTitle("Eagle Distribution")
+        Caption("Reads orders, invoices and stock of your distribution app once a day. It only reads. Names of shops are never stored.")
+        if (connected) {
+            BodyText(tr("Connected"), Palette.Emerald)
+            if (DistributionLink.open(context)) BodyText("Your database is open: anyone on the internet can read it. Finish the steps in SECURITY_SETUP.md.", Palette.Coral)
+            DistributionLink.samples(context).let { if (it > 0) BodyText("$it orders belong to example shops of an older version. They are part of these totals until you delete them there.", Palette.Amber) }
+            Caption("An order counts as overdue after ${`in`.karthik.sitepulse.data.Distribution.DAYS_TO_PAY} days without full payment.")
+            FlowButtons {
+                Button(enabled = !busy, onClick = { run { DistributionLink.update(context, System.currentTimeMillis()) } }) { Text(tr(if (busy) "Working…" else "Read the numbers now")) }
+                TextButton(enabled = !busy, onClick = { DistributionLink.clear(context); connected = false }) { Text(tr("Remove the connection")) }
+            }
+        } else {
+            Field("Address of the dashboard", address) { address = it }
+            Field("Email", email) { email = it }
+            SecretField("Password", password) { password = it }
+            Caption("The password is used once to sign in and is not stored.")
+            Button(enabled = !busy && address.isNotBlank() && email.isNotBlank() && password.isNotEmpty(), onClick = {
+                val clean = SalesLink.cleanUrl(address)
+                if (clean == null) error = "Enter a full https:// address." else run { DistributionLink.connect(context, clean, email, password, System.currentTimeMillis()) }
+            }) { Text(tr(if (busy) "Working…" else "Connect")) }
+        }
+        error?.let { BodyText(it, Palette.Coral) }
     }
 }
 

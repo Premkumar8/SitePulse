@@ -112,7 +112,8 @@ jobs:
           tag_name: build-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           name: Site Pulse build ${{ github.run_number }}
-          prerelease: true
+          # Builds of the main branch are the stable ones.
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
           files: app/build/outputs/apk/release/*.apk
 
       # Lets the result be read with plain git access. Contains build output only, never secrets.

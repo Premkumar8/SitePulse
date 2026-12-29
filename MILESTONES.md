@@ -15,7 +15,7 @@
 | 8 | AI developer agent | [x] works without a key: an open model on GitHub suggested a real change, the tests ran, a wrong approval was refused, the right one created the branch, and the owner opened pull request #2 (29 December 2026). GitHub does not let the workflow open it, so that click stays with the owner. The way through the backend for other repositories is optional and needs a provider and a GitHub token |
 | 9 | Performance and deployment guardians | [~] page speed, Google Lighthouse on request, problems shortly after an update. The deployment guardian needs a Vercel token |
 | 10 | Security, backup and cost guardians | [~] certificates, domains, app backup, security check, free limits. Neon is measured, the others are entered by hand. Spending is not read from any provider |
-| 11 | Business intelligence | [~] leads, sales, open invoices and stock from CSV files, and a sales export at a web address. No real system connected yet |
+| 11 | Business intelligence | [~] leads, sales, open invoices and stock from CSV files, a sales export at a web address, and a read-only connection to the Eagle Distribution app (tested with a simulated database). [!] Waits for the owner's login: steps 2 to 4 of SECURITY_SETUP.md in that app |
 | 12 | Marketing studio | [x] catalogue, campaigns, designer, calendar, leads and campaign analytics. Social accounts are milestone 14 |
 | 13 | Advertisement generator | [x] pictures, PDF and silent video |
 | 14 | Social media | [~] accounts, drafts, preview, approval, scheduling, sending and numbers are written and tested with simulated networks. No post was ever sent. Posts can be written from one sentence with your own AI account. [!] Needs your developer apps |
@@ -24,7 +24,7 @@
 | 17 | Business opportunity agent | [x] ideas compared with your software, your leads and counts of businesses, each reason marked as measured, own data or estimate |
 | 18 | Voice and briefing | [~] English and Tamil commands, reading aloud, briefing with archive and PDF. Speech itself not yet tried on a real phone |
 | 19 | Premium features | [x] all 15 features exist, including time machine, dependency map and demo recording. Before and after pictures were not tried with real pictures |
-| 20 | Production quality | [~] open: test on the OnePlus 7 and language review (both deferred by the owner), merge into `main`, a release that is not a pre-release |
+| 20 | Production quality | [~] texts in Tamil and Italian reviewed on 29 December 2026, wrong words corrected, not by a native speaker. Builds of `main` are stable releases. Open: test on the OnePlus 7 |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)

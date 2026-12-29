@@ -45,7 +45,7 @@ JOURNEY=$(dump | grep -oE 'Passed [0-9][^"]+|Failed at step[^"]+' | head -1); if
 tap "Marketing"; tap "Market research"; field 1 "Bari"; adb shell input keyevent BACK; sleep 1; tap "Count"; sleep 45; shot 50-research
 MARKET=$(dump | grep -oE '[0-9]+ on the map in Bari[^"]+|OpenStreetMap did not answer' | head -1); say "market research: $MARKET"; if grep -q "on the map" <<<"$MARKET"; then pass "counts businesses on OpenStreetMap"; elif [ -n "$MARKET" ]; then pass "explains that OpenStreetMap did not answer"; else fail "market research answers"; fi
 adb shell input keyevent BACK; sleep 1; for _ in 1 2 3 4 5; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
-tap "Sales numbers"; sees "Connect your system"; shot 55-sales; adb shell input keyevent BACK; sleep 1; for _ in 1 2 3; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
+tap "Sales numbers"; sees "Connect your system"; find_text "Address of the dashboard"; sees "Address of the dashboard"; shot 55-sales; adb shell input keyevent BACK; sleep 1; for _ in 1 2 3; do adb shell input swipe 540 600 540 1800 150; done; sleep 1
 sees "What to do next"; shot 17-marketing
 tap "Social media"; sees "Planned posts need your cloud backend"; shot 67-social; adb shell input keyevent BACK; sleep 1
 tap "Campaign analytics"; sees "too few to compare channels"; shot 68-analytics; adb shell input keyevent BACK; sleep 1

@@ -35,7 +35,7 @@ Send websites ¦ தளங்களை அனுப்பு ¦ Invia i siti
 Emergency stop ¦ அவசர நிறுத்தம் ¦ Arresto di emergenza
 No recovery can start. Monitoring continues. ¦ எந்த மீட்பும் தொடங்காது. கண்காணிப்பு தொடரும். ¦ Nessun ripristino può partire. Il monitoraggio continua.
 Remove from the backend ¦ சேவையகத்திலிருந்து அகற்று ¦ Rimuovi dal backend
-Contains websites, checks, results, incidents, leads, quotations, campaigns and settings. ¦ தளங்கள், சோதனைகள், முடிவுகள், சிக்கல்கள், விசாரணைகள், விலைப்பட்டியல்கள், பிரச்சாரங்கள், அமைப்புகள் இதில் உள்ளன. ¦ Contiene siti, controlli, risultati, problemi, contatti, preventivi, campagne e impostazioni.
+Contains websites, checks, results, incidents, leads, quotations, campaigns and settings. ¦ தளங்கள், சோதனைகள், முடிவுகள், சிக்கல்கள், விசாரணைகள், விலைப்புள்ளிகள், பிரச்சாரங்கள், அமைப்புகள் இதில் உள்ளன. ¦ Contiene siti, controlli, risultati, problemi, contatti, preventivi, campagne e impostazioni.
 Saved logins and the backend connection are not included. They are locked to this phone. After a restore on a new phone, enter the logins again and pair the backend again. ¦ சேமித்த உள்நுழைவுகளும் சேவையக இணைப்பும் இதில் இல்லை; அவை இந்தத் தொலைபேசியுடன் பூட்டப்பட்டவை. புதிய தொலைபேசியில் மீட்டெடுத்த பின் அவற்றை மீண்டும் உள்ளிடவும். ¦ Accessi salvati e collegamento al backend non sono inclusi: sono legati a questo telefono. Dopo un ripristino su un nuovo telefono, inseriscili di nuovo.
 Save a backup ¦ காப்புப்பிரதி எடு ¦ Salva un backup
 Password (recommended) ¦ கடவுச்சொல் (பரிந்துரைக்கப்படுகிறது) ¦ Password (consigliata)
@@ -62,7 +62,7 @@ Pause all agents ¦ எல்லா உதவியாளர்களையு�
 Calculated from the data on this phone. ¦ இந்தத் தொலைபேசியில் உள்ள தரவிலிருந்து கணக்கிடப்பட்டது. ¦ Calcolato dai dati su questo telefono.
 DEMO. Invented sample data ¦ விளக்கம். கற்பனைத் தரவு ¦ DEMO. Dati inventati
 Try it ¦ முயன்று பார் ¦ Provalo
-Break the menu ¦ மெனுவைப் பழுதாக்கு ¦ Rompi il menù
+Break the menu ¦ மெனுவைப் பழுதாக்கு ¦ Simula un guasto del menù
 Take it offline ¦ இணைப்பைத் துண்டி ¦ Mettilo offline
 Repair it ¦ சரிசெய் ¦ Riparalo
 Connect the cloud backend first. Without it, alerts depend on this phone's background checks, which Android can delay for hours. ¦ முதலில் மேகச் சேவையகத்தை இணைக்கவும். இல்லாவிட்டால் அறிவிப்புகள் இந்தத் தொலைபேசியின் பின்னணிச் சோதனைகளைச் சார்ந்திருக்கும்; அவற்றை Android பல மணி நேரம் தாமதப்படுத்தலாம். ¦ Collega prima il backend cloud. Senza, gli avvisi dipendono dai controlli in background di questo telefono, che Android può ritardare di ore.
@@ -106,7 +106,7 @@ Remove this check ¦ இந்தச் சோதனையை அகற்று
 Add API check ¦ API சோதனை சேர் ¦ Aggiungi controllo API
 Use restaurant checks ¦ உணவகச் சோதனைகளைப் பயன்படுத்து ¦ Usa controlli per ristorante
 Keep history for ¦ வரலாற்றை வைத்திரு ¦ Conserva cronologia per
-Applies to resolved incidents, alerts and agent activity. Leads, quotations and campaigns are never deleted. ¦ தீர்ந்த சிக்கல்கள், அறிவிப்புகள், உதவியாளர் செயல்களுக்குப் பொருந்தும். விசாரணைகள், விலைப்பட்டியல்கள், பிரச்சாரங்கள் ஒருபோதும் நீக்கப்படாது. ¦ Vale per problemi risolti, avvisi e attività degli agenti. Contatti, preventivi e campagne non vengono mai eliminati.
+Applies to resolved incidents, alerts and agent activity. Leads, quotations and campaigns are never deleted. ¦ தீர்ந்த சிக்கல்கள், அறிவிப்புகள், உதவியாளர் செயல்களுக்குப் பொருந்தும். விசாரணைகள், விலைப்புள்ளிகள், பிரச்சாரங்கள் ஒருபோதும் நீக்கப்படாது. ¦ Vale per problemi risolti, avvisi e attività degli agenti. Contatti, preventivi e campagne non vengono mai eliminati.
 Loads the page once without cache in this phone's browser, on the connection you have now. Results from Wi-Fi and mobile data differ. ¦ தற்போதைய இணைப்பில், இந்தத் தொலைபேசியின் உலாவியில் பக்கத்தை ஒருமுறை புதிதாக ஏற்றும். Wi-Fi மற்றும் மொபைல் தரவு முடிவுகள் வேறுபடும். ¦ Carica la pagina una volta senza cache nel browser del telefono, con la connessione attuale. Wi-Fi e rete mobile danno risultati diversi.
 This phone's browser did not report when the main content was visible. ¦ முக்கிய உள்ளடக்கம் எப்போது தெரிந்தது என்று உலாவி தெரிவிக்கவில்லை. ¦ Il browser del telefono non ha indicato quando il contenuto principale era visibile.
 What would help ¦ எது உதவும் ¦ Che cosa aiuterebbe
@@ -125,7 +125,7 @@ Add step ¦ படி சேர் ¦ Aggiungi passo
 Delete test ¦ சோதனையை நீக்கு ¦ Elimina test
 Screen size ¦ திரை அளவு ¦ Dimensione schermo
 No problems found. ¦ சிக்கல்கள் இல்லை. ¦ Nessun problema trovato.
-Screenshot ¦ திரைப்படம் ¦ Screenshot
+Screenshot ¦ திரைப்பிடிப்பு ¦ Screenshot
 Changes ¦ மாற்றங்கள் ¦ Differenze
 Approve as the correct look ¦ சரியான தோற்றமாக ஏற்றுக்கொள் ¦ Approva come aspetto corretto
 Left: approved. Right: this inspection. ¦ இடது: ஏற்றது. வலது: இந்தச் சோதனை. ¦ Sinistra: approvato. Destra: questo controllo.
@@ -164,7 +164,7 @@ Share ¦ பகிர் ¦ Condividi
 Leads ¦ விசாரணைகள் ¦ Contatti
 Add lead ¦ விசாரணை சேர் ¦ Aggiungi contatto
 No leads here yet. Add everyone who asks about your software. ¦ இன்னும் விசாரணைகள் இல்லை. உங்கள் மென்பொருளைப் பற்றிக் கேட்பவர் அனைவரையும் சேர்க்கவும். ¦ Ancora nessun contatto. Aggiungi chiunque chieda del tuo software.
-Quotations ¦ விலைப்பட்டியல்கள் ¦ Preventivi
+Quotations ¦ விலைப்புள்ளிகள் ¦ Preventivi
 Share PDF ¦ PDF பகிர் ¦ Condividi PDF
 New lead ¦ புதிய விசாரணை ¦ Nuovo contatto
 Name ¦ பெயர் ¦ Nome
@@ -178,13 +178,13 @@ Expected value ¦ எதிர்பார்க்கும் மதிப்�
 Remind me to follow up ¦ தொடர்புகொள்ள நினைவூட்டு ¦ Ricordami di ricontattare
 No reminder ¦ நினைவூட்டல் இல்லை ¦ Nessun promemoria
 Add a note ¦ குறிப்பு சேர் ¦ Aggiungi una nota
-Write quotation ¦ விலைப்பட்டியல் எழுது ¦ Scrivi preventivo
+Write quotation ¦ விலைப்புள்ளி எழுது ¦ Scrivi preventivo
 Call ¦ அழை ¦ Chiama
-Plan demo ¦ விளக்கம் திட்டமிடு ¦ Pianifica demo
+Plan demo ¦ டெமோவைத் திட்டமிடு ¦ Pianifica demo
 History ¦ வரலாறு ¦ Cronologia
 Delete lead ¦ விசாரணையை நீக்கு ¦ Elimina contatto
 Leads are stored only on this phone. ¦ விசாரணைகள் இந்தத் தொலைபேசியில் மட்டுமே உள்ளன. ¦ I contatti sono salvati solo su questo telefono.
-The lead, its notes and its quotations are removed. This cannot be undone. ¦ விசாரணையும் அதன் குறிப்புகளும் விலைப்பட்டியல்களும் அகற்றப்படும். திரும்பப் பெற முடியாது. ¦ Il contatto, le note e i preventivi vengono rimossi. Non si può annullare.
+The lead, its notes and its quotations are removed. This cannot be undone. ¦ விசாரணையும் அதன் குறிப்புகளும் விலைப்புள்ளிகளும் அகற்றப்படும். திரும்பப் பெற முடியாது. ¦ Il contatto, le note e i preventivi vengono rimossi. Non si può annullare.
 Description ¦ விவரம் ¦ Descrizione
 Quantity ¦ எண்ணிக்கை ¦ Quantità
 Price each ¦ ஒன்றின் விலை ¦ Prezzo unitario
@@ -195,13 +195,13 @@ Valid for days ¦ செல்லுபடியாகும் நாட்க�
 Terms ¦ நிபந்தனைகள் ¦ Condizioni
 Save and share PDF ¦ சேமித்து PDF பகிர் ¦ Salva e condividi PDF
 You are responsible for prices, tax and terms. This is not a tax invoice. ¦ விலை, வரி, நிபந்தனைகளுக்கு நீங்களே பொறுப்பு. இது வரி விலைச்சீட்டு அல்ல. ¦ Prezzi, imposte e condizioni sono sotto la tua responsabilità. Non è una fattura.
-Add your business name and phone number first. They appear on posts, ads and quotations. ¦ முதலில் வணிகப் பெயரையும் தொலைபேசி எண்ணையும் சேர்க்கவும். அவை பதிவுகள், விளம்பரங்கள், விலைப்பட்டியல்களில் வரும். ¦ Aggiungi prima nome e telefono dell'attività. Compaiono su post, annunci e preventivi.
+Add your business name and phone number first. They appear on posts, ads and quotations. ¦ முதலில் வணிகப் பெயரையும் தொலைபேசி எண்ணையும் சேர்க்கவும். அவை பதிவுகள், விளம்பரங்கள், விலைப்புள்ளிகளில் வரும். ¦ Aggiungi prima nome e telefono dell'attività. Compaiono su post, annunci e preventivi.
 Posters, stories and banners from 15 templates. Works offline and is free. ¦ 15 வார்ப்புருக்களில் சுவரொட்டிகள், ஸ்டோரிகள், பேனர்கள். இணையம் இல்லாமலும் இலவசமாகவும் இயங்கும். ¦ Locandine, storie e banner da 15 modelli. Funziona offline ed è gratis.
 In your software list ¦ உங்கள் மென்பொருள் பட்டியலில் உள்ளது ¦ Nel tuo elenco software
 Add to my software ¦ என் மென்பொருளில் சேர் ¦ Aggiungi al mio software
 Who buys it ¦ யார் வாங்குவார்கள் ¦ Chi lo compra
 Which problem does it solve? ¦ எந்தச் சிக்கலைத் தீர்க்கிறது? ¦ Quale problema risolve?
-Features that work today, one per line ¦ இன்று இயங்கும் அம்சங்கள், வரிக்கு ஒன்று ¦ Funzioni che oggi funzionano, una per riga
+Features that work today, one per line ¦ இன்று இயங்கும் அம்சங்கள், வரிக்கு ஒன்று ¦ Funzioni già disponibili, una per riga
 Campaigns repeat these as facts. Do not name a client or show a client's brand without permission. ¦ பிரச்சாரங்கள் இவற்றை உண்மைகளாகச் சொல்லும். அனுமதியின்றி வாடிக்கையாளர் பெயரையோ சின்னத்தையோ குறிப்பிட வேண்டாம். ¦ Le campagne le ripetono come fatti. Non nominare un cliente o mostrarne il marchio senza permesso.
 Planned features, one per line ¦ திட்டமிட்ட அம்சங்கள், வரிக்கு ஒன்று ¦ Funzioni previste, una per riga
 Only a list for you. Move a line up when it works. ¦ உங்களுக்கான பட்டியல் மட்டும். இயங்கத் தொடங்கியதும் வரியை மேலே நகர்த்தவும். ¦ Solo un elenco per te. Sposta su una riga quando funziona.
@@ -212,7 +212,7 @@ Slogan ¦ முழக்கம் ¦ Slogan
 Phone with country code, such as +39 ¦ நாட்டுக் குறியீட்டுடன் தொலைபேசி, எ.கா. +91 ¦ Telefono con prefisso, ad esempio +39
 Website ¦ இணையதளம் ¦ Sito web
 Address ¦ முகவரி ¦ Indirizzo
-Tax number on quotations (optional) ¦ விலைப்பட்டியலில் வரி எண் (விருப்பம்) ¦ Partita IVA sui preventivi (facoltativa)
+Tax number on quotations (optional) ¦ விலைப்புள்ளியில் வரி எண் (விருப்பம்) ¦ Partita IVA sui preventivi (facoltativa)
 Who should see it ¦ யார் பார்க்க வேண்டும் ¦ Chi dovrebbe vederla
 City or region (optional) ¦ நகரம் அல்லது பகுதி (விருப்பம்) ¦ Città o regione (facoltativa)
 Languages ¦ மொழிகள் ¦ Lingue
@@ -235,8 +235,8 @@ Views ¦ பார்வைகள் ¦ Visualizzazioni
 Clicks or messages ¦ கிளிக்குகள் அல்லது செய்திகள் ¦ Clic o messaggi
 Enquiries ¦ விசாரணைகள் ¦ Richieste
 Choose two pictures of the same page. Use only pictures that the customer allows you to show. ¦ ஒரே பக்கத்தின் இரண்டு படங்களைத் தேர்ந்தெடுக்கவும். வாடிக்கையாளர் அனுமதித்த படங்களை மட்டும் பயன்படுத்தவும். ¦ Scegli due immagini della stessa pagina. Usa solo immagini che il cliente ti permette di mostrare.
-Choose before ¦ முந்தைய படம் ¦ Scegli il prima
-Choose after ¦ பிந்தைய படம் ¦ Scegli il dopo
+Choose before ¦ முந்தைய படம் ¦ Scegli l'immagine iniziale
+Choose after ¦ பிந்தைய படம் ¦ Scegli l'immagine finale
 Share both as one picture ¦ இரண்டையும் ஒரே படமாகப் பகிர் ¦ Condividi come unica immagine
 Portfolio ¦ செய்த வேலைகள் ¦ Portfolio
 Finished work, as a PDF for new customers. A customer's name is printed only if you confirm that they allowed it. ¦ முடித்த வேலை, புதிய வாடிக்கையாளர்களுக்கான PDF-ஆக. வாடிக்கையாளர் அனுமதித்ததாக நீங்கள் உறுதிசெய்தால் மட்டுமே பெயர் அச்சிடப்படும். ¦ Lavori finiti, in PDF per nuovi clienti. Il nome di un cliente viene stampato solo se confermi che lo ha permesso.
@@ -263,10 +263,10 @@ City, in its local spelling ¦ நகரம், உள்ளூர் எழு�
 Address, starting with https:// ¦ https:// எனத் தொடங்கும் முகவரி ¦ Indirizzo, che inizia con https://
 Model ¦ மாதிரி ¦ Modello AI
 Test and save ¦ சோதித்துச் சேமி ¦ Prova e salva
-Get the numbers from the backend ¦ சேவையகத்திலிருந்து எண்களைப் பெறு ¦ Prendi i numeri dal backend
+Get the numbers from the backend ¦ சேவையகத்திலிருந்து எண்களைப் பெறு ¦ Recupera i numeri dal backend
 Connect your system ¦ உங்கள் அமைப்பை இணை ¦ Collega il tuo sistema
 Key (optional) ¦ சாவி (விருப்பம்) ¦ Chiave (facoltativa)
-Get sales now ¦ விற்பனையை இப்போது பெறு ¦ Prendi le vendite ora
+Get sales now ¦ விற்பனையை இப்போது பெறு ¦ Recupera ora le vendite
 Remove the connection ¦ இணைப்பை அகற்று ¦ Rimuovi il collegamento
 """
 
@@ -316,7 +316,7 @@ Add logo ¦ லோகோ சேர் ¦ Aggiungi logo
 Remove logo ¦ லோகோவை அகற்று ¦ Rimuovi logo
 Continue there ¦ அங்கே தொடர் ¦ Continua lì
 Read aloud ¦ வாசித்துக் காட்டு ¦ Leggi ad alta voce
-No agent has run yet ¦ இன்னும் எந்த உதவியும் இயங்கவில்லை ¦ Nessun agente è ancora stato eseguito
+No agent has run yet ¦ இன்னும் எந்த உதவியாளரும் இயங்கவில்லை ¦ Nessun agente è ancora stato eseguito
 Nothing urgent in the data so far ¦ இதுவரை அவசரமானது எதுவும் இல்லை ¦ Per ora nulla di urgente nei dati
 Do this first ¦ முதலில் இதைச் செய்யவும் ¦ Da fare per primo
 Breaks the sample restaurant. The app then checks it with its real rules. ¦ மாதிரி உணவகத்தைப் பழுதாக்கும். பின்னர் செயலி உண்மையான விதிகளால் சரிபார்க்கும். ¦ Rompe il ristorante di esempio. Poi l'app lo controlla con le sue vere regole.
@@ -331,24 +331,24 @@ Record the screen? ¦ திரையைப் பதிவு செய்ய�
 Everything on the screen is recorded, also notifications that appear. Turn on Do Not Disturb first. ¦ திரையில் தெரியும் அனைத்தும், வரும் அறிவிப்புகளும் பதிவாகும். முதலில் Do Not Disturb-ஐ இயக்கவும். ¦ Viene registrato tutto ciò che appare sullo schermo, anche le notifiche. Prima attiva Non disturbare.
 There is no sound. The recording ends when you tap Stop, when you leave the demo, or after 3 minutes. ¦ ஒலி இல்லை. நிறுத்து என்பதைத் தட்டும்போது, டெமோவை விட்டு வெளியேறும்போது அல்லது 3 நிமிடங்களுக்குப் பின் பதிவு முடியும். ¦ Senza audio. La registrazione finisce quando tocchi Ferma, quando esci dalla demo o dopo 3 minuti.
 The video stays on this phone until you share it. Android asks you once more now. ¦ நீங்கள் பகிரும் வரை வீடியோ இந்தத் தொலைபேசியிலேயே இருக்கும். இப்போது Android மீண்டும் ஒருமுறை கேட்கும். ¦ Il video resta su questo telefono finché non lo condividi. Ora Android te lo chiede ancora una volta.
-I agree, play the tour ¦ சம்மதம், சுற்றுப்பயணத்தைக் காட்டு ¦ Accetto, avvia il tour
+I agree, play the tour ¦ சம்மதம், விளக்கத்தை இயக்கு ¦ Accetto, avvia il tour
 I agree, I show it myself ¦ சம்மதம், நானே காட்டுகிறேன் ¦ Accetto, lo mostro io
-The backend checks your websites when this phone is off, stores screenshots and runs approved recoveries. It has to run on a server first. The setup steps are in backend/README.md in the SitePulse repository. ¦ இந்தத் தொலைபேசி அணைந்திருக்கும்போதும் சேவையகம் உங்கள் தளங்களைச் சரிபார்க்கும், திரைப்படங்களைச் சேமிக்கும், அனுமதித்த மீட்புகளை இயக்கும். முதலில் அது ஒரு சேவையகத்தில் இயங்க வேண்டும். வழிமுறைகள் SitePulse repository-இல் backend/README.md-இல் உள்ளன. ¦ Il backend controlla i siti quando il telefono è spento, conserva gli screenshot ed esegue i ripristini approvati. Prima deve girare su un server. I passaggi sono in backend/README.md nel repository SitePulse.
+The backend checks your websites when this phone is off, stores screenshots and runs approved recoveries. It has to run on a server first. The setup steps are in backend/README.md in the SitePulse repository. ¦ இந்தத் தொலைபேசி அணைந்திருக்கும்போதும் சேவையகம் உங்கள் தளங்களைச் சரிபார்க்கும், திரைப்பிடிப்புகளைச் சேமிக்கும், அனுமதித்த மீட்புகளை இயக்கும். முதலில் அது ஒரு சேவையகத்தில் இயங்க வேண்டும். வழிமுறைகள் SitePulse repository-இல் backend/README.md-இல் உள்ளன. ¦ Il backend controlla i siti quando il telefono è spento, conserva gli screenshot ed esegue i ripristini approvati. Prima deve girare su un server. I passaggi sono in backend/README.md nel repository SitePulse.
 Turn on to block every automatic action at once. ¦ எல்லாத் தானியங்கிச் செயல்களையும் உடனே நிறுத்த இதை இயக்கவும். ¦ Attiva per bloccare subito ogni azione automatica.
 GitHub repository (owner/name) ¦ GitHub repository (உரிமையாளர்/பெயர்) ¦ Repository GitHub (proprietario/nome)
 Workflow file ¦ பணிக் கோப்பு ¦ File del flusso
 Supabase project reference ¦ Supabase திட்டக் குறியீடு ¦ Riferimento del progetto Supabase
 Supabase project name ¦ Supabase திட்டப் பெயர் ¦ Nome del progetto Supabase
-Save backup ¦ காப்புப் பிரதியைச் சேமி ¦ Salva backup
+Save backup ¦ காப்புப்பிரதியைச் சேமி ¦ Salva backup
 Date from the registry ¦ பதிவகத்திலிருந்து வந்த தேதி ¦ Data dal registro
 The renewal date is not known. ¦ புதுப்பிக்கும் தேதி தெரியவில்லை. ¦ La data di rinnovo non è nota.
-GitHub Watch is switched off or all agents are paused. ¦ GitHub Watch அணைந்துள்ளது அல்லது எல்லா உதவிகளும் நிறுத்தப்பட்டுள்ளன. ¦ GitHub Watch è disattivato o tutti gli agenti sono in pausa.
+GitHub Watch is switched off or all agents are paused. ¦ GitHub Watch அணைந்துள்ளது அல்லது எல்லா உதவியாளர்களும் நிறுத்தப்பட்டுள்ளனர். ¦ GitHub Watch è disattivato o tutti gli agenti sono in pausa.
 Change the note ¦ குறிப்பை மாற்று ¦ Cambia la nota
 Campaign analytics ¦ பிரச்சாரப் பகுப்பாய்வு ¦ Analisi delle campagne
 From your campaigns, the numbers you copied from each app, and your lead list. Missing numbers stay missing. ¦ உங்கள் பிரச்சாரங்கள், ஒவ்வொரு செயலியிலிருந்து நீங்கள் எடுத்த எண்கள், வாடிக்கையாளர் பட்டியல் ஆகியவற்றிலிருந்து. இல்லாத எண்கள் இல்லாமலேயே இருக்கும். ¦ Dalle tue campagne, dai numeri copiati da ogni app e dalla lista dei contatti. I numeri mancanti restano mancanti.
 What the numbers say ¦ எண்கள் சொல்வது ¦ Che cosa dicono i numeri
-New leads per week ¦ வாரத்துக்குப் புதிய வாடிக்கையாளர்கள் ¦ Nuovi contatti a settimana
-No new leads in the last 8 weeks. ¦ கடந்த 8 வாரங்களில் புதியவர்கள் இல்லை. ¦ Nessun nuovo contatto nelle ultime 8 settimane.
+New leads per week ¦ வாரத்துக்குப் புதிய விசாரணைகள் ¦ Nuovi contatti a settimana
+No new leads in the last 8 weeks. ¦ கடந்த 8 வாரங்களில் புதிய விசாரணைகள் இல்லை. ¦ Nessun nuovo contatto nelle ultime 8 settimane.
 Channels ¦ வழிகள் ¦ Canali
 There is no campaign yet. ¦ இன்னும் பிரச்சாரம் இல்லை. ¦ Non c'è ancora nessuna campagna.
 Share as a table ¦ அட்டவணையாகப் பகிர் ¦ Condividi come tabella
@@ -361,10 +361,10 @@ First steps ¦ முதல் படிகள் ¦ Primi passi
 First message ¦ முதல் செய்தி ¦ Primo messaggio
 Share the message ¦ செய்தியைப் பகிர் ¦ Condividi il messaggio
 Share as PDF ¦ PDF-ஆகப் பகிர் ¦ Condividi come PDF
-Lead ¦ வாடிக்கையாளர் வாய்ப்பு ¦ Contatto
+Lead ¦ விசாரணை ¦ Contatto
 How did they find you? ¦ உங்களை எப்படிக் கண்டுபிடித்தார்கள்? ¦ Come ti hanno trovato?
 Which campaign brought them? ¦ எந்தப் பிரச்சாரம் அவர்களைக் கொண்டுவந்தது? ¦ Quale campagna li ha portati?
-Your business name is missing. Add it under Marketing > My business details. ¦ உங்கள் வணிகப் பெயர் இல்லை. விளம்பரம் > என் வணிக விவரங்கள் என்பதில் சேர்க்கவும். ¦ Manca il nome della tua attività. Aggiungilo in Marketing > I dati della mia attività.
+Your business name is missing. Add it under Marketing > My business details. ¦ உங்கள் வணிகப் பெயர் இல்லை. விளம்பரம் > என் வணிக விவரங்கள் என்பதில் சேர்க்கவும். ¦ Manca il nome della tua attività. Aggiungilo in Marketing > Dati della mia attività.
 Social media ¦ சமூக ஊடகம் ¦ Social media
 Plan posts, look at the preview and approve them. ¦ பதிவுகளைத் திட்டமிட்டு, முன்னோட்டம் பார்த்து அனுமதிக்கவும். ¦ Pianifica i post, guarda l'anteprima e approvali.
 Which campaign and which channel bring customers? ¦ எந்தப் பிரச்சாரம், எந்த வழி வாடிக்கையாளர்களைக் கொண்டுவருகிறது? ¦ Quale campagna e quale canale portano clienti?
@@ -379,8 +379,8 @@ Where you post ¦ எங்கே பதிவிடுவீர்கள் ¦ 
 You get a strategy, up to 25 posts on a calendar, video scripts, a brochure text, a landing page, a sales pitch and follow-up messages. All are drafts from templates that you check first. ¦ உத்தி, நாட்காட்டியில் 25 பதிவுகள் வரை, வீடியோ வசனங்கள், சிற்றேடு உரை, வலைப்பக்கம், விற்பனைப் பேச்சு, தொடர் செய்திகள் கிடைக்கும். அனைத்தும் நீங்கள் முதலில் சரிபார்க்கும் வரைவுகள். ¦ Ricevi una strategia, fino a 25 post in calendario, copioni video, il testo di una brochure, una pagina web, un discorso di vendita e messaggi di follow-up. Sono tutte bozze da modelli, da controllare prima.
 A complete web page (HTML). Share it as a file and upload it to any web host. ¦ முழுமையான வலைப்பக்கம் (HTML). கோப்பாகப் பகிர்ந்து எந்த வலைச் சேவையிலும் பதிவேற்றவும். ¦ Una pagina web completa (HTML). Condividila come file e caricala su qualsiasi hosting.
 Plan this post ¦ இந்தப் பதிவைத் திட்டமிடு ¦ Pianifica questo post
-Change before ¦ முந்தையதை மாற்று ¦ Cambia il prima
-Change after ¦ பிந்தையதை மாற்று ¦ Cambia il dopo
+Change before ¦ முந்தையதை மாற்று ¦ Cambia l'immagine iniziale
+Change after ¦ பிந்தையதை மாற்று ¦ Cambia l'immagine finale
 Reports ¦ அறிக்கைகள் ¦ Rapporti
 Writing… ¦ எழுதுகிறது… ¦ Scrittura…
 Write a report now ¦ இப்போது அறிக்கை எழுது ¦ Scrivi un rapporto ora
@@ -433,7 +433,7 @@ Measure now ¦ இப்போது அளவிடு ¦ Misura ora
 Load time ¦ ஏற்ற நேரம் ¦ Tempo di caricamento
 Google opens the page on its own servers and rates it. The address of the page is sent to Google. Free. ¦ Google தன் சேவையகங்களில் பக்கத்தைத் திறந்து மதிப்பிடும். பக்கத்தின் முகவரி Google-க்கு அனுப்பப்படும். இலவசம். ¦ Google apre la pagina sui suoi server e la valuta. L'indirizzo della pagina viene inviato a Google. Gratis.
 Computer ¦ கணினி ¦ Computer
-Google is testing… ¦ Google சோதிக்கிறது… ¦ Google sta provando…
+Google is testing… ¦ Google சோதிக்கிறது… ¦ Google sta eseguendo il test…
 Ask Google ¦ Google-இடம் கேள் ¦ Chiedi a Google
 Google key (saved) ¦ Google சாவி (சேமிக்கப்பட்டது) ¦ Chiave Google (salvata)
 Google key (optional, free) ¦ Google சாவி (விருப்பம், இலவசம்) ¦ Chiave Google (facoltativa, gratuita)
@@ -444,6 +444,12 @@ Open the provider's page, then enter what it shows. Site Pulse warns at 50, 75, 
 Neon's limit was looked up on 28 December 2026. Enter the other limits from your own account pages. ¦ Neon-இன் வரம்பு 28 டிசம்பர் 2026 அன்று பார்க்கப்பட்டது. மற்ற வரம்புகளை உங்கள் கணக்குப் பக்கங்களிலிருந்து உள்ளிடவும். ¦ Il limite di Neon è stato verificato il 28 dicembre 2026. Inserisci gli altri limiti dalle pagine dei tuoi account.
 Import a CSV export from your shop, ERP or restaurant system. It needs a date and an amount column; a product column is optional. The file stays on this phone, and only totals are saved, never customer names. ¦ உங்கள் கடை, ERP அல்லது உணவக அமைப்பிலிருந்து CSV கோப்பை இறக்குமதி செய்யவும். தேதி, தொகை நெடுவரிசைகள் தேவை; பொருள் நெடுவரிசை விருப்பம். கோப்பு இந்தத் தொலைபேசியிலேயே இருக்கும், மொத்தங்கள் மட்டுமே சேமிக்கப்படும், வாடிக்கையாளர் பெயர்கள் அல்ல. ¦ Importa un CSV dal tuo negozio, ERP o sistema del ristorante. Servono una colonna data e una importo; quella del prodotto è facoltativa. Il file resta su questo telefono e si salvano solo i totali, mai i nomi dei clienti.
 If your shop, ERP or restaurant system offers a sales export at a web address, Site Pulse can read it once a day. It accepts CSV, or JSON as a list. It only reads. ¦ உங்கள் அமைப்பு ஒரு வலை முகவரியில் விற்பனை ஏற்றுமதியை வழங்கினால், Site Pulse நாளுக்கு ஒருமுறை அதைப் படிக்கும். CSV அல்லது JSON பட்டியலை ஏற்கும். படிக்க மட்டுமே செய்யும். ¦ Se il tuo sistema offre un export delle vendite a un indirizzo web, Site Pulse può leggerlo una volta al giorno. Accetta CSV o JSON come lista. Legge soltanto.
+Eagle Distribution ¦ Eagle Distribution செயலி ¦ Eagle Distribution
+Reads orders, invoices and stock of your distribution app once a day. It only reads. Names of shops are never stored. ¦ உங்கள் விநியோகச் செயலியின் ஆர்டர்கள், பில்கள், கையிருப்பை நாளுக்கு ஒருமுறை படிக்கும். படிக்க மட்டுமே செய்யும். கடைகளின் பெயர்கள் ஒருபோதும் சேமிக்கப்படாது. ¦ Legge ordini, fatture e magazzino della tua app di distribuzione una volta al giorno. Legge soltanto. I nomi dei negozi non vengono mai salvati.
+Address of the dashboard ¦ டாஷ்போர்டின் முகவரி ¦ Indirizzo della dashboard
+The password is used once to sign in and is not stored. ¦ கடவுச்சொல் உள்நுழைய ஒருமுறை மட்டுமே பயன்படும், சேமிக்கப்படாது. ¦ La password serve una sola volta per accedere e non viene salvata.
+Read the numbers now ¦ எண்களை இப்போது படி ¦ Leggi ora i numeri
+Your database is open: anyone on the internet can read it. Finish the steps in SECURITY_SETUP.md. ¦ உங்கள் தரவுத்தளம் திறந்துள்ளது: இணையத்தில் எவரும் அதைப் படிக்கலாம். SECURITY_SETUP.md-இல் உள்ள படிகளை முடிக்கவும். ¦ Il tuo database è aperto: chiunque su internet può leggerlo. Completa i passaggi in SECURITY_SETUP.md.
 Open invoices ¦ செலுத்தப்படாத பில்கள் ¦ Fatture aperte
 A CSV file with the columns Amount and Due date, and optionally Paid. ¦ Amount, Due date நெடுவரிசைகளும், விருப்பமாக Paid-உம் கொண்ட CSV கோப்பு. ¦ Un file CSV con le colonne Amount e Due date, e se vuoi Paid.
 Import invoices ¦ பில்களை இறக்குமதி செய் ¦ Importa fatture
@@ -454,13 +460,13 @@ Counts businesses in a city, and how many of them list a website. Free, from Ope
 Count ¦ எண்ணு ¦ Conta
 Key ¦ சாவி ¦ Chiave
 Key (leave empty to keep the saved one) ¦ சாவி (சேமித்ததை வைத்திருக்கக் காலியாக விடவும்) ¦ Chiave (lascia vuoto per tenere quella salvata)
-Choose a provider with a free plan. Costs, if any, are between you and the provider. The key is encrypted on this phone and is not part of a backup. ¦ இலவசத் திட்டம் உள்ள சேவையைத் தேர்ந்தெடுக்கவும். செலவு இருந்தால் அது உங்களுக்கும் சேவைக்கும் இடையிலானது. சாவி இந்தத் தொலைபேசியில் குறியாக்கம் செய்யப்படும், காப்புப் பிரதியில் சேராது. ¦ Scegli un fornitore con un piano gratuito. Eventuali costi sono tra te e il fornitore. La chiave è cifrata su questo telefono e non fa parte del backup.
+Choose a provider with a free plan. Costs, if any, are between you and the provider. The key is encrypted on this phone and is not part of a backup. ¦ இலவசத் திட்டம் உள்ள சேவையைத் தேர்ந்தெடுக்கவும். செலவு இருந்தால் அது உங்களுக்கும் சேவைக்கும் இடையிலானது. சாவி இந்தத் தொலைபேசியில் குறியாக்கம் செய்யப்படும், காப்புப்பிரதியில் சேராது. ¦ Scegli un fornitore con un piano gratuito. Eventuali costi sono tra te e il fornitore. La chiave è cifrata su questo telefono e non fa parte del backup.
 Visual inspections run through your cloud backend, so that the inspector's password is never stored on this phone. Connect the backend first. ¦ தோற்றச் சோதனைகள் உங்கள் மேகச் சேவையகம் வழியாக இயங்கும், அதனால் சோதனைக் கருவியின் கடவுச்சொல் இந்தத் தொலைபேசியில் சேமிக்கப்படாது. முதலில் சேவையகத்தை இணைக்கவும். ¦ I controlli visivi passano dal tuo backend cloud, così la password dell'ispettore non viene mai salvata su questo telefono. Prima collega il backend.
 Inspect now ¦ இப்போது சோதி ¦ Controlla ora l'aspetto
 No inspections yet ¦ இன்னும் சோதனைகள் இல்லை ¦ Ancora nessun controllo
 Inspection history ¦ சோதனை வரலாறு ¦ Cronologia dei controlli
 No image is available. The inspector server returned only a hash. It needs the update described in visual-inspector/README.md. ¦ படம் இல்லை. சோதனைச் சேவையகம் குறியீட்டை மட்டுமே தந்தது. visual-inspector/README.md-இல் உள்ள புதுப்பிப்பு தேவை. ¦ Nessuna immagine disponibile. Il server ha restituito solo un hash. Serve l'aggiornamento descritto in visual-inspector/README.md.
-Later inspections are compared with the approved screenshot. ¦ அடுத்த சோதனைகள் அனுமதித்த திரைப்படத்துடன் ஒப்பிடப்படும். ¦ I controlli successivi vengono confrontati con lo screenshot approvato.
+Later inspections are compared with the approved screenshot. ¦ அடுத்த சோதனைகள் அனுமதித்த திரைப்பிடிப்புடன் ஒப்பிடப்படும். ¦ I controlli successivi vengono confrontati con lo screenshot approvato.
 """
 
     val lines: List<Triple<String, String, String>> = (CLOUD + SITES + BUSINESS + PLAN).lines().filter { it.isNotBlank() }.map { line ->
@@ -472,7 +478,7 @@ Later inspections are compared with the approved screenshot. ¦ அடுத்�
     /** Titles and texts of notifications. The website's name stays as it is. */
     val alerts: List<Triple<String, String, String>> = listOf(
         Triple(" is working again", " மீண்டும் இயங்குகிறது", " funziona di nuovo"),
-        Triple(" looks broken", " பழுதாகத் தெரிகிறது", " sembra rotto"),
+        Triple(" looks broken", " பழுதாகத் தெரிகிறது", " sembra avere un problema"),
         Triple(": problem after an update", ": புதுப்பிப்புக்குப் பின் சிக்கல்", ": problema dopo un aggiornamento"),
         Triple(": Website unavailable", ": தளம் கிடைக்கவில்லை", ": sito non disponibile"),
         Triple(": Restaurant menu unavailable", ": உணவக மெனு கிடைக்கவில்லை", ": menù del ristorante non disponibile"),

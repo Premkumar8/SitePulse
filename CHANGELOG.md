@@ -1,7 +1,10 @@
 # Changelog
 
 ## Unreleased (feature/milestones-core)
+### Fixed
+- Tamil: wrong words for screenshot, quotation, exact alarm and assistant. Italian: unclear buttons
 ### Added
+- Eagle Distribution as a source of sales, open invoices and stock, with your own login. Reads only, stores totals only, and warns when that database is open to everyone
 - Posts from one sentence: your own AI account writes different texts for LinkedIn, Facebook and Instagram with a picture. Invented numbers, promises, experiences and missing features are refused. Saved as drafts, posted only after approval
 - AI developer without a key: an open model on GitHub, tests before the draft, approval by fingerprint
 - Demo recording with consent, guided tour, stop and export

@@ -13,6 +13,7 @@ import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.AssetStatus
 import `in`.karthik.sitepulse.data.Briefing
 import `in`.karthik.sitepulse.data.BriefingArchive
+import `in`.karthik.sitepulse.data.Ledger
 import `in`.karthik.sitepulse.data.MarketingAdvice
 import `in`.karthik.sitepulse.data.MarketingStore
 import `in`.karthik.sitepulse.data.OpportunityAgent
@@ -75,6 +76,7 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
             }
             runCatching { SalesLink.fetch(context, now) }
+            runCatching { DistributionLink.update(context, now) }
             waiting
         }
 
@@ -100,8 +102,14 @@ class BriefingWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
                 if (due.isNotEmpty()) add("Follow up today: " + due.take(5).joinToString { it.name } + ".")
                 if (sales.leads().isNotEmpty() && now - backup > 14 * 86_400_000L) add("Your leads have no backup from the last two weeks. Save one under More > Backup.")
-                if (SalesLink.address(context) != null) PrefsKeyValueStore(context, "business").get("last")
+                val numbers = PrefsKeyValueStore(context, "business")
+                if (SalesLink.address(context) != null || DistributionLink.connected(context)) numbers.get("last")
                     ?.let { runCatching { BusinessNumbers.parse(it).change() }.getOrNull() }?.let { add("Sales in $it.") }
+                if (DistributionLink.connected(context)) {
+                    numbers.get("invoices")?.let { runCatching { Ledger.invoicesFrom(it) }.getOrNull() }?.let { if (it.overdue > 0) add("${it.overdue} ${if (it.overdue == 1) "invoice is" else "invoices are"} overdue, total ${"%,.0f".format(java.util.Locale.ENGLISH, it.overdueTotal)}.") }
+                    numbers.get("stock")?.let { runCatching { Ledger.stockFrom(it) }.getOrNull() }?.let { if (it.empty.isNotEmpty()) add("Out of stock: ${it.empty.take(5).joinToString()}.") }
+                    if (DistributionLink.open(context)) add("The Eagle Distribution database can be read by anyone on the internet.")
+                }
                 QuotaStore(PrefsKeyValueStore(context, "quotas")).all().filter { (it.percent ?: 0) >= 75 && !it.stale(now) }
                     .forEach { add("${it.provider}: ${it.percent}% of the free limit is used.") }
             }
