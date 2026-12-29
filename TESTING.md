@@ -7,6 +7,7 @@
 | Inspector, with a real browser | `cd visual-inspector && TEST_CHROMIUM=/usr/bin/google-chrome python -m pytest -q` | every push |
 | Update from build 24 and a walk through the app on Android 12 | `scripts/device-check.sh OLD NEW OUT` | with `[device]` in the commit message |
 | Outage and recovery with the app closed, force stop, restart | `scripts/alert-check.sh APK OUT` | with `[alerts]` in the commit message, about an hour |
+| Business part: update from build 75, enquiry to support, encryption, restore on an empty phone | `scripts/office-check.sh OLD NEW OUT` | with `[office]` in the commit message |
 
 CI writes results to the branches `ci-report` (tests and build) and `ci-device` (emulator report and screenshots).
 
@@ -16,6 +17,10 @@ CI writes results to the branches `ci-report` (tests and build) and `ci-device` 
 3. More > Cloud backend > send a test notification, close the app, lock the phone. Note how the alert arrived.
 4. AI Agents: say "Check all websites", then "எல்லா தளங்களையும் சரிபார்". Tap "Read aloud".
 5. Marketing > Social media: open a draft and look at the text and picture. Approve nothing.
+6. More > Backup: save one with a password before you enter real business data.
+7. Marketing > My business > My company: choose logo and signature, enter only details you want on invoices.
+8. Make a draft invoice for a client named "Test". Preview the PDF. **Do not issue it**, because issued numbers cannot be deleted. Delete the draft.
+9. Say "New enquiry from Test about a website" in My business. Read the prepared page and go back without saving.
 
 ## Closed-app alerts on the OnePlus 7
 1. More > Alerts with the app closed. Allow everything the page marks in yellow.

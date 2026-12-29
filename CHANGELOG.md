@@ -7,8 +7,11 @@
 - The backend asks a busy name service again instead of skipping a check
 - Tamil: wrong words for screenshot, quotation, exact alarm and assistant. Italian: unclear buttons
 ### Changed
+- Leads and quotations are now encrypted on the phone. A backup with business data needs a password of at least 8 characters
 - Several drafts are approved one at a time, each with its full text and picture
 ### Added
+- My business (docs/OFFICE.md): company details, clients, invoices, receipts, payments, UPI code, recurring drafts, projects, support, reports, helpers, one page from enquiry to support
+- Optional drafting with your own AI. Off by default, exact preview, no names, amounts or numbers leave the phone, never sends
 - Deployment guardian with a read-only GitHub token, reminders before that token ends
 - Better warning about an unprotected database in the distribution connection
 - Eagle Distribution as a source of sales, open invoices and stock, with your own login. Reads only, stores totals only, and warns when that database is open to everyone

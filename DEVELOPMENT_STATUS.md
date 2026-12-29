@@ -16,7 +16,7 @@ Updated 2026-12-29. `main` holds the first stable release (build 75). Branch `fe
 - **Look at what production runs before every deployment.** More than one tool deploys there.
 
 ## Waiting for you
-1. The private backend build, to merge it outside this repository.
+1. Approval to deploy the backend. The private build was merged and tested outside this repository (122 passed, simulated scheduling service).
 2. Read-only GitHub token (Actions, Contents, Dependabot alerts, Deployments, Pull requests) and a Supabase token with "Project settings: Read". No Vercel token is needed.
 3. Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
 4. Separate approvals: backend deployment, visual inspector on the shared server, merge into `main`.

@@ -1,7 +1,7 @@
 # Milestones
 
 `[x]` implemented and verified, `[~]` in progress, `[!]` blocked by something outside the code, `[ ]` pending.
-"Verified" names the proof. Nothing is ticked because a screen exists.
+"Verified" names the proof. Nothing is ticked because a screen exists. 16 of 30 are ticked.
 
 | # | Milestone | Status |
 |---|---|---|
@@ -25,6 +25,16 @@
 | 18 | Voice and briefing | [~] English and Tamil commands, reading aloud, briefing with archive and PDF. Speech itself not yet tried on a real phone |
 | 19 | Premium features | [x] all 15 features exist, including time machine, dependency map and demo recording. Before and after pictures were not tried with real pictures |
 | 20 | Production quality | [~] texts in Tamil and Italian reviewed on 29 December 2026, wrong words corrected, not by a native speaker. Merged into `main` on 29 December 2026 after 74 passed checks on an Android emulator (build 70, updated from build 24). Builds of `main` are stable releases. Open: test on the OnePlus 7 |
+| 21 | My Company | [~] editable profile with checks of GSTIN, PAN, IFSC and UPI, empty fields are never printed or invented (unit tests, emulator). Open: choosing a logo and a signature from the gallery on a phone, and the owner's real details |
+| 22 | Clients | [~] leads become clients without losing the enquiry, timeline, contacts, software, websites, balances (unit tests, emulator). Open: attaching a document from a phone's file picker |
+| 23 | Invoices and receipts | [x] accepted quotation to numbered PDF invoice and receipt, discounts, optional GST, due dates, sharing, frozen and sealed when issued (3000 random invoices, drawn pages, emulator) |
+| 24 | Payments | [~] UPI code read back by a decoder, part payments, advances, refunds, references, no automatic "paid" (400 random bookings, emulator without a UPI app). Open: a real UPI app reading the code |
+| 25 | Recurring bills | [~] drafts and reminders without duplicates (unit tests with a simulated calendar). Open: watched on a phone over a real due date |
+| 26 | Projects | [x] projects, tasks, deadlines, delivery, progress (unit tests, emulator) |
+| 27 | Support | [x] tickets with client, site, priority and history (unit tests, emulator) |
+| 28 | Business dashboard | [x] revenue, open money, expenses and profit for each period and currency, CSV exports (unit tests, emulator) |
+| 29 | Business helpers | [~] seven helpers write drafts from the records without internet. Drafting with the owner's AI is off by default, shows the exact text first and falls back to the phone's text (unit tests with simulated answers, emulator without an AI account). Open: a real AI provider |
+| 30 | One workflow | [~] from enquiry to support on one page and by written sentences, each step confirmed (emulator, 41 checks). Open: spoken sentences on a real phone |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
