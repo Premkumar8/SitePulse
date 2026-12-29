@@ -11,6 +11,7 @@ enum class Tool(val id: String) {
     DATABASE("database_status"),
     WORKFLOWS("workflow_status"),
     REPORT("daily_report"),
+    POSTS("write_posts"),
     LEADS("list_leads"),
     CAMPAIGN("prepare_campaign"),
     ADVERTISEMENT("open_advertisement_designer"),
@@ -19,7 +20,7 @@ enum class Tool(val id: String) {
     HELP("help"),
 }
 
-data class ToolCall(val tool: Tool, val site: Site? = null, val view: String = "oneplus7", val product: Product? = null)
+data class ToolCall(val tool: Tool, val site: Site? = null, val view: String = "oneplus7", val product: Product? = null, /** The whole sentence, when it is a task of its own. */ val words: String = "")
 
 /**
  * Turns a sentence into one allowed tool. It works without any AI provider, in English, Tamil and Tanglish.
@@ -43,6 +44,7 @@ object CommandParser {
         val everything = has(" all ", "every", " ellam", " ella ", "எல்லா", "அனைத்து")
         return when {
             has(" help ", "what can you", "உதவி") -> ToolCall(Tool.HELP)
+            has(" post ", " posts ", "linkedin", "instagram", "facebook") -> ToolCall(Tool.POSTS, product = findProduct(s, products), words = text.trim())
             has("campaign", "பிரச்சார") -> ToolCall(Tool.CAMPAIGN, product = findProduct(s, products))
             has("advertis", " ad ", "poster", "விளம்பர") -> ToolCall(Tool.ADVERTISEMENT, product = findProduct(s, products))
             has(" lead ", " leads ", "enquir", "follow up", "follow-up", "வாடிக்கையாள") -> ToolCall(Tool.LEADS)
@@ -85,7 +87,7 @@ object CommandParser {
     }
 
     /** Null when the sentence names no product. The user then chooses. */
-    private fun findProduct(s: String, products: List<Product>): Product? = products.map { p ->
+    fun findProduct(s: String, products: List<Product>): Product? = products.map { p ->
         p to p.name.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).count { it.length >= 3 && it !in GENERIC && " $it " in s }
     }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
 
@@ -127,7 +129,7 @@ class Assistant(
             Tool.DATABASE -> Agent.RECOVERY
             Tool.WORKFLOWS -> Agent.DEPLOYMENTS
             Tool.REPORT -> Agent.BRIEFING
-            Tool.CAMPAIGN, Tool.ADVERTISEMENT -> Agent.MARKETING
+            Tool.CAMPAIGN, Tool.ADVERTISEMENT, Tool.POSTS -> Agent.MARKETING
             Tool.OPPORTUNITIES -> Agent.OPPORTUNITY
             else -> null
         }
@@ -186,6 +188,7 @@ class Assistant(
             Tool.WORKFLOWS -> reply(actions.workflows())
             Tool.REPORT -> reply(Briefing.write(store, now))
             Tool.LEADS -> leads(now)
+            Tool.POSTS -> AssistantReply("Continue there to write the posts with your AI. You read and approve them before anything is posted.", listOf(call.tool.id), open = "posts:${call.words}")
             Tool.CAMPAIGN -> campaign(call.product, now)
             Tool.ADVERTISEMENT -> AssistantReply(
                 if (call.product == null) "Open the designer and choose what to advertise." else "The designer is ready for ${call.product.name}. Look at the text before you share it.",
@@ -250,7 +253,7 @@ class Assistant(
         const val HELP = "You can ask me:\n" +
             "Check all my websites\nWhy is my restaurant menu not loading?\nInspect the restaurant on OnePlus 7\n" +
             "Which website is slow?\nCheck my databases\nShow recent incidents\nShow deployment failures\nGenerate my report\n" +
-            "Show today's leads\nCreate a campaign for my QR menu\nGenerate an advertisement\nBusiness report\nBusiness opportunities\n" +
+            "Post about my QR menu on LinkedIn\nShow today's leads\nCreate a campaign for my QR menu\nGenerate an advertisement\nBusiness report\nBusiness opportunities\n" +
             "எல்லா website-உம் வேலை செய்கிறதா?"
     }
 }

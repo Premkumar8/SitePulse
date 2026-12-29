@@ -2,7 +2,7 @@ name: Build Site Pulse APK
 
 on:
   push:
-    paths-ignore: ['.github/developer-request.json']
+    paths-ignore: ['.github/developer-request.json', '.github/content-check.txt']
   pull_request:
   workflow_dispatch:
 

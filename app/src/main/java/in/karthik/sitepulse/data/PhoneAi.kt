@@ -44,15 +44,17 @@ class AiSettingsStore(context: Context) {
 /** Sends one text to the provider that the owner chose. Contact details and keys are removed first. */
 class PhoneAi(private val settings: AiSettings, private val http: OkHttpClient = client()) {
 
-    fun complete(system: String, text: String): String {
+    /** [json] asks for one JSON object and leaves room for a longer answer. */
+    fun complete(system: String, text: String, json: Boolean = false): String {
         val message = JSONObject().put("role", "user").put("content", clean(text))
         val body = JSONObject().put("model", settings.model)
         val request = Request.Builder()
         if (settings.anthropic) {
-            body.put("max_tokens", 1200).put("system", system).put("messages", JSONArray().put(message))
+            body.put("max_tokens", if (json) 4000 else 1200).put("system", system).put("messages", JSONArray().put(message))
             request.url(settings.url.trimEnd('/') + "/v1/messages").header("x-api-key", settings.key).header("anthropic-version", "2023-06-01")
         } else {
             body.put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", system)).put(message))
+            if (json) body.put("response_format", JSONObject().put("type", "json_object"))
             request.url(settings.url.trimEnd('/') + "/chat/completions")
             if (settings.key.isNotEmpty()) request.header("Authorization", "Bearer ${settings.key}")
         }
@@ -76,9 +78,12 @@ class PhoneAi(private val settings: AiSettings, private val http: OkHttpClient =
     }
 
     companion object {
+        /** Google's free plan, without a card. Looked up on 29 December 2026. */
+        const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+        const val GEMINI_MODEL = "gemini-3.8-flash"
         private val SENSITIVE = Regex("""[\w.+-]+@[\w-]+\.[\w.-]+|\+?\d(?:[\s().-]?\d){7,}|\b[A-Za-z0-9_-]{24,}\b""")
         fun clean(text: String): String = SENSITIVE.replace(text, "[removed]")
-        fun client(): OkHttpClient = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).followRedirects(false).build()
+        fun client(): OkHttpClient = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).followRedirects(false).build()
 
         /** Facts stay facts: numbers that were not in the original are a reason to reject the new text. */
         fun inventedNumbers(before: String, after: String): List<String> {
