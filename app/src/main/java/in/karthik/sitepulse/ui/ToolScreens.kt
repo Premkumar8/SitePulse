@@ -486,11 +486,13 @@ fun AiSettingsScreen(onClose: () -> Unit) {
     var message by remember { mutableStateOf(if (saved == null) "Not connected. Everything works without AI." else "Connected to ${saved.url}") }
     FormPage("AI provider", onClose) {
         BodyText(message)
-        Caption("Optional. Used only for sentences the assistant does not know, and when you tap \"Improve with AI\". Names of websites and texts you choose are sent. Email addresses, phone numbers and long codes are removed first. At most ${AiSettingsStore.DAILY} requests a day.")
+        Caption("Optional. Used only for sentences the assistant does not know, when you tap \"Improve with AI\", and to write posts. Names of websites and texts you choose are sent. Email addresses, phone numbers and long codes are removed first. At most ${AiSettingsStore.DAILY} requests a day.")
         FlowButtons {
             FilterChip(selected = !anthropic, onClick = { anthropic = false }, label = { Text(tr("OpenAI-compatible")) })
             FilterChip(selected = anthropic, onClick = { anthropic = true }, label = { Text(tr("Anthropic")) })
+            OutlinedButton(onClick = { anthropic = false; url = PhoneAi.GEMINI_URL; model = PhoneAi.GEMINI_MODEL; message = "Now enter your free key from Google AI Studio, then tap Test and save." }) { Text(tr("Google Gemini, free plan")) }
         }
+        if (url == PhoneAi.GEMINI_URL) Caption("On the free plan Google may read and use what you send. Never enter customer data. Do not add a card in Google AI Studio, then nothing can be charged.")
         Field("Address, starting with https://", url) { url = it }
         Field("Model", model) { model = it }
         SecretField(if (saved?.key.isNullOrEmpty()) "Key" else "Key (leave empty to keep the saved one)", key) { key = it }

@@ -81,6 +81,7 @@ private sealed interface Page {
     data object Opportunities : Page
     data object Analytics : Page
     data class Social(val text: String?) : Page
+    data class Posts(val prompt: String) : Page
     data object Portfolio : Page
     data object SalesNumbers : Page
     data object Research : Page
@@ -114,7 +115,8 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteSto
             page = Page.Show(campaign.id)
         }
         is Page.Show -> CampaignPage(now.campaignId, marketing, onBack = home, onDesign = { page = Page.Design(it) }, onResults = { page = Page.Results(it) }, onPlan = { page = Page.Social(it) })
-        is Page.Social -> SocialScreen(backend, now.text, onConnect, home)
+        is Page.Social -> SocialScreen(backend, now.text, onConnect, onWrite = { page = Page.Posts("") }, home)
+        is Page.Posts -> PostWriterScreen(marketing, backend, now.prompt, onSaved = { page = Page.Social(null) }, home)
         Page.Analytics -> CampaignAnalyticsScreen(marketing, sales, home)
         is Page.Results -> ResultsScreen(now.campaign) { page = Page.Show(now.campaign.id) }
         Page.SalesNumbers -> SalesDataScreen(home)
@@ -139,6 +141,7 @@ private fun firstPage(start: String?, marketing: MarketingStore): Page {
         "ads" -> Page.Design(marketing.products().firstOrNull { it.id == id })
         "campaign" -> if (marketing.campaigns().any { it.id == id }) Page.Show(id) else Page.Home
         "social" -> Page.Social(null)
+        "posts" -> Page.Posts(id)
         else -> Page.Home
     }
 }
@@ -166,6 +169,12 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
                 PanelTitle("Leads and quotations")
                 BodyText("${numbers.open} open, ${numbers.won} won, ${numbers.lost} lost")
                 if (due > 0) BodyText("$due follow-up${if (due == 1) " is" else "s are"} due", Palette.Amber)
+            }
+        }
+        item {
+            Panel(onClick = { onOpen(Page.Posts("")) }) {
+                PanelTitle("Posts from one sentence")
+                Caption("Your AI writes them for LinkedIn, Facebook and Instagram, with a picture. You approve.")
             }
         }
         item {

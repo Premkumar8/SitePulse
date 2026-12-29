@@ -71,6 +71,14 @@ class CreativeTest {
     }
 
     @Test
+    fun picturesOfPosts_areDrawnWithoutButtonOrPoints() {
+        val images = listOf("Midnight", "Warm paper", "Diagonal blue", "Emerald card", "Charcoal and gold").map { name ->
+            AdRenderer.render(AD_TEMPLATES.first { it.name == name }, AdContent("Eagle Innovations", "Sold out? Say it once.", "Mark a dish on your phone, and every guest sees it.", emptyList(), "", "", "+91 82204 88716  ·  eagleinnovations.in"), AdSize.PORTRAIT)
+        }
+        sheet("posts", images, 5, 480)
+    }
+
+    @Test
     fun qrCode_canBeRead_fromTheFinishedAd() {
         listOf(AdSize.SQUARE, AdSize.LINK, AdSize.STORY).forEach { size ->
             val image = AdRenderer.render(AD_TEMPLATES[0], ad.copy(qrLink = link), size)

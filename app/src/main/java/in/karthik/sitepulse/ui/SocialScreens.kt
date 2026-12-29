@@ -10,9 +10,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -50,7 +53,7 @@ private val NETWORKS = listOf("facebook" to "Facebook Page", "instagram" to "Ins
 /** Accounts, drafts, preview and approval. The backend sends a post only if it is approved exactly as shown here. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SocialScreen(backend: BackendStore, firstText: String?, onConnect: () -> Unit, onClose: () -> Unit) {
+fun SocialScreen(backend: BackendStore, firstText: String?, onConnect: () -> Unit, onWrite: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val client = remember { backend.connection()?.let { BackendClient(it) } }
@@ -58,7 +61,7 @@ fun SocialScreen(backend: BackendStore, firstText: String?, onConnect: () -> Uni
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(firstText?.let { emptyPost(it) }) }
-    var approving by remember { mutableStateOf<SocialPost?>(null) }
+    var approving by remember { mutableStateOf<List<SocialPost>>(emptyList()) }
 
     suspend fun load() {
         val (found, problem) = ask { client!!.social() }
@@ -110,10 +113,14 @@ fun SocialScreen(backend: BackendStore, firstText: String?, onConnect: () -> Uni
             if (s.ready.values.any { !it }) Caption("A grey network needs your own free developer app on the backend first. The steps are in docs/SOCIAL_SETUP.md.")
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { editing = emptyPost("") }) { Text(tr("Write a post")) }
+            Button(onClick = onWrite) { Text(tr("Write with AI")) }
+            OutlinedButton(onClick = { editing = emptyPost("") }) { Text(tr("Write a post")) }
             OutlinedButton(enabled = !busy, onClick = { work { null } }) { Text(tr("Refresh")) }
             if (s.posts.any { it.status == "SENT" || it.status == "PARTLY" }) OutlinedButton(enabled = !busy, onClick = { work { client.refreshSocialStats().joinToString("\n").ifEmpty { "Likes and comments are up to date." } } }) { Text(tr("Update numbers")) }
         }
+        // Only drafts that are complete and still in the future. Each approval stands for exactly what is shown below.
+        val complete = s.posts.filter { it.status == "DRAFT" && it.problems.isEmpty() && it.publishAt > System.currentTimeMillis() }
+        if (complete.size > 1) Button(enabled = !busy, onClick = { approving = complete }) { Text("${tr("Approve all drafts")} (${complete.size})") }
         s.posts.forEach { post ->
             val names = post.accounts.map { id -> s.accounts.firstOrNull { it.id == id }?.name ?: "a removed account" }
             Panel {
@@ -126,7 +133,7 @@ fun SocialScreen(backend: BackendStore, firstText: String?, onConnect: () -> Uni
                 post.results.forEach { (id, error) -> val name = s.accounts.firstOrNull { it.id == id }?.name ?: id; BodyText(if (error == null) "$name: sent" else "$name: $error", if (error == null) Palette.Emerald else Palette.Coral) }
                 post.stats.forEach { (id, n) -> BodyText("${s.accounts.firstOrNull { it.id == id }?.name ?: id}: ${n.first} likes, ${n.second} comments") }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (post.status == "DRAFT") Button(enabled = !busy && post.problems.isEmpty(), onClick = { approving = post }) { Text(tr("Approve")) }
+                    if (post.status == "DRAFT") Button(enabled = !busy && post.problems.isEmpty(), onClick = { approving = listOf(post) }) { Text(tr("Approve")) }
                     if (post.status == "APPROVED") Button(enabled = !busy, onClick = { work { client.withdrawSocialPost(post.id); "Stopped. It is a draft again." } }) { Text(tr("Stop this post")) }
                     if (post.status in setOf("DRAFT", "APPROVED", "FAILED")) {
                         OutlinedButton(enabled = !busy, onClick = { editing = post }) { Text(tr("Edit")) }
@@ -138,14 +145,28 @@ fun SocialScreen(backend: BackendStore, firstText: String?, onConnect: () -> Uni
             }
         }
     }
-    approving?.let { post ->
-        val names = post.accounts.mapNotNull { id -> state?.accounts?.firstOrNull { it.id == id }?.name }
+    if (approving.isNotEmpty()) {
+        val posts = approving
+        fun line(p: SocialPost) = "${p.accounts.mapNotNull { id -> state?.accounts?.firstOrNull { it.id == id }?.name }.joinToString()} on ${formatTime(p.publishAt)}"
         AlertDialog(
-            onDismissRequest = { approving = null },
-            title = { Text(tr("Approve this post?")) },
-            text = { Text("It goes to ${names.joinToString()} on ${formatTime(post.publishAt)}, publicly, with exactly the text${if (post.hasImage) " and picture" else ""} shown. Any later change needs a new approval.") },
-            confirmButton = { TextButton(onClick = { approving = null; work { client!!.approveSocialPost(post).waitingFor.let { "Approved. Waiting: ${it ?: "the next check of the backend"}" } } }) { Text(tr("Approve")) } },
-            dismissButton = { TextButton(onClick = { approving = null }) { Text(tr("Cancel")) } },
+            onDismissRequest = { approving = emptyList() },
+            title = { Text(if (posts.size == 1) tr("Approve this post?") else "Approve ${posts.size} posts?") },
+            text = {
+                val exact = "publicly, with exactly the text${if (posts.any { it.hasImage }) " and picture" else ""} shown. Any later change needs a new approval."
+                if (posts.size == 1) Text("It goes to ${line(posts[0])}, $exact")
+                else Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("They go out $exact")
+                    posts.forEach { Text("\n${line(it)}\n${it.text.lines().first().take(80)}") }
+                }
+            },
+            confirmButton = { TextButton(onClick = {
+                approving = emptyList()
+                work {
+                    val waiting = posts.map { client!!.approveSocialPost(it).waitingFor }
+                    if (posts.size == 1) "Approved. Waiting: ${waiting[0] ?: "the next check of the backend"}" else "${posts.size} posts approved. Each waits for its time."
+                }
+            }) { Text(tr("Approve")) } },
+            dismissButton = { TextButton(onClick = { approving = emptyList() }) { Text(tr("Cancel")) } },
         )
     }
 }

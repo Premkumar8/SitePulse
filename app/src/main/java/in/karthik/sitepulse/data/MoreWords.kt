@@ -271,6 +271,21 @@ Remove the connection ¦ இணைப்பை அகற்று ¦ Rimuovi il 
 """
 
     private const val PLAN = """
+Posts from one sentence ¦ ஒரே வாக்கியத்தில் பதிவுகள் ¦ Post da una sola frase
+Your AI writes them for LinkedIn, Facebook and Instagram, with a picture. You approve. ¦ உங்கள் AI LinkedIn, Facebook, Instagram-க்கு படத்துடன் எழுதும். நீங்கள் அனுமதிக்கிறீர்கள். ¦ La tua AI li scrive per LinkedIn, Facebook e Instagram, con un'immagine. Tu approvi.
+What should the posts be about? ¦ பதிவுகள் எதைப் பற்றி இருக்க வேண்டும்? ¦ Di che cosa devono parlare i post?
+Example: Post about my QR menu for restaurants in Bari. Add your offer or date here, because the AI may not invent any. ¦ எ.கா.: பாரி உணவகங்களுக்கான என் QR மெனு பற்றி எழுது. உங்கள் சலுகை அல்லது தேதியை இங்கே சேர்க்கவும், AI எதையும் கற்பனை செய்யக் கூடாது. ¦ Esempio: Scrivi del mio menù QR per i ristoranti di Bari. Aggiungi qui la tua offerta o la data, perché l'AI non può inventarle.
+Write the posts ¦ பதிவுகளை எழுது ¦ Scrivi i post
+Your sentence and the features are sent to your AI provider. Phone numbers and email addresses are removed first. ¦ உங்கள் வாக்கியமும் வசதிகளும் உங்கள் AI சேவைக்கு அனுப்பப்படும். தொலைபேசி எண்களும் மின்னஞ்சல்களும் முதலில் நீக்கப்படும். ¦ La tua frase e le funzioni vengono inviate al tuo fornitore AI. Numeri di telefono ed email vengono prima rimossi.
+Use my own photo ¦ என் சொந்தப் படத்தைப் பயன்படுத்து ¦ Usa una mia foto
+Read every text. An AI can sound sure and still be wrong. ¦ ஒவ்வொரு உரையையும் படிக்கவும். AI உறுதியாகப் பேசினாலும் தவறாக இருக்கலாம். ¦ Leggi ogni testo. Un'AI può sembrare sicura e sbagliare lo stesso.
+Connect the backend to plan and post them automatically. Until then, share them by hand. ¦ தானாகத் திட்டமிட்டுப் பதிவிட சேவையகத்தை இணைக்கவும். அதுவரை கையால் பகிரவும். ¦ Collega il backend per pianificarli e pubblicarli automaticamente. Fino ad allora condividili a mano.
+Save as drafts ¦ வரைவுகளாகச் சேமி ¦ Salva come bozze
+Saving posts nothing. You approve them on the next page. ¦ சேமிப்பது எதையும் பதிவிடாது. அடுத்த பக்கத்தில் அனுமதிப்பீர்கள். ¦ Salvare non pubblica nulla. Li approvi nella pagina successiva.
+Write with AI ¦ AI மூலம் எழுது ¦ Scrivi con l'AI
+Approve all drafts ¦ எல்லா வரைவுகளையும் அனுமதி ¦ Approva tutte le bozze
+Google Gemini, free plan ¦ Google Gemini, இலவசத் திட்டம் ¦ Google Gemini, piano gratuito
+On the free plan Google may read and use what you send. Never enter customer data. Do not add a card in Google AI Studio, then nothing can be charged. ¦ இலவசத் திட்டத்தில் நீங்கள் அனுப்புவதை Google படித்துப் பயன்படுத்தலாம். வாடிக்கையாளர் தகவலை உள்ளிட வேண்டாம். Google AI Studio-வில் அட்டையைச் சேர்க்க வேண்டாம், அப்போது கட்டணம் வராது. ¦ Con il piano gratuito Google può leggere e usare ciò che invii. Non inserire mai dati dei clienti. Non aggiungere una carta in Google AI Studio, così non può essere addebitato nulla.
 Free, without a key ¦ இலவசம், சாவி தேவையில்லை ¦ Gratis, senza chiave
 For the Site Pulse code itself. An open AI model runs on GitHub, so nothing is sent to an AI provider. You start it and approve it on GitHub. ¦ Site Pulse நிரலுக்கு மட்டும். திறந்த AI மாதிரி GitHub-இல் இயங்கும், அதனால் AI சேவைக்கு எதுவும் அனுப்பப்படாது. நீங்கள் GitHub-இல் தொடங்கி அனுமதிக்கிறீர்கள். ¦ Per il codice di Site Pulse stesso. Un modello AI aperto gira su GitHub, quindi nulla viene inviato a un fornitore AI. Lo avvii e lo approvi su GitHub.
 Open on GitHub ¦ GitHub-இல் திற ¦ Apri su GitHub
