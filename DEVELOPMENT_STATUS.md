@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-30. `main` holds the first stable release (build 75). Branch `feature/reliable-alerts` (pre-releases), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
+Updated 2026-12-30. `main` holds the stable release build 85 (Android part only, backend files there are older). Branch `feature/reliable-alerts` (pre-releases), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
 
 ## Audit of the starting point
 - Newest release was build 24. `main`, not the default branch `phase-1`, had the newest merged code.
@@ -19,6 +19,6 @@ Updated 2026-12-30. `main` holds the first stable release (build 75). Branch `fe
 1. After the first approved post: check that it shows as queued, and as published only after its time.
 2. Read-only GitHub token (Actions, Contents, Dependabot alerts, Deployments, Pull requests) and a Supabase token with "Project settings: Read". No Vercel token is needed.
 3. Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
-4. Separate approvals: visual inspector on the shared server, merge into `main`.
+4. Separate approval: visual inspector on the shared server.
 5. One phone session (TESTING.md) and the language review (docs/LANGUAGE_REVIEW.md).
 6. Meta: blocked, no access at present.

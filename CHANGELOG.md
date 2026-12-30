@@ -2,6 +2,8 @@
 
 ## Unreleased (feature/milestones-core)
 ### Fixed
+- Documents could not be attached to a client on Android 9 to 12
+- Build: the download of the test libraries could wait without end
 - A post that waits at a scheduling service is shown as not published yet. Unknown states are no longer called a failure, which could have led to a second post
 - An account of an unknown network no longer stops the social page
 - The backend asks a busy name service again instead of skipping a check
@@ -10,6 +12,7 @@
 - Leads and quotations are now encrypted on the phone. A backup with business data needs a password of at least 8 characters
 - Several drafts are approved one at a time, each with its full text and picture
 ### Added
+- Automatic watch of the public repository without a token: failed and repaired builds, changes that wait for review, new stable versions
 - My business (docs/OFFICE.md): company details, clients, invoices, receipts, payments, UPI code, recurring drafts, projects, support, reports, helpers, one page from enquiry to support
 - Optional drafting with your own AI. Off by default, exact preview, no names, amounts or numbers leave the phone, never sends
 - Deployment guardian with a read-only GitHub token, reminders before that token ends
