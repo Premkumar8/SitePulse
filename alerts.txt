@@ -1,0 +1,54 @@
+Android 12, restaurant blocked in this test: PING amuthasurabirestaurant.in (127.0.0.1) 56(84) bytes of data.
+PASS shows "Connected"
+--- 0. Social post with approval, against a simulated Facebook
+PASS shows "Practice Page, Facebook Page"
+PASS shows "Nothing is posted before you approve it"
+PASS a draft is not sent
+PASS shows "It goes to Practice Page on"
+PASS shows "Approved, not sent yet"
+PASS an approved post waits for its time
+PASS shows "text="Draft""
+--- 0b. Posts from one sentence, with a simulated AI
+PASS shows "Connect an AI provider under More first"
+PASS shows "Connected. The test question was answered."
+PASS shows "A waiter tells a table"
+PASS shows "#SmallBusiness"
+PASS shows "The pasta is finished, and the guests"
+PASS written posts are only drafts, nothing is sent
+PASS shows "From the checks of your backend"
+PASS shows "Exact timers are allowed"
+next request: Next: around 30 Dec 19:50
+--- 1. App closed, process ended, phone locked, deep sleep
+PASS the app is not running
+PASS the phone is locked
+PASS the phone is in deep sleep
+PASS a timer is registered with Android
+19:41:52 simulated outage begins
+PASS outage alert arrived at 19:50:43, sleep state IDLE
+19:50:50 simulated repair
+PASS recovery alert arrived at 20:05:41, sleep state IDLE
+backend queue (id, time, title):
+  1|1798660178|Practice shop: Website unavailable
+  2|1798661078|Practice shop is working again
+alerts seen by Android:       1 android.title=String (Practice shop is working again)|      1 android.title=String (Practice shop: Website unavailable)|
+the app says: Arrived by itself (timer): app closed, phone locked, deep sleep, 1 min after the backend reported it
+PASS the app recorded a hands-free arrival by the timer
+--- 2. Force stop: nothing may be claimed to arrive
+PASS force stop removed the timer, as Android intends
+20:06:25 simulated outage begins
+PASS confirmed limit: the backend reported an outage, and the force-stopped app stayed silent
+PASS the missed alert appears after the app is opened
+PASS shows "Android had stopped Site Pulse"
+PASS opening the app starts the timer again
+--- 3. Live watch
+PASS live watch keeps running after the app is swiped away
+--- 4. Restart of the phone, without opening the app
+timers before the first unlock: 0
+PASS the timer is back after a restart and the first unlock
+PASS no crash in the system log
+run: https://github.com/Premkumar8/SitePulse/actions/runs/52824349600
+apk: 8fa0f61cbf012cbbd29c8236dfa4cb4a11aad5711824fadfb925e910ac2b48b8
+package: name='in.karthik.sitepulse' versionCode='85'
+V2 Signer: certificate SHA-256 digest: eca20906efe4c860eb6e297a2ba9f67ad7d8c5911cb0c22de1cb462c62b12d55
+apk after the test: 8fa0f61cbf012cbbd29c8236dfa4cb4a11aad5711824fadfb925e910ac2b48b8
+status: success
