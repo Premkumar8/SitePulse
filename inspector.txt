@@ -1,0 +1,15 @@
+PASS a page with the required word passes, with a picture (PASS: 1 error(s) logged; 1 request(s) failed or returned an error)
+INFO an almost empty page: FAIL: 1 required item(s) not visible on the page
+PASS a missing word fails (1 required item(s) not visible on the page)
+PASS 20 products are counted on a real shop page (1 error(s) logged; 1 request(s) failed or returned an error)
+PASS too few products fail, with the real number (20 products visible, at least 90 expected; 1 error(s) logged; 1 request(s) failed or returned an error)
+PASS a page without products fails if products are expected (0 products visible, at least 3 expected)
+PASS a website outside the list is refused
+PASS a wrong token is refused
+PASS view mobile_390 (PASS: 1 error(s) logged; 1 request(s) failed or returned an error)
+PASS view tablet_768 (PASS: 1 error(s) logged; 1 request(s) failed or returned an error)
+PASS view desktop_1440 (PASS: 1 error(s) logged; 1 request(s) failed or returned an error)
+PASS the backend stores the result and accepts it as the approved picture
+PASS the same page is compared with the approved picture (0.0% changed)
+INFO memory of the inspector 63.67MiB / 1GiB
+INFO stopped for lack of memory false

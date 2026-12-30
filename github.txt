@@ -1,0 +1,9 @@
+PASS workflow runs of Site Pulse are read (newest: Build Site Pulse APK, in_progress)
+PASS a provider without a token explains itself and hides nothing else (No access token is configured)
+PASS releases are read (build-81)
+PASS open pull requests are read (0 open)
+INFO package alerts: The access token is expired or lacks permission
+INFO production deployments of Site Pulse registered on GitHub: none, so there is nothing to guard
+PASS a real deployment on GitHub is understood ({'id': 'github-6228410729', 'project': 'vercel/next.js', 'state': 'ERROR', 'created_at': 1788371256.0, 'commit': '5b8c866'})
+INFO end of the token: not named by GitHub for a token of a workflow
+PASS a wrong token is explained without showing it (The access token is expired or lacks permission)
