@@ -24,6 +24,19 @@ class GitHubClientTest {
     }
 
     @Test
+    fun theWatch_needsThreeRequests_andNoToken() {
+        server.enqueue(MockResponse().setBody("""{"workflow_runs":[{"name":"W","head_branch":"main","status":"completed","conclusion":"success","event":"push","created_at":"2026-12-27T20:00:00Z","html_url":"u"}]}"""))
+        server.enqueue(MockResponse().setBody("""[{"number":3,"title":"Change","draft":true,"html_url":"u"}]"""))
+        server.enqueue(MockResponse().setBody("""[{"tag_name":"build-80","prerelease":true,"published_at":"2026-12-27T20:00:00Z","html_url":"u","assets":[]}]"""))
+        val seen = client.look("o/r")
+        assertEquals("main", seen.runs.single().branch)
+        assertEquals(RepoPull(3, "Change", true, "u"), seen.pulls.single())
+        assertTrue(seen.releases.single().trial)
+        assertEquals(3, server.requestCount)
+        repeat(3) { assertEquals(null, server.takeRequest().getHeader("Authorization")) }
+    }
+
+    @Test
     fun privateRepository_andRateLimit_areExplained() {
         listOf(404 to "private", 403 to "limit").forEach { (code, word) ->
             server.enqueue(MockResponse().setResponseCode(code))

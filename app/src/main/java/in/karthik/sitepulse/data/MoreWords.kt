@@ -6,8 +6,8 @@ internal object MoreWords {
 Reads your providers through the backend. It cannot change, buy or delete anything there. ¦ சேவையகம் வழியாக உங்கள் சேவைகளைப் படிக்கும். அங்கே எதையும் மாற்றவோ, வாங்கவோ, நீக்கவோ முடியாது. ¦ Legge i tuoi fornitori tramite il backend. Non può modificare, comprare o eliminare nulla.
 Connect the backend ¦ சேவையகத்தை இணை ¦ Collega il backend
 Checks after an update ¦ புதுப்பிப்புக்குப் பின் சோதனைகள் ¦ Controlli dopo un aggiornamento
-Choose the Vercel project of a website. After each new version the backend checks the website, and warns you if it became broken or much slower. It never goes back to an older version by itself. ¦ தளத்தின் Vercel திட்டத்தைத் தேர்ந்தெடுக்கவும். ஒவ்வொரு புதிய பதிப்புக்குப் பிறகும் சேவையகம் தளத்தைச் சரிபார்த்து, பழுதானாலோ மிக மெதுவானாலோ எச்சரிக்கும். தானாகப் பழைய பதிப்புக்குத் திரும்பாது. ¦ Scegli il progetto Vercel di un sito. Dopo ogni nuova versione il backend controlla il sito e ti avvisa se si è rotto o è molto più lento. Non torna mai da solo a una versione precedente.
-Vercel project name or ID (empty turns it off) ¦ Vercel திட்டப் பெயர் அல்லது ID (காலியாக இருந்தால் அணைந்திருக்கும்) ¦ Nome o ID del progetto Vercel (vuoto = disattivato)
+Choose the Vercel project of a website, or its GitHub repository as owner/name. After each new version the backend checks the website, and warns you if it became broken or much slower. It never goes back to an older version by itself. ¦ தளத்தின் Vercel திட்டத்தையோ, owner/name வடிவில் GitHub repository-யையோ தேர்ந்தெடுக்கவும். ஒவ்வொரு புதிய பதிப்புக்குப் பிறகும் சேவையகம் தளத்தைச் சரிபார்த்து, பழுதானாலோ மிக மெதுவானாலோ எச்சரிக்கும். தானாகப் பழைய பதிப்புக்குத் திரும்பாது. ¦ Scegli il progetto Vercel di un sito, oppure il suo repository GitHub come owner/name. Dopo ogni nuova versione il backend controlla il sito e ti avvisa se si è rotto o è molto più lento. Non torna mai da solo a una versione precedente.
+Vercel project or GitHub repository (empty turns it off) ¦ Vercel திட்டம் அல்லது GitHub repository (காலியாக இருந்தால் அணைந்திருக்கும்) ¦ Progetto Vercel o repository GitHub (vuoto = disattivato)
 Describe a small change. The AI suggests it, you read it, and only your approval opens a draft pull request on GitHub. It cannot merge or publish. ¦ ஒரு சிறிய மாற்றத்தை விவரிக்கவும். AI பரிந்துரைக்கும், நீங்கள் படிக்கலாம்; உங்கள் அனுமதிக்குப் பிறகே GitHub-இல் வரைவு திறக்கப்படும். அதனால் இணைக்கவோ வெளியிடவோ முடியாது. ¦ Descrivi una piccola modifica. L'AI la propone, tu la leggi, e solo la tua approvazione apre una bozza su GitHub. Non può unirla né pubblicarla.
 What should change? ¦ எது மாற வேண்டும்? ¦ Che cosa deve cambiare?
 Files the AI may read and change, one per line ¦ AI படித்து மாற்றக்கூடிய கோப்புகள், வரிக்கு ஒன்று ¦ File che l'AI può leggere e modificare, uno per riga
@@ -35,7 +35,7 @@ Send websites ¦ தளங்களை அனுப்பு ¦ Invia i siti
 Emergency stop ¦ அவசர நிறுத்தம் ¦ Arresto di emergenza
 No recovery can start. Monitoring continues. ¦ எந்த மீட்பும் தொடங்காது. கண்காணிப்பு தொடரும். ¦ Nessun ripristino può partire. Il monitoraggio continua.
 Remove from the backend ¦ சேவையகத்திலிருந்து அகற்று ¦ Rimuovi dal backend
-Contains websites, checks, results, incidents, leads, quotations, campaigns and settings. ¦ தளங்கள், சோதனைகள், முடிவுகள், சிக்கல்கள், விசாரணைகள், விலைப்புள்ளிகள், பிரச்சாரங்கள், அமைப்புகள் இதில் உள்ளன. ¦ Contiene siti, controlli, risultati, problemi, contatti, preventivi, campagne e impostazioni.
+Contains websites, checks, results, incidents, leads, quotations, clients, invoices, documents, campaigns and settings. ¦ தளங்கள், சோதனைகள், முடிவுகள், சிக்கல்கள், விசாரணைகள், விலைப்புள்ளிகள், வாடிக்கையாளர்கள், பில்கள், ஆவணங்கள், பிரச்சாரங்கள், அமைப்புகள் இதில் உள்ளன. ¦ Contiene siti, controlli, risultati, problemi, contatti, preventivi, clienti, fatture, documenti, campagne e impostazioni.
 Saved logins and the backend connection are not included. They are locked to this phone. After a restore on a new phone, enter the logins again and pair the backend again. ¦ சேமித்த உள்நுழைவுகளும் சேவையக இணைப்பும் இதில் இல்லை; அவை இந்தத் தொலைபேசியுடன் பூட்டப்பட்டவை. புதிய தொலைபேசியில் மீட்டெடுத்த பின் அவற்றை மீண்டும் உள்ளிடவும். ¦ Accessi salvati e collegamento al backend non sono inclusi: sono legati a questo telefono. Dopo un ripristino su un nuovo telefono, inseriscili di nuovo.
 Save a backup ¦ காப்புப்பிரதி எடு ¦ Salva un backup
 Password (recommended) ¦ கடவுச்சொல் (பரிந்துரைக்கப்படுகிறது) ¦ Password (consigliata)
@@ -209,7 +209,6 @@ Web page for customers (optional) ¦ வாடிக்கையாளருக�
 Remove from the catalogue ¦ பட்டியலிலிருந்து அகற்று ¦ Rimuovi dal catalogo
 My business ¦ என் வணிகம் ¦ La mia attività
 Slogan ¦ முழக்கம் ¦ Slogan
-Phone with country code, such as +39 ¦ நாட்டுக் குறியீட்டுடன் தொலைபேசி, எ.கா. +91 ¦ Telefono con prefisso, ad esempio +39
 Website ¦ இணையதளம் ¦ Sito web
 Address ¦ முகவரி ¦ Indirizzo
 Tax number on quotations (optional) ¦ விலைப்புள்ளியில் வரி எண் (விருப்பம்) ¦ Partita IVA sui preventivi (facoltativa)
@@ -270,6 +269,56 @@ Get sales now ¦ விற்பனையை இப்போது பெறு 
 Remove the connection ¦ இணைப்பை அகற்று ¦ Rimuovi il collegamento
 """
 
+    private const val OFFICE = """
+Clients, invoices, payments, projects and support in one place. ¦ வாடிக்கையாளர்கள், பில்கள், பணம், திட்டங்கள், உதவி அனைத்தும் ஒரே இடத்தில். ¦ Clienti, fatture, pagamenti, progetti e assistenza in un solo posto.
+What do you want to do? ¦ என்ன செய்ய வேண்டும்? ¦ Che cosa vuoi fare?
+Prepare ¦ தயார் செய் ¦ Prepara
+Speak English ¦ ஆங்கிலத்தில் பேசு ¦ Parla inglese
+Speak Tamil ¦ தமிழில் பேசு ¦ Parla tamil
+Needs attention ¦ கவனம் தேவை ¦ Da seguire
+From enquiry to support ¦ விசாரணை முதல் உதவி வரை ¦ Dalla richiesta all'assistenza
+Clients ¦ வாடிக்கையாளர்கள் ¦ Clienti
+Client ¦ வாடிக்கையாளர் ¦ Cliente
+Add client ¦ வாடிக்கையாளரைச் சேர் ¦ Aggiungi cliente
+Invoices ¦ பில்கள் ¦ Fatture
+Invoice ¦ பில் ¦ Fattura
+New invoice ¦ புதிய பில் ¦ Nuova fattura
+Issue invoice ¦ பில்லை வெளியிடு ¦ Emetti fattura
+Issue this invoice? ¦ இந்தப் பில்லை வெளியிடவா? ¦ Emettere questa fattura?
+Issue ¦ வெளியிடு ¦ Emetti
+Preview PDF ¦ PDF முன்னோட்டம் ¦ Anteprima PDF
+Cancel invoice ¦ பில்லை ரத்து செய் ¦ Annulla fattura
+Payments ¦ பணம் பெற்றவை ¦ Pagamenti
+Payment ¦ பணம் ¦ Pagamento
+Record payment ¦ பணம் பெற்றதைப் பதிவு செய் ¦ Registra pagamento
+Check and confirm ¦ சரிபார்த்து உறுதி செய் ¦ Controlla e conferma
+Did you receive this money? ¦ இந்தப் பணம் வந்ததா? ¦ Hai ricevuto questi soldi?
+Yes, received ¦ ஆம், வந்தது ¦ Sì, ricevuti
+Share receipt ¦ ரசீதைப் பகிர் ¦ Condividi ricevuta
+Refund ¦ பணத்தைத் திரும்பக் கொடு ¦ Rimborso
+Record only money that you have seen in your bank, your UPI app or your cash box. ¦ உங்கள் வங்கி, UPI செயலி அல்லது பணப்பெட்டியில் பார்த்த பணத்தை மட்டும் பதிவு செய்யவும். ¦ Registra solo soldi che hai visto in banca, nell'app UPI o in cassa.
+Expenses ¦ செலவுகள் ¦ Spese
+Add expense ¦ செலவைச் சேர் ¦ Aggiungi spesa
+Recurring bills and renewals ¦ தொடர் பில்களும் புதுப்பித்தலும் ¦ Fatture ricorrenti e rinnovi
+Projects ¦ திட்டங்கள் ¦ Progetti
+Project ¦ திட்டம் ¦ Progetto
+New project ¦ புதிய திட்டம் ¦ Nuovo progetto
+Support ¦ உதவி ¦ Assistenza
+New ticket ¦ புதிய புகார் ¦ Nuova segnalazione
+Helpers ¦ உதவியாளர்கள் ¦ Aiutanti
+Reports and exports ¦ அறிக்கைகளும் ஏற்றுமதியும் ¦ Rapporti ed esportazioni
+My company ¦ என் நிறுவனம் ¦ La mia azienda
+Amount ¦ தொகை ¦ Importo
+New enquiry ¦ புதிய விசாரணை ¦ Nuova richiesta
+The customer accepted ¦ வாடிக்கையாளர் ஏற்றுக்கொண்டார் ¦ Il cliente ha accettato
+Did the customer accept? ¦ வாடிக்கையாளர் ஏற்றுக்கொண்டாரா? ¦ Il cliente ha accettato?
+Yes, accepted ¦ ஆம், ஏற்றார் ¦ Sì, accettato
+Enquiry ¦ விசாரணை ¦ Richiesta
+Quotation ¦ விலைப்புள்ளி ¦ Preventivo
+Delivery ¦ ஒப்படைப்பு ¦ Consegna
+Next ¦ அடுத்து ¦ Prossimo passo
+"""
+
     private const val PLAN = """
 Posts from one sentence ¦ ஒரே வாக்கியத்தில் பதிவுகள் ¦ Post da una sola frase
 Your AI writes them for LinkedIn, Facebook and Instagram, with a picture. You approve. ¦ உங்கள் AI LinkedIn, Facebook, Instagram-க்கு படத்துடன் எழுதும். நீங்கள் அனுமதிக்கிறீர்கள். ¦ La tua AI li scrive per LinkedIn, Facebook e Instagram, con un'immagine. Tu approvi.
@@ -283,7 +332,8 @@ Connect the backend to plan and post them automatically. Until then, share them 
 Save as drafts ¦ வரைவுகளாகச் சேமி ¦ Salva come bozze
 Saving posts nothing. You approve them on the next page. ¦ சேமிப்பது எதையும் பதிவிடாது. அடுத்த பக்கத்தில் அனுமதிப்பீர்கள். ¦ Salvare non pubblica nulla. Li approvi nella pagina successiva.
 Write with AI ¦ AI மூலம் எழுது ¦ Scrivi con l'AI
-Approve all drafts ¦ எல்லா வரைவுகளையும் அனுமதி ¦ Approva tutte le bozze
+Review drafts one by one ¦ வரைவுகளை ஒவ்வொன்றாகப் பார் ¦ Rivedi le bozze una alla volta
+Skip ¦ தவிர் ¦ Salta
 Google Gemini, free plan ¦ Google Gemini, இலவசத் திட்டம் ¦ Google Gemini, piano gratuito
 On the free plan Google may read and use what you send. Never enter customer data. Do not add a card in Google AI Studio, then nothing can be charged. ¦ இலவசத் திட்டத்தில் நீங்கள் அனுப்புவதை Google படித்துப் பயன்படுத்தலாம். வாடிக்கையாளர் தகவலை உள்ளிட வேண்டாம். Google AI Studio-வில் அட்டையைச் சேர்க்க வேண்டாம், அப்போது கட்டணம் வராது. ¦ Con il piano gratuito Google può leggere e usare ciò che invii. Non inserire mai dati dei clienti. Non aggiungere una carta in Google AI Studio, così non può essere addebitato nulla.
 Free, without a key ¦ இலவசம், சாவி தேவையில்லை ¦ Gratis, senza chiave
@@ -342,6 +392,10 @@ Supabase project name ¦ Supabase திட்டப் பெயர் ¦ Nome 
 Save backup ¦ காப்புப்பிரதியைச் சேமி ¦ Salva backup
 Date from the registry ¦ பதிவகத்திலிருந்து வந்த தேதி ¦ Data dal registro
 The renewal date is not known. ¦ புதுப்பிக்கும் தேதி தெரியவில்லை. ¦ La data di rinnovo non è nota.
+Site Pulse is watched automatically ¦ Site Pulse தானாகக் கண்காணிக்கப்படுகிறது ¦ Site Pulse è controllato automaticamente
+Every 3 hours, also with the app closed. You are told about a failed build, a repaired build, a change that waits for your review and a new stable version. ¦ 3 மணி நேரத்துக்கு ஒருமுறை, செயலி மூடியிருந்தாலும். தோல்வியுற்ற build, சரியான build, உங்கள் பார்வைக்குக் காத்திருக்கும் மாற்றம், புதிய நிலையான பதிப்பு ஆகியவை தெரிவிக்கப்படும். ¦ Ogni 3 ore, anche con l'app chiusa. Ricevi un avviso per una build fallita, una build riparata, una modifica che aspetta la tua revisione e una nuova versione stabile.
+Public data only. No token is used or stored. ¦ பொதுத் தரவு மட்டுமே. எந்த token-உம் பயன்படுத்தப்படுவதோ சேமிக்கப்படுவதோ இல்லை. ¦ Solo dati pubblici. Nessun token viene usato o salvato.
+The first look comes with the next background check. ¦ அடுத்த பின்னணிச் சோதனையில் முதல் பார்வை நடக்கும். ¦ Il primo controllo arriva con la prossima verifica in background.
 GitHub Watch is switched off or all agents are paused. ¦ GitHub Watch அணைந்துள்ளது அல்லது எல்லா உதவியாளர்களும் நிறுத்தப்பட்டுள்ளனர். ¦ GitHub Watch è disattivato o tutti gli agenti sono in pausa.
 Change the note ¦ குறிப்பை மாற்று ¦ Cambia la nota
 Campaign analytics ¦ பிரச்சாரப் பகுப்பாய்வு ¦ Analisi delle campagne
@@ -449,7 +503,7 @@ Reads orders, invoices and stock of your distribution app once a day. It only re
 Address of the dashboard ¦ டாஷ்போர்டின் முகவரி ¦ Indirizzo della dashboard
 The password is used once to sign in and is not stored. ¦ கடவுச்சொல் உள்நுழைய ஒருமுறை மட்டுமே பயன்படும், சேமிக்கப்படாது. ¦ La password serve una sola volta per accedere e non viene salvata.
 Read the numbers now ¦ எண்களை இப்போது படி ¦ Leggi ora i numeri
-Your database is open: anyone on the internet can read it. Finish the steps in SECURITY_SETUP.md. ¦ உங்கள் தரவுத்தளம் திறந்துள்ளது: இணையத்தில் எவரும் அதைப் படிக்கலாம். SECURITY_SETUP.md-இல் உள்ள படிகளை முடிக்கவும். ¦ Il tuo database è aperto: chiunque su internet può leggerlo. Completa i passaggi in SECURITY_SETUP.md.
+Your database is open: strangers can read it. Finish the steps in SECURITY_SETUP.md. ¦ உங்கள் தரவுத்தளம் திறந்துள்ளது: அந்நியர்கள் அதைப் படிக்கலாம். SECURITY_SETUP.md-இல் உள்ள படிகளை முடிக்கவும். ¦ Il tuo database è aperto: degli estranei possono leggerlo. Completa i passaggi in SECURITY_SETUP.md.
 Open invoices ¦ செலுத்தப்படாத பில்கள் ¦ Fatture aperte
 A CSV file with the columns Amount and Due date, and optionally Paid. ¦ Amount, Due date நெடுவரிசைகளும், விருப்பமாக Paid-உம் கொண்ட CSV கோப்பு. ¦ Un file CSV con le colonne Amount e Due date, e se vuoi Paid.
 Import invoices ¦ பில்களை இறக்குமதி செய் ¦ Importa fatture
@@ -469,7 +523,7 @@ No image is available. The inspector server returned only a hash. It needs the u
 Later inspections are compared with the approved screenshot. ¦ அடுத்த சோதனைகள் அனுமதித்த திரைப்பிடிப்புடன் ஒப்பிடப்படும். ¦ I controlli successivi vengono confrontati con lo screenshot approvato.
 """
 
-    val lines: List<Triple<String, String, String>> = (CLOUD + SITES + BUSINESS + PLAN).lines().filter { it.isNotBlank() }.map { line ->
+    val lines: List<Triple<String, String, String>> = (CLOUD + SITES + BUSINESS + OFFICE + PLAN).lines().filter { it.isNotBlank() }.map { line ->
         val parts = line.split(" ¦ ")
         check(parts.size == 3) { "Not three parts: $line" }
         Triple(parts[0].trim(), parts[1].trim(), parts[2].trim())

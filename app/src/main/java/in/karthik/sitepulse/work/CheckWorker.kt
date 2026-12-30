@@ -9,7 +9,9 @@ import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.AlertStore
 import `in`.karthik.sitepulse.data.RetentionStore
 import `in`.karthik.sitepulse.data.CheckRunner
+import `in`.karthik.sitepulse.data.GitHubClient
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
+import `in`.karthik.sitepulse.data.RepoWatch
 import `in`.karthik.sitepulse.data.SalesStore
 import `in`.karthik.sitepulse.data.SiteStore
 import `in`.karthik.sitepulse.data.Wake
@@ -30,13 +32,26 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         // Repairs the timer if anything removed it.
         AlertAlarm.schedule(applicationContext)
         LiveWatchService.keep(applicationContext)
-        SalesStore(PrefsKeyValueStore(applicationContext, "sales")).takeReminders(System.currentTimeMillis())
+        SalesStore(`in`.karthik.sitepulse.work.OfficeVault.sales(applicationContext)).takeReminders(System.currentTimeMillis())
             .forEach { Notifier.showFollowUp(applicationContext, it) }
+        withContext(Dispatchers.IO) { OfficeVault.daily(applicationContext) }
         withContext(Dispatchers.IO) { RenewalCheck.run(applicationContext, store) }
+        withContext(Dispatchers.IO) { watchRepository(agents) }
         RetentionStore(PrefsKeyValueStore(applicationContext, "agents")).apply(store, AlertStore(PrefsKeyValueStore(applicationContext, "alerts")), agents, System.currentTimeMillis())
         StatusWidget.refresh(applicationContext)
         store.lastBackgroundRun = System.currentTimeMillis()
         return Result.success()
+    }
+
+    /** The public repository of this app only. Needs no token, so no secret is on the phone. */
+    private fun watchRepository(agents: AgentStore) {
+        val watch = RepoWatch(PrefsKeyValueStore(applicationContext, "repo_watch"))
+        val now = System.currentTimeMillis()
+        if (!agents.mayRun(Agent.DEPLOYMENTS) || !watch.due(now) && !inputData.getBoolean(BY_HAND, false)) return
+        val installed = applicationContext.packageManager.getPackageInfo(applicationContext.packageName, 0).longVersionCode.toInt()
+        val news = watch.look(now, installed) { GitHubClient().look(GitHubClient.APP_REPO) }
+        news.forEach { Notifier.showRepository(applicationContext, it) }
+        agents.log(AgentRun(Agent.DEPLOYMENTS, now, watch.problem == null, watch.problem ?: if (news.isEmpty()) "Site Pulse: nothing new" else news.joinToString("; ") { it.title }, "Schedule"))
     }
 
     companion object { const val BY_HAND = "by_hand" }

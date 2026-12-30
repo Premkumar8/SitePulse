@@ -115,12 +115,12 @@ fun CloudAccountsScreen(backend: BackendStore, onConnect: () -> Unit, onClose: (
         }
         if (parts.isNotEmpty()) Panel {
             PanelTitle("Checks after an update")
-            Caption("Choose the Vercel project of a website. After each new version the backend checks the website, and warns you if it became broken or much slower. It never goes back to an older version by itself.")
+            Caption("Choose the Vercel project of a website, or its GitHub repository as owner/name. After each new version the backend checks the website, and warns you if it became broken or much slower. It never goes back to an older version by itself.")
             sites.forEach { site ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { TextButton(onClick = { linking = site }) { Text("${site.name}: ${links[site.id] ?: "off"}") } }
                 if (linking?.id == site.id) {
                     var project by remember(site.id) { mutableStateOf(links[site.id].orEmpty()) }
-                    Field("Vercel project name or ID (empty turns it off)", project) { project = it }
+                    Field("Vercel project or GitHub repository (empty turns it off)", project) { project = it }
                     Button(onClick = { scope.launch { message = ask { client.linkDeployments(site.id, project) }.second; linking = null; if (message == null) load() } }) { Text(tr("Save")) }
                 }
             }

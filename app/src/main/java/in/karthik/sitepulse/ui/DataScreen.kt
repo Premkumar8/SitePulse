@@ -39,6 +39,7 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf<String?>(null) }
+    val business = remember { `in`.karthik.sitepulse.work.OfficeVault.used(context) }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -46,7 +47,7 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
             message = withContext(Dispatchers.IO) {
                 try {
                     val now = System.currentTimeMillis()
-                    val text = Backup.create(Backup.STORES.associateWith { PrefsKeyValueStore(context, it).dump() }, password, now)
+                    val text = Backup.create(`in`.karthik.sitepulse.work.OfficeVault.stores(context), password, now)
                     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
                     // Read back from the place where it was saved, so "saved" is a checked fact.
                     val copy = context.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) }
@@ -56,6 +57,8 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
                     "Backup saved and checked."
                 } catch (e: IOException) {
                     "The file could not be written."
+                } catch (e: `in`.karthik.sitepulse.data.OfficeRefused) {
+                    e.message
                 } catch (e: Backup.Unreadable) {
                     "The saved file is not complete. Try another place."
                 }
@@ -76,15 +79,16 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
     }
 
     FormPage("Backup", onClose) {
-        BodyText("Contains websites, checks, results, incidents, leads, quotations, campaigns and settings.")
+        BodyText("Contains websites, checks, results, incidents, leads, quotations, clients, invoices, documents, campaigns and settings.")
         Caption("Saved logins and the backend connection are not included. They are locked to this phone. After a restore on a new phone, enter the logins again and pair the backend again.")
         Panel {
             PanelTitle("Save a backup")
             BodyText(last?.let { "Last backup ${formatTime(it)}" } ?: "No backup yet", if (last == null) Palette.Amber else Palette.Body)
             PasswordField("Password (recommended)", password) { password = it }
-            if (password.isEmpty()) Caption("Without a password, everybody who gets the file can read your leads.")
+            if (business && password.length < 8) BodyText("Choose a password with at least 8 characters. The backup contains clients, invoices and bank details.", Palette.Amber)
+            else if (password.isEmpty()) Caption("Without a password, everybody who gets the file can read your leads.")
             else Caption("Nobody can open the file without this password. It cannot be recovered.")
-            Button(enabled = !busy, onClick = { save.launch("site-pulse-backup-${LocalDate.now()}.json") }) { Text(tr(if (busy) "Working…" else "Save backup")) }
+            Button(enabled = !busy && (!business || password.length >= 8), onClick = { save.launch("site-pulse-backup-${LocalDate.now()}.json") }) { Text(tr(if (busy) "Working…" else "Save backup")) }
         }
         Panel {
             PanelTitle("Restore a backup")
@@ -98,6 +102,7 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
         val locked = remember(text) { Backup.needsPassword(text) }
         var secret by remember(text) { mutableStateOf("") }
         var problem by remember(text) { mutableStateOf<String?>(null) }
+        var sure by remember(text) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { if (!busy) opened = null },
             title = { Text(tr("Replace the data in this app?")) },
@@ -115,9 +120,12 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
                         problem = withContext(Dispatchers.IO) {
                             try {
                                 val stores = Backup.read(text, secret)
-                                val written = stores.all { (name, values) -> PrefsKeyValueStore(context, name).replaceAll(values) }
+                                val written = `in`.karthik.sitepulse.work.OfficeVault.restore(context, stores, sure)
                                 if (written) null else "The phone could not store the data. Is the storage full?"
                             } catch (e: Backup.Unreadable) {
+                                e.message
+                            } catch (e: `in`.karthik.sitepulse.data.OfficeRefused) {
+                                sure = true
                                 e.message
                             }
                         }

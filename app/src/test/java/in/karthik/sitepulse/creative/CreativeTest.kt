@@ -108,6 +108,34 @@ class CreativeTest {
         sheet("quotation", short + long, 4, 800)
     }
 
+    @Test
+    fun invoice_isDrawn_withACodeThatCanBePaid() {
+        val memory = object : `in`.karthik.sitepulse.data.KeyValueStore { val map = mutableMapOf<String, String>(); override fun get(key: String) = map[key]; override fun put(key: String, value: String?) { if (value == null) map.remove(key) else map[key] = value } }
+        val store = `in`.karthik.sitepulse.data.OfficeStore(memory)
+        val gstin = "33ABCDE1234F1Z" + "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".first { `in`.karthik.sitepulse.data.Checks.gstin("33ABCDE1234F1Z$it") }
+        store.saveProfile(`in`.karthik.sitepulse.data.OfficeProfile(gstin = gstin, accountName = "Example account", accountNumber = "000111222333", bankName = "Example Bank", ifsc = "TEST0000001", upiId = "example@okbank", terms = "Please pay within 15 days.", logo = "logo", signature = "sign"))
+        val c = store.saveClient(`in`.karthik.sitepulse.data.Client("", "Example Person", "Example Restaurant", "+91 90000 00000", address = "2 Example Road\nCoimbatore"))
+        val firm = company.copy(address = "1 Example Street, Coimbatore")
+        fun invoice(lines: Int) = store.issue(store.saveDraft(`in`.karthik.sitepulse.data.Invoice("", c.id, Currency.INR, List(lines) { `in`.karthik.sitepulse.data.Line("மெனு மென்பொருள் / Digital menu, part ${it + 1}", 150, 1_250_050, if (it == 0) 1000 else 0, 1800, "998314") }, 10_000, `in`.karthik.sitepulse.data.TaxMode.CGST_SGST, true, "Please pay within 15 days.")).id, firm)
+        fun picture(name: String): Bitmap = Bitmap.createBitmap(300, 150, Bitmap.Config.ARGB_8888).also { Canvas(it).apply { drawColor(if (name == "logo") Color.parseColor("#11283E") else Color.WHITE); drawText(name, 40f, 90f, Paint().apply { color = if (name == "logo") Color.WHITE else Color.BLACK; textSize = 60f }) } }
+        fun pages(p: `in`.karthik.sitepulse.data.Paper, stamp: String = ""): List<Bitmap> {
+            val out = mutableListOf<Bitmap>()
+            InvoicePdf.draw(p, ::picture, stamp) { val page = Bitmap.createBitmap(QuotePdf.WIDTH * 2, QuotePdf.HEIGHT * 2, Bitmap.Config.ARGB_8888).also { out += it }; Canvas(page).apply { drawColor(Color.WHITE); scale(2f, 2f) } }
+            return out
+        }
+        val one = invoice(2); val paper = `in`.karthik.sitepulse.data.Paper.open(one.paper, one.seal)
+        val first = pages(paper); val long = invoice(30).let { pages(`in`.karthik.sitepulse.data.Paper.open(it.paper, it.seal), "CANCELLED") }
+        assertTrue(long.size >= 3)
+        val found = first.firstNotNullOf { page ->
+            val pixels = IntArray(page.width * page.height).also { page.getPixels(it, 0, page.width, 0, 0, page.width, page.height) }
+            runCatching { com.google.zxing.qrcode.QRCodeReader().decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(com.google.zxing.RGBLuminanceSource(page.width, page.height, pixels))), mapOf(com.google.zxing.DecodeHintType.TRY_HARDER to true)).text }.getOrNull()
+        }
+        assertEquals(paper.upi, found); assertTrue("am=${java.math.BigDecimal.valueOf(one.totals.total, 2).toPlainString()}&" in found)
+        val receipt = store.recordPayment(c.id, 500_000, Currency.INR, `in`.karthik.sitepulse.data.PayMethod.UPI, "UTR123", "", store.today(), one.id, firm).let { pages(`in`.karthik.sitepulse.data.Paper.open(it.paper, it.seal)) }
+        assertEquals(1, receipt.size)
+        sheet("invoice", first + long.take(1) + receipt, 4, 800)
+    }
+
     private val shop = MarketingStore.DEFAULT_PRODUCTS.first()
 
     @Test

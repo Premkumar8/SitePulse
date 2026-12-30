@@ -27,9 +27,11 @@ import `in`.karthik.sitepulse.data.AgentRun
 import `in`.karthik.sitepulse.data.AgentStore
 import `in`.karthik.sitepulse.data.BackendException
 import `in`.karthik.sitepulse.data.GitHubClient
+import `in`.karthik.sitepulse.data.PrefsKeyValueStore
 import `in`.karthik.sitepulse.data.RepoCommit
 import `in`.karthik.sitepulse.data.RepoRelease
 import `in`.karthik.sitepulse.data.RepoRun
+import `in`.karthik.sitepulse.data.RepoWatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -71,6 +73,14 @@ fun GitHubScreen(agents: AgentStore, onOpenUrl: (String) -> Unit, onClose: () ->
         if (!allowed) {
             Panel { BodyText("GitHub Watch is switched off or all agents are paused.", Palette.Amber) }
             return@Column
+        }
+        val watch = remember(round) { RepoWatch(PrefsKeyValueStore(context, "repo_watch")) }
+        Panel {
+            PanelTitle("Site Pulse is watched automatically")
+            BodyText("Every 3 hours, also with the app closed. You are told about a failed build, a repaired build, a change that waits for your review and a new stable version.")
+            Caption(watch.lastLook?.let { "Last look: ${formatTime(it)}" } ?: "The first look comes with the next background check.")
+            watch.problem?.let { BodyText(it, Palette.Amber) }
+            Caption("Public data only. No token is used or stored.")
         }
         val current = views
         if (current == null) LinearProgressIndicator()

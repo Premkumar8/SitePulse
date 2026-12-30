@@ -24,6 +24,7 @@ import `in`.karthik.sitepulse.data.IncidentChange
 import `in`.karthik.sitepulse.data.Lead
 import `in`.karthik.sitepulse.data.PrefsKeyValueStore
 import `in`.karthik.sitepulse.data.Renewal
+import `in`.karthik.sitepulse.data.RepoNews
 import `in`.karthik.sitepulse.data.RenewalStore
 import `in`.karthik.sitepulse.data.Site
 import `in`.karthik.sitepulse.data.SiteCheck
@@ -93,6 +94,13 @@ object Notifier {
         deliver(context, alert, alert.id.hashCode(), CHANNEL_BUSINESS)
     }
 
+    /** Names and amounts stay out of the locked screen. The app shows them. */
+    fun showOffice(context: Context, reasons: List<Pair<String, String>>) {
+        if (reasons.isEmpty()) return
+        val alert = Alert("office-${reasons.first().second}", System.currentTimeMillis(), "INFO", "Your business: ${reasons.size} ${if (reasons.size == 1) "reminder" else "reminders"}", "Open Marketing > My business to see ${if (reasons.size == 1) "it" else "them"}.", "Business")
+        deliver(context, alert, alert.id.hashCode(), CHANNEL_BUSINESS)
+    }
+
     fun showRenewal(context: Context, r: Renewal) {
         val time = when { r.days < 0 -> "has expired"; r.days == 0L -> "expires today"; r.days == 1L -> "expires tomorrow"; else -> "expires in ${r.days} days" }
         val advice = if (r.kind == RenewalStore.DOMAIN) "Renew it at the company where you bought the domain. The website stops working without it."
@@ -101,6 +109,11 @@ object Notifier {
             "renewal-${r.kind}-${r.name}-${r.days}", System.currentTimeMillis(), if (r.days <= 3) "CRITICAL" else "WARNING",
             "${r.name}: ${if (r.kind == RenewalStore.DOMAIN) "domain" else r.kind} $time", advice, "Renewals",
         )
+        deliver(context, alert, alert.id.hashCode(), CHANNEL_SECURITY)
+    }
+
+    fun showRepository(context: Context, n: RepoNews) {
+        val alert = Alert("repo-${n.key}", System.currentTimeMillis(), if (n.problem) "WARNING" else "INFO", n.title, "${n.text}. Open More > GitHub and app updates.", "GitHub Watch")
         deliver(context, alert, alert.id.hashCode(), CHANNEL_SECURITY)
     }
 

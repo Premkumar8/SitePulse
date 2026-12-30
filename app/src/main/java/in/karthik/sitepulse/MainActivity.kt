@@ -100,7 +100,7 @@ class MainActivity : FragmentActivity() {
     private val alerts by lazy { AlertStore(PrefsKeyValueStore(this, "alerts")) }
     private val agents by lazy { AgentStore(PrefsKeyValueStore(this, "agents")) }
     private val marketing by lazy { MarketingStore(PrefsKeyValueStore(this, "marketing")) }
-    private val sales by lazy { SalesStore(PrefsKeyValueStore(this, "sales")) }
+    private val sales by lazy { SalesStore(`in`.karthik.sitepulse.work.OfficeVault.sales(this)) }
     private val renewals by lazy { RenewalStore(PrefsKeyValueStore(this, "renewals")) }
     private val speeds by lazy { SpeedStore(PrefsKeyValueStore(this, "speed")) }
     private val chat = mutableStateListOf<ChatLine>()
@@ -113,6 +113,7 @@ class MainActivity : FragmentActivity() {
     private var githubOpen by mutableStateOf(false)
     private var dataOpen by mutableStateOf(false)
     private var healthOpen by mutableStateOf(false)
+    private var businessAsked by mutableStateOf(false)
     private var demoOpen by mutableStateOf(false)
     private var measuring by mutableStateOf<Site?>(null)
     private var tool by mutableStateOf<String?>(null)
@@ -423,6 +424,7 @@ class MainActivity : FragmentActivity() {
             },
         ) { padding ->
             Box(Modifier.padding(padding).fillMaxSize()) {
+                LaunchedEffect(businessAsked) { if (businessAsked) { tab = 3; businessAsked = false } }
                 when (tab) {
                     0 -> HomeScreen(pager, sites, reports, checking, onCheck = ::check, onShow = ::showSite, onEdit = { editing = it }, onInspect = { inspecting = it }, onChanged = { version++ })
                     1 -> WebsitesScreen(
@@ -548,6 +550,7 @@ class MainActivity : FragmentActivity() {
                     Panel(onClick = { incidentsOpen = true }) {
                         BodyText(if (open == 0) "Incidents: none open" else "Incidents: $open open", if (open == 0) Palette.Body else Palette.Coral)
                     }
+                    Panel(onClick = { marketingStart = "office:home"; businessAsked = true }) { BodyText("My business") }
                     Panel(onClick = { healthOpen = true }) { BodyText("Business health") }
                     Caption("All sites")
                 }

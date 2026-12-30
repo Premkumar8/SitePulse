@@ -19,6 +19,7 @@ class DistributionLinkTest {
     private val server = MockWebServer()
     private var open = false
     private var allowed = true
+    private var role = "\"ADMIN\""
     private var signIn = MockResponse().setBody("""{"refreshToken":"refresh-1","idToken":"x"}""")
     private val seen = mutableListOf<RecordedRequest>()
     private lateinit var reader: DistributionLink.Reader
@@ -34,8 +35,9 @@ class DistributionLinkTest {
                 return when {
                     url.encodedPath == "/dashboard" -> MockResponse().setBody("""<script>const c = {apiKey: "web", databaseURL: "$base"}</script>""")
                     url.encodedPath.endsWith("signInWithPassword") -> signIn
-                    url.encodedPath == "/v1/token" -> MockResponse().setBody("""{"id_token":"id-1"}""")
+                    url.encodedPath == "/v1/token" -> MockResponse().setBody("""{"id_token":"id-1","user_id":"u1"}""")
                     !login && !open -> MockResponse().setResponseCode(401)
+                    url.encodedPath == "/users/u1/role.json" -> MockResponse().setBody(role)
                     url.encodedPath == "/shop_orders.json" -> MockResponse().setBody("""{"7":{"id":7,"shopName":"Secret Shop","orderDate":1798500000000,"totalAmount":120.5,"status":"Delivered","paymentStatus":"Unpaid"}}""")
                     else -> MockResponse().setBody("null")
                 }
@@ -66,6 +68,14 @@ class DistributionLinkTest {
     fun anOpenDatabase_isReported() {
         open = true
         assertTrue(reader.read(DistributionLink.Access(Distribution.Place(base, "web"), "r"), 1_798_550_000_000).open)
+    }
+
+    @Test
+    fun aDatabaseThatIgnoresRoles_isReported() {
+        val access = DistributionLink.Access(Distribution.Place(base, "web"), "r")
+        assertFalse(reader.read(access, 1_798_550_000_000).open)
+        role = "null"
+        assertTrue(reader.read(access, 1_798_550_000_000).open)
     }
 
     @Test

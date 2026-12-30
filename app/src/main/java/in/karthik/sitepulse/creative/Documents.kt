@@ -163,10 +163,10 @@ object QuotePdf {
         /** Starts a new page when less than [height] is left, so that a heading never stands alone. */
         fun keepTogether(height: Float) = need(height)
 
-        fun text(text: String, size: Float, bold: Boolean = false, color: Int = Color.BLACK) {
+        fun text(text: String, size: Float, bold: Boolean = false, color: Int = Color.BLACK, right: Boolean = false) {
             // One paragraph at a time, so that long terms continue on the next page.
             text.split("\n").forEach { line ->
-                val l = layout(line.ifEmpty { " " }, size, bold, color, WIDTH - 2 * MARGIN)
+                val l = layout(line.ifEmpty { " " }, size, bold, color, WIDTH - 2 * MARGIN, right)
                 need(l.height.toFloat())
                 draw(l, MARGIN, y)
                 y += l.height + 2
@@ -181,6 +181,23 @@ object QuotePdf {
             cells.zip(listOf(245f, 45f, 104f, 0f)).forEach { (cell, step) -> draw(cell, x, y + 6); x += step }
             y += height
             canvas.drawLine(MARGIN, y, WIDTH - MARGIN, y, Paint().apply { color = if (header) Color.BLACK else Color.LTGRAY; strokeWidth = if (header) 1f else 0.5f })
+        }
+
+        /** Draws a picture into a box and keeps its proportions. */
+        fun image(picture: Bitmap, most: Float, height: Float, right: Boolean = false, advance: Boolean = true) {
+            val scale = minOf(most / picture.width, height / picture.height, 1.5f)
+            val w = picture.width * scale; val h = picture.height * scale
+            need(h)
+            val x = if (right) WIDTH - MARGIN - w else MARGIN
+            canvas.drawBitmap(picture, null, RectF(x, y, x + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG))
+            if (advance) y += h + 6
+        }
+
+        /** Large pale letters across the page, for a draft or a cancelled document. */
+        fun stamp(text: String) {
+            canvas.save(); canvas.rotate(-32f, WIDTH / 2f, HEIGHT / 2f)
+            canvas.drawText(text, WIDTH / 2f, HEIGHT / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 84f; textAlign = Paint.Align.CENTER; color = Color.argb(36, 180, 30, 30); typeface = Typeface.DEFAULT_BOLD })
+            canvas.restore()
         }
 
         fun sum(label: String, value: String, strong: Boolean) {

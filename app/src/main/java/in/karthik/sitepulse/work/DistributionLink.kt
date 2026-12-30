@@ -93,7 +93,7 @@ object DistributionLink {
             if (status != 200) throw SalesCsv.Unreadable("The sign-in answered HTTP $status.")
             val id = field(answer, "id_token")
             val numbers = Distribution.read(table(access, "shop_orders", id), table(access, "order_items", id), table(access, "products", id), now)
-            return Answer(numbers, isOpen(access))
+            return Answer(numbers, isOpen(access) || hasNoRole(access, answer, id))
         }
 
         private fun table(access: Access, name: String, id: String): String {
@@ -101,6 +101,13 @@ object DistributionLink {
             if (status == 401 || status == 403) throw SalesCsv.Unreadable("This account may not read the numbers. It needs the role ADMIN, MANAGER or ACCOUNTANT.")
             if (status != 200) throw SalesCsv.Unreadable("The database answered HTTP $status.")
             return text
+        }
+
+        /** The orders were readable. If this account has no role, the database does not look at roles, and any account can read it. */
+        private fun hasNoRole(access: Access, answer: String, id: String): Boolean {
+            val user = JSONObject(answer).optString("user_id").takeIf { Regex("[A-Za-z0-9]{1,128}").matches(it) } ?: return false
+            val (status, text) = try { call(Request.Builder().url("${access.place.database}/users/$user/role.json".toHttpUrl().newBuilder().addQueryParameter("auth", id).build()).build(), "The database") } catch (e: SalesCsv.Unreadable) { return false }
+            return status == 200 && text.trim() == "null"
         }
 
         /** One look without a login. It asks for the keys only, not for any record. */
