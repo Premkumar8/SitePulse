@@ -29,18 +29,10 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-4.14.1-sdk34-sdk35
-      # Maven Central sometimes answers "too many requests". Without these files every test that draws something fails.
+      # Maven Central sometimes refuses or stalls. Without these files every test that draws something fails.
       - name: Get the Android libraries for the tests
-        run: |
-          BASE=org/robolectric/android-all-instrumented; GET="curl -fsSL --retry 10 --retry-all-errors --retry-delay 20"
-          for V in 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
-            F=android-all-instrumented-$V.jar; DIR=~/.m2/repository/$BASE/$V
-            if [ -s "$DIR/$F" ]; then echo "$V: saved from an earlier build"; continue; fi
-            mkdir -p "$DIR"
-            $GET -o "$RUNNER_TEMP/$F" "https://repo1.maven.org/maven2/$BASE/$V/$F"
-            echo "$($GET "https://repo1.maven.org/maven2/$BASE/$V/$F.sha1" | cut -c1-40)  $RUNNER_TEMP/$F" | sha1sum -c -
-            mv "$RUNNER_TEMP/$F" "$DIR/$F"
-          done
+        timeout-minutes: 15
+        run: ./scripts/get-test-libraries.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
