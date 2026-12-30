@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-29. `main` holds the first stable release (build 75). Branch `feature/reliable-alerts` (pre-releases), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
+Updated 2026-12-30. `main` holds the first stable release (build 75). Branch `feature/reliable-alerts` (pre-releases), based on `feature/milestones-core`, which is based on `main` + `feature/visual-inspector` + `docs/milestone-plan`.
 
 ## Audit of the starting point
 - Newest release was build 24. `main`, not the default branch `phase-1`, had the newest merged code.
@@ -10,15 +10,15 @@ Updated 2026-12-29. `main` holds the first stable release (build 75). Branch `fe
 - Placeholder: AI Agents. It says "Not connected" and is not counted as a feature.
 
 ## Production backend
-- **Do not deploy from this repository.** Since 29 December 2026, 20:23, production runs a private build (`dpl_EgiDqytUzMPWoS1ZeVKmKaz3GHcZ`) that this repository does not contain.
-- Compared by file fingerprints: it equals commit `f5f945b` except for `api.py`, `social.py`, `pyproject.toml` and added private files. Changes made here since then are in other files, apart from two lines in `api.py`. The private build has to be merged and tested outside this public repository first.
-- Firebase, database and monitoring settings are unchanged. 13 of 13 websites answered at the check of 21:03.
+- **Do not deploy from this repository.** Production runs a private build that this repository does not contain.
+- Since 30 December 2026, 00:25 UTC: `dpl_43pvGjwF6PsyF7mSpURzb2tfYHH9`, the private build merged with commit `0b5d5c3`. Every file was compared by fingerprint with the tested version. The first scheduled run reached 13 of 13 websites without an error, and the settings are unchanged.
+- To go back: `dpl_EgiDqytUzMPWoS1ZeVKmKaz3GHcZ`.
 - **Look at what production runs before every deployment.** More than one tool deploys there.
 
 ## Waiting for you
-1. Approval to deploy the backend. The private build was merged and tested outside this repository (122 passed, simulated scheduling service).
+1. After the first approved post: check that it shows as queued, and as published only after its time.
 2. Read-only GitHub token (Actions, Contents, Dependabot alerts, Deployments, Pull requests) and a Supabase token with "Project settings: Read". No Vercel token is needed.
 3. Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
-4. Separate approvals: backend deployment, visual inspector on the shared server, merge into `main`.
+4. Separate approvals: visual inspector on the shared server, merge into `main`.
 5. One phone session (TESTING.md) and the language review (docs/LANGUAGE_REVIEW.md).
 6. Meta: blocked, no access at present.
