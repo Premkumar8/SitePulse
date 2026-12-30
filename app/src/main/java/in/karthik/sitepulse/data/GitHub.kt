@@ -8,18 +8,6 @@ import org.json.JSONObject
 import java.io.IOException
 import java.time.Instant
 
-data class RepoRun(val name: String, val status: String, val conclusion: String?, val event: String, val at: Long, val url: String) {
-    val failed: Boolean get() = conclusion != null && conclusion !in setOf("success", "skipped", "neutral", "cancelled")
-    val result: String get() = conclusion ?: status.replace('_', ' ')
-}
-
-data class RepoCommit(val sha: String, val message: String, val at: Long)
-
-data class RepoRelease(val tag: String, val at: Long, val url: String, val apkUrl: String?) {
-    /** Build number in tags like build-34. */
-    val build: Int? get() = tag.substringAfter("build-", "").toIntOrNull()
-}
-
 /**
  * Reads public repositories without a token. GitHub allows 60 such requests an hour, so results are fetched
  * only when asked for. Private repositories answer "not found".
@@ -29,8 +17,12 @@ class GitHubClient(private val http: OkHttpClient = OkHttpProbe.defaultClient(),
     fun runs(repo: String, workflow: String? = null, count: Int = 10): List<RepoRun> {
         val path = if (workflow == null) "actions/runs" else "actions/workflows/$workflow/runs"
         return JSONObject(get("/repos/$repo/$path?per_page=$count")).getJSONArray("workflow_runs").objects().map {
-            RepoRun(it.getString("name"), it.getString("status"), it.stringOrNull("conclusion"), it.getString("event"), time(it.getString("created_at")), it.getString("html_url"))
+            RepoRun(it.getString("name"), it.getString("status"), it.stringOrNull("conclusion"), it.getString("event"), time(it.getString("created_at")), it.getString("html_url"), it.stringOrNull("head_branch").orEmpty())
         }
+    }
+
+    fun pulls(repo: String, count: Int = 10): List<RepoPull> = JSONArray(get("/repos/$repo/pulls?state=open&per_page=$count")).objects().map {
+        RepoPull(it.getInt("number"), it.getString("title"), it.optBoolean("draft"), it.getString("html_url"))
     }
 
     fun commits(repo: String, count: Int = 5): List<RepoCommit> = JSONArray(get("/repos/$repo/commits?per_page=$count")).objects().map {
@@ -40,7 +32,7 @@ class GitHubClient(private val http: OkHttpClient = OkHttpProbe.defaultClient(),
 
     fun releases(repo: String, count: Int = 5): List<RepoRelease> = JSONArray(get("/repos/$repo/releases?per_page=$count")).objects().map { o ->
         val apk = o.getJSONArray("assets").objects().firstOrNull { it.getString("name").endsWith(".apk") }
-        RepoRelease(o.getString("tag_name"), time(o.getString("published_at")), o.getString("html_url"), apk?.getString("browser_download_url"))
+        RepoRelease(o.getString("tag_name"), time(o.getString("published_at")), o.getString("html_url"), apk?.getString("browser_download_url"), o.optBoolean("prerelease"))
     }
 
     private fun time(iso: String): Long = Instant.parse(iso).toEpochMilli()
@@ -63,6 +55,9 @@ class GitHubClient(private val http: OkHttpClient = OkHttpProbe.defaultClient(),
             throw BackendException("GitHub sent an unexpected answer")
         }
     }
+
+    /** What the automatic watch needs, in three requests. */
+    fun look(repo: String): RepoWatch.Seen = RepoWatch.Seen(runs(repo, count = 30), pulls(repo), releases(repo, 10))
 
     companion object {
         const val APP_REPO = "Premkumar8/SitePulse"

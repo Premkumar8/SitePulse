@@ -392,6 +392,10 @@ Supabase project name ¦ Supabase திட்டப் பெயர் ¦ Nome 
 Save backup ¦ காப்புப்பிரதியைச் சேமி ¦ Salva backup
 Date from the registry ¦ பதிவகத்திலிருந்து வந்த தேதி ¦ Data dal registro
 The renewal date is not known. ¦ புதுப்பிக்கும் தேதி தெரியவில்லை. ¦ La data di rinnovo non è nota.
+Site Pulse is watched automatically ¦ Site Pulse தானாகக் கண்காணிக்கப்படுகிறது ¦ Site Pulse è controllato automaticamente
+Every 3 hours, also with the app closed. You are told about a failed build, a repaired build, a change that waits for your review and a new stable version. ¦ 3 மணி நேரத்துக்கு ஒருமுறை, செயலி மூடியிருந்தாலும். தோல்வியுற்ற build, சரியான build, உங்கள் பார்வைக்குக் காத்திருக்கும் மாற்றம், புதிய நிலையான பதிப்பு ஆகியவை தெரிவிக்கப்படும். ¦ Ogni 3 ore, anche con l'app chiusa. Ricevi un avviso per una build fallita, una build riparata, una modifica che aspetta la tua revisione e una nuova versione stabile.
+Public data only. No token is used or stored. ¦ பொதுத் தரவு மட்டுமே. எந்த token-உம் பயன்படுத்தப்படுவதோ சேமிக்கப்படுவதோ இல்லை. ¦ Solo dati pubblici. Nessun token viene usato o salvato.
+The first look comes with the next background check. ¦ அடுத்த பின்னணிச் சோதனையில் முதல் பார்வை நடக்கும். ¦ Il primo controllo arriva con la prossima verifica in background.
 GitHub Watch is switched off or all agents are paused. ¦ GitHub Watch அணைந்துள்ளது அல்லது எல்லா உதவியாளர்களும் நிறுத்தப்பட்டுள்ளனர். ¦ GitHub Watch è disattivato o tutti gli agenti sono in pausa.
 Change the note ¦ குறிப்பை மாற்று ¦ Cambia la nota
 Campaign analytics ¦ பிரச்சாரப் பகுப்பாய்வு ¦ Analisi delle campagne

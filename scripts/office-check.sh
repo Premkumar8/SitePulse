@@ -20,10 +20,24 @@ adb logcat -c; adb install "$OLD" >/dev/null; start 8; tap "Marketing"; tap "Lea
 if adb install -r "$NEW" 2>&1 | grep -q Success; then pass "update installs over the last stable release"; else fail "update installs over the last stable release"; fi
 start 8; tap "Marketing"; top; tap "Leads and quotations"; sees "Oldlead"; shot 01-old-lead; back
 
+pick() { # chooses a file in Android's own picker
+  local i; for i in 1 2 3 4 5; do sleep 2; dump | grep -qF "$1" && break; done
+  if dump | grep -qF "$1"; then local b; b=$(dump | tr '>' '\n' | grep -F "$1" | head -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p')
+    # shellcheck disable=SC2086
+    set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 4
+  else fail "the picker of Android offers $1"; shot "picker-$1"; back; fi; }
+adb shell mkdir -p /sdcard/Pictures /sdcard/Download
+adb shell screencap -p /sdcard/Pictures/testlogo.png; adb shell cp /sdcard/Pictures/testlogo.png /sdcard/Pictures/testsign.png; adb shell "echo 'An invented contract' > /sdcard/Download/testcontract.txt"
+for F in Pictures/testlogo.png Pictures/testsign.png Download/testcontract.txt; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/$F" >/dev/null; done
+
 say "--- company"
 office; sees "My business"; shot 02-home
 tap "My company"; sees "Empty fields are not printed"; fill "UPI ID" "example@okbank"; fill "IFSC" "WRONG"; tap "Save"; sleep 2; sees "The IFSC is not valid"; tap "Understood"; shot 03-company
-find_text 'text="WRONG"'; tap "WRONG"; for _ in 1 2 3 4 5 6; do adb shell input keyevent DEL; done; back; tap "Save"; sleep 2
+find_text 'text="WRONG"'; tap "WRONG"; for _ in 1 2 3 4 5 6; do adb shell input keyevent DEL; done; back
+find_text 'text="Logo"'; tap "Choose picture"; pick testlogo.png; find_text 'text="Signature"'; tap "Choose picture"; pick testsign.png; shot 03b-pictures
+find_text 'content-desc="Signature"'; if dump | grep -qF 'content-desc="Signature"'; then pass "a signature from the phone's pictures is shown"; else fail "a signature from the phone's pictures is shown"; fi
+adb shell input swipe 540 900 540 1300 300; sleep 1; if dump | grep -qF 'content-desc="Logo"'; then pass "a logo from the phone's pictures is shown"; else fail "a logo from the phone's pictures is shown"; fi
+tap "Save"; sleep 2
 
 say "--- enquiry, quotation, client, invoice"
 top; fill "What do you want to do?" "New%senquiry%sfrom%sKumar%sabout%sa%swebsite"; tap "Prepare"; sleep 2; sees "Kumar"; shot 04-enquiry; tap "Save"; sleep 2
@@ -47,6 +61,8 @@ tap "Helpers"; sleep 1; tap "Support"; sleep 1; sees "T-001"; top; sees "Off. Al
 tap "Allow drafting with my AI"; sleep 1; tap "Improve with AI"; sleep 1; sees "Send this text to your AI?"; shot 12b-ai-preview
 if dump | grep -F "[A1]" | grep -qF "Hello [A" && ! dump | grep -oE 'text="[^"]*\[A1\][^"]*"' | grep -qE "Kumar|T-001"; then pass "the preview names nobody"; else fail "the preview names nobody"; fi
 tap "Send to my AI"; sleep 1; sees "Your draft works without it"; tap "Understood"; back
+tap "Clients"; sleep 1; tap "Kumar"; sleep 1; tap "Add document"; pick testcontract.txt; find_text "testcontract.txt"; sees "testcontract.txt"; shot 12c-document
+tap "Share"; sheet_closes "the client's document can be shared"; back; back
 tap "Reports and exports"; sleep 1; sees "Profit"; shot 13-reports; back
 
 say "--- a restart keeps everything, and the files on the phone are not readable"
@@ -55,6 +71,9 @@ adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
 PDF=$(adb shell "ls /data/data/$APP/cache/share/ | grep -m1 INV-" | tr -d '\r'); adb exec-out "cat /data/data/$APP/cache/share/$PDF" > "$OUT/invoice.pdf"
 if head -c 4 "$OUT/invoice.pdf" | grep -q "%PDF" && [ "$(stat -c%s "$OUT/invoice.pdf")" -gt 3000 ]; then pass "the shared invoice is a real PDF: $PDF"; else fail "the shared invoice is a real PDF: $PDF"; fi
 FILES=$(adb shell "cat /data/data/$APP/shared_prefs/office.xml /data/data/$APP/shared_prefs/sales.xml" 2>/dev/null)
+PICTURES=$(grep -a -o "/Subtype */Image" "$OUT/invoice.pdf" | wc -l)
+if [ "$PICTURES" -ge 3 ]; then pass "logo, signature and payment code are in the PDF ($PICTURES pictures)"; else fail "logo, signature and payment code are in the PDF ($PICTURES pictures)"; fi
+if adb shell "grep -rl 'invented contract' /data/data/$APP" 2>/dev/null | grep -v cache | grep -q .; then fail "the client's document is encrypted"; else pass "the client's document is encrypted"; fi
 if [ "${#FILES}" -gt 500 ]; then pass "the stored files were found"; else fail "the stored files were found"; fi
 if grep -qE "Kumar|Oldlead|INV-|okbank" <<<"$FILES"; then fail "names, numbers and invoices are encrypted"; else pass "names, numbers and invoices are encrypted"; fi
 
@@ -69,5 +88,26 @@ tap "Password of this backup"; adb shell input text wrongpass; sleep 1; back; ta
 tap "•••••••••"; for _ in $(seq 10); do adb shell input keyevent DEL; done; adb shell input text longpassword; sleep 1; back; tap "Replace"; sleep 8; shot 17-restored
 office; tap "Invoices"; sleep 1; sees "INV-"; sees "Paid"; shot 18-invoice-back; back; back
 tap "Marketing"; top; tap "Leads and quotations"; sees "Oldlead"
+
+say "--- GitHub without a token"
+back; tap "More"; top; tap "GitHub and app updates"; sleep 12; top; sees "Site Pulse is watched automatically"; shot 19-github; back
+
+say "--- a maintenance bill comes due while the app is closed"
+office; tap "Recurring bills and renewals"; tap "New recurring bill"; tap "Kumar"; fill "Price each" "1500"; tap "Save"; sleep 2; sees "Maintenance"; shot 20-recurring
+run_jobs() { local j; for j in $(adb shell dumpsys jobscheduler | tr -d '\r' | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ $APP/" | grep -oE "/[0-9]+:" | tr -d '/:' | sort -u); do adb shell cmd jobscheduler run -f $APP "$j" >/dev/null 2>&1; done; sleep 45; }
+notes() { adb shell dumpsys notification --noredact | tr -d '\r' | grep -A60 "pkg=$APP" | grep -c "Your business"; }
+month() { # day 2 of the month that is $1 months ahead, 10:00
+  adb shell settings put global auto_time 0; adb shell "date $(date -u -d "$(date -u +%Y-%m-01) +$1 month +1 day" +%m%d1000%Y)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; sleep 5; say "date on the phone: $(adb shell date | tr -d '\r')"; }
+if adb shell dumpsys package $APP | grep -q "POST_NOTIFICATIONS.*granted=false"; then adb shell pm grant $APP android.permission.POST_NOTIFICATIONS; fi
+adb shell input keyevent HOME; sleep 2; adb shell am kill $APP; sleep 2
+if [ -z "$(adb shell pidof $APP | tr -d '\r')" ]; then pass "the app is closed"; else say "INFO Android kept the app in memory"; fi
+month 1; run_jobs; run_jobs
+if [ "$(notes)" -gt 0 ]; then pass "a reminder arrived without opening the app"; else fail "a reminder arrived without opening the app"; adb shell dumpsys jobscheduler | grep -A12 "$APP" | head -30 >> "$REPORT"; fi
+adb shell cmd statusbar expand-notifications; sleep 2; shot 21-reminder; if dump | grep -E "Your business" | grep -q "Kumar"; then fail "the reminder names nobody"; else pass "the reminder names nobody"; fi; adb shell cmd statusbar collapse; sleep 1
+bills() { adb exec-out cat /sdcard/ui.xml | tr '>' '\n' | grep -c 'text="Draft"'; }
+office; tap "Invoices"; sleep 2; sees "Draft"; N=$(bills); shot 22-bill; if [ "$N" = 1 ]; then pass "exactly one draft for the first month"; else fail "exactly one draft for the first month ($N)"; fi
+run_jobs; office; tap "Invoices"; sleep 2; dump >/dev/null; N=$(bills); if [ "$N" = 1 ]; then pass "another run adds no second draft"; else fail "another run adds no second draft ($N)"; fi
+month 2; office; tap "Invoices"; sleep 2; dump >/dev/null; N=$(bills); shot 23-second; if [ "$N" = 2 ]; then pass "the next month adds one draft"; else fail "the next month adds one draft ($N)"; fi
+
 if adb logcat -d | grep -A3 "FATAL EXCEPTION" | grep -q "$APP"; then fail "no crash in the system log"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -60 >> "$REPORT"; else pass "no crash in the system log"; fi
 exit $FAILED
