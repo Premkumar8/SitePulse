@@ -63,6 +63,18 @@ class OfficeFiles(private val folder: File, private val encrypt: (String) -> Str
 
     companion object {
         const val MOST = 5_000_000
+
+        /** At most one byte more than allowed, so that [put] can refuse a file that is too large without filling the memory. Works on every Android version, unlike readNBytes. */
+        fun read(input: java.io.InputStream): ByteArray {
+            val out = java.io.ByteArrayOutputStream()
+            val part = ByteArray(16_384)
+            while (out.size() <= MOST) {
+                val n = input.read(part, 0, minOf(part.size, MOST + 1 - out.size()))
+                if (n < 0) break
+                out.write(part, 0, n)
+            }
+            return out.toByteArray()
+        }
         const val ALL = 30_000_000
         /** The same picture always gets the same name, so an old invoice keeps its old logo. */
         fun pictureName(bytes: ByteArray) = "img-" + java.security.MessageDigest.getInstance("SHA-256").digest(bytes).take(16).joinToString("") { "%02x".format(it) }

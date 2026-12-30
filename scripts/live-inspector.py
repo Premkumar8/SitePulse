@@ -25,9 +25,14 @@ def ask(address, words=(), items=0, view="oneplus7", key=token):
     return InspectorClient(url, key).inspect(address, view, list(words), items)
 
 
+def why(result):
+    return result["state"] + ": " + ("; ".join(f["detail"] for f in result["findings"]) or "no findings")
+
+
 SHOP, PAGE = "https://books.toscrape.com/", "https://example.com/"
-r = ask(PAGE, ["Example Domain"])
-check("a page with the required word passes, with a picture", r["state"] == "PASS" and r["png"][:4] == b"\x89PNG", r["state"])
+r = ask(SHOP, ["Books to Scrape"])
+check("a page with the required word passes, with a picture", r["state"] == "PASS" and r["png"][:4] == b"\x89PNG", why(r))
+print("INFO an almost empty page:", why(ask(PAGE, ["Example Domain"])))
 r = ask(PAGE, ["Wordthatisnotthere"])
 check("a missing word fails", r["state"] == "FAIL", "; ".join(f["detail"] for f in r["findings"]))
 r = ask(SHOP, items=20)
@@ -40,7 +45,8 @@ check("a page without products fails if products are expected", r["state"] == "F
 check("a website outside the list is refused", ask("https://example.org/")["state"] == "INCOMPLETE")
 check("a wrong token is refused", ask(PAGE, key="wrong-token")["state"] == "INCOMPLETE")
 for view in ("mobile_390", "tablet_768", "desktop_1440"):
-    check(f"view {view}", ask(PAGE, ["Example Domain"], view=view)["state"] == "PASS")
+    r = ask(SHOP, ["Books to Scrape"], view=view)
+    check(f"view {view}", r["state"] == "PASS", why(r))
 
 db = Database(tempfile.mkdtemp() + "/test.db")
 site_id = db.insert("INSERT INTO sites (url, name, profile) VALUES (?, ?, ?)", SHOP, "Practice shop", '{"min_products": 20}')

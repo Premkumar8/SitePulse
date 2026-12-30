@@ -18,8 +18,13 @@ office() { adb shell am force-stop $APP; start 5; tap "Marketing"; top; tap "My 
 say "Android $(adb shell getprop ro.build.version.release | tr -d '\r')"
 adb logcat -c; adb install "$OLD" >/dev/null; start 8; tap "Marketing"; tap "Leads and quotations"; tap "Add lead"; fill "Name" "Oldlead"; tap "Save"; sleep 2; sees "Oldlead"
 if adb install -r "$NEW" 2>&1 | grep -q Success; then pass "update installs over the last stable release"; else fail "update installs over the last stable release"; fi
-start 8; tap "Marketing"; top; tap "Leads and quotations"; sees "Oldlead"; shot 01-old-lead; back
+sleep 5; start 8; front | grep -q "$APP" || { say "INFO started a second time after the update"; start 8; }; tap "Marketing"; top; tap "Leads and quotations"; sees "Oldlead"; shot 01-old-lead; back
 
+tap_first() { # like tap, but the upper one of two equal buttons
+  local b; b=$(dump | tr '>' '\n' | grep -F "text=\"$1\"" | head -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p')
+  if [ -z "$b" ]; then fail "finds the upper \"$1\""; return; fi
+  # shellcheck disable=SC2086
+  set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2; }
 pick() { # chooses a file in Android's own picker
   local i; for i in 1 2 3 4 5; do sleep 2; dump | grep -qF "$1" && break; done
   if dump | grep -qF "$1"; then local b; b=$(dump | tr '>' '\n' | grep -F "$1" | head -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p')
@@ -34,7 +39,7 @@ say "--- company"
 office; sees "My business"; shot 02-home
 tap "My company"; sees "Empty fields are not printed"; fill "UPI ID" "example@okbank"; fill "IFSC" "WRONG"; tap "Save"; sleep 2; sees "The IFSC is not valid"; tap "Understood"; shot 03-company
 find_text 'text="WRONG"'; tap "WRONG"; for _ in 1 2 3 4 5 6; do adb shell input keyevent DEL; done; back
-find_text 'text="Logo"'; tap "Choose picture"; pick testlogo.png; find_text 'text="Signature"'; tap "Choose picture"; pick testsign.png; shot 03b-pictures
+find_text 'text="Signature"'; tap "Choose picture"; pick testsign.png; tap_first "Choose picture"; pick testlogo.png; shot 03b-pictures
 find_text 'content-desc="Signature"'; if dump | grep -qF 'content-desc="Signature"'; then pass "a signature from the phone's pictures is shown"; else fail "a signature from the phone's pictures is shown"; fi
 adb shell input swipe 540 900 540 1300 300; sleep 1; if dump | grep -qF 'content-desc="Logo"'; then pass "a logo from the phone's pictures is shown"; else fail "a logo from the phone's pictures is shown"; fi
 tap "Save"; sleep 2
@@ -104,7 +109,7 @@ if [ -z "$(adb shell pidof $APP | tr -d '\r')" ]; then pass "the app is closed";
 month 1; run_jobs; run_jobs
 if [ "$(notes)" -gt 0 ]; then pass "a reminder arrived without opening the app"; else fail "a reminder arrived without opening the app"; adb shell dumpsys jobscheduler | grep -A12 "$APP" | head -30 >> "$REPORT"; fi
 adb shell cmd statusbar expand-notifications; sleep 2; shot 21-reminder; if dump | grep -E "Your business" | grep -q "Kumar"; then fail "the reminder names nobody"; else pass "the reminder names nobody"; fi; adb shell cmd statusbar collapse; sleep 1
-bills() { adb exec-out cat /sdcard/ui.xml | tr '>' '\n' | grep -c 'text="Draft"'; }
+bills() { adb exec-out cat /sdcard/ui.xml | tr '>' '\n' | grep -c 'text="Kumar, ₹1,500'; }
 office; tap "Invoices"; sleep 2; sees "Draft"; N=$(bills); shot 22-bill; if [ "$N" = 1 ]; then pass "exactly one draft for the first month"; else fail "exactly one draft for the first month ($N)"; fi
 run_jobs; office; tap "Invoices"; sleep 2; dump >/dev/null; N=$(bills); if [ "$N" = 1 ]; then pass "another run adds no second draft"; else fail "another run adds no second draft ($N)"; fi
 month 2; office; tap "Invoices"; sleep 2; dump >/dev/null; N=$(bills); shot 23-second; if [ "$N" = 2 ]; then pass "the next month adds one draft"; else fail "the next month adds one draft ($N)"; fi

@@ -94,6 +94,11 @@ jobs:
           set -o pipefail
           gradle --no-daemon testDebugUnitTest 2>&1 | tee build.log
 
+      - name: Check that the oldest supported Android knows every function
+        run: |
+          set -o pipefail
+          gradle --no-daemon lintDebug 2>&1 | tee build.log
+
       - name: Decode release keystore
         env:
           KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}

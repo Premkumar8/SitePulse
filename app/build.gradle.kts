@@ -10,6 +10,12 @@ android {
     namespace = "in.karthik.sitepulse"
     compileSdk = 36
 
+    // Functions that older Android versions lack compile without a warning and fail only on the phone.
+    lint {
+        checkOnly += "NewApi"
+        abortOnError = true
+    }
+
     defaultConfig {
         applicationId = "in.karthik.sitepulse"
         minSdk = 28

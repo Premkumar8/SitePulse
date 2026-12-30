@@ -479,7 +479,7 @@ private fun ClientPage(o: Office, id: String) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) o.act {
             val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Document"
-            val bytes = runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readNBytes(OfficeFiles.MOST + 1) } }.getOrNull() ?: throw OfficeRefused("The file could not be opened.")
+            val bytes = runCatching { context.contentResolver.openInputStream(uri)!!.use { OfficeFiles.read(it) } }.getOrNull() ?: throw OfficeRefused("The file could not be opened.")
             val key = "doc-${java.util.UUID.randomUUID()}"
             o.files.put(key, bytes)
             o.store.saveClient(c.copy(documents = c.documents + Document(key, name.take(120), context.contentResolver.getType(uri) ?: "application/octet-stream", System.currentTimeMillis())))

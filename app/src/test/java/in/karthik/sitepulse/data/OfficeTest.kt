@@ -314,6 +314,16 @@ class OfficeTest {
     }
 
     @Test
+    fun aDocument_isReadCompletely_andATooLargeOneStopsEarly() {
+        val text = ByteArray(100_000) { (it % 251).toByte() }
+        // Files from the cloud arrive in small pieces.
+        val slow = object : java.io.ByteArrayInputStream(text) { override fun read(b: ByteArray, off: Int, len: Int) = super.read(b, off, minOf(len, 777)) }
+        assertTrue(text.contentEquals(OfficeFiles.read(slow))); assertEquals(0, OfficeFiles.read("".byteInputStream()).size)
+        val endless = object : java.io.InputStream() { override fun read() = 1; override fun read(b: ByteArray, off: Int, len: Int) = len }
+        assertEquals(OfficeFiles.MOST + 1, OfficeFiles.read(endless).size)
+    }
+
+    @Test
     fun oldLeads_areEncryptedOnce_andALostKeyDeletesNothing() {
         val raw = Memory().apply { map["leads"] = "[]"; map["quotes"] = "[1]" }
         var key = true; var rounds = 0
