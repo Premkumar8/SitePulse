@@ -193,7 +193,7 @@ jobs:
     needs: build
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[office]')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

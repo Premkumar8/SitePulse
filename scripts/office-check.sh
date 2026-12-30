@@ -16,6 +16,9 @@ sheet_closes() { # the share sheet of Android is in front, then it is closed wit
 office() { adb shell am force-stop $APP; start 5; tap "Marketing"; top; tap "My business"; sleep 2; }
 
 say "Android $(adb shell getprop ro.build.version.release | tr -d '\r')"
+# A frozen home screen of the test phone must not cover the app with a dialog.
+adb shell settings put global hide_error_dialogs 1; adb shell input keyevent HOME; sleep 20
+for _ in 1 2 3; do dump | grep -qF "responding" && tap "Wait" || break; done
 adb logcat -c; adb install "$OLD" >/dev/null; start 8; tap "Marketing"; tap "Leads and quotations"; tap "Add lead"; fill "Name" "Oldlead"; tap "Save"; sleep 2; sees "Oldlead"
 if adb install -r "$NEW" 2>&1 | grep -q Success; then pass "update installs over the last stable release"; else fail "update installs over the last stable release"; fi
 sleep 5; start 8; front | grep -q "$APP" || { say "INFO started a second time after the update"; start 8; }; tap "Marketing"; top; tap "Leads and quotations"; sees "Oldlead"; shot 01-old-lead; back
