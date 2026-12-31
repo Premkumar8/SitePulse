@@ -46,6 +46,13 @@ repo, records = found
 now = _seconds(records[0]["created_at"]) + 600
 
 
+class NoRecovery:
+    """This check must never start a recovery anywhere."""
+
+    def __getattr__(self, _name):
+        return lambda *_args, **_kwargs: None
+
+
 def clock():
     return now
 
@@ -55,6 +62,7 @@ for title, page, words, verdict in (("a healthy page after a real deployment is 
     db = Database(tempfile.mkdtemp() + "/t.db")
     notifier = Notifier(db, clock, None)
     monitor = Monitor(db, Doctor(Fetcher(), lambda _s: None), VisualStore(db, None, clock), notifier, clock)
+    monitor.recovery = NoRecovery()
     guardian = DeploymentGuardian(db, Vercel(""), monitor, notifier, clock, github)
     site = db.insert("INSERT INTO sites (url, name, profile) VALUES (?, 'Practice page', ?)", page, '{"expected_text": "%s"}' % words)
     guardian.link(site, repo)

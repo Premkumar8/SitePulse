@@ -478,6 +478,14 @@ GST, other state ¦ GST, வேறு மாநிலம் ¦ GST, altro Stato
 Other tax ¦ வேறு வரி ¦ Altra imposta
 Collections ¦ நிலுவை வசூல் ¦ Solleciti
 Growth ¦ வளர்ச்சி ¦ Crescita
+Sales ¦ விற்பனை ¦ Vendite
+Who to contact next, with a message. ¦ அடுத்து யாரைத் தொடர்புகொள்வது, செய்தியுடன். ¦ Chi contattare adesso, con un messaggio.
+Quotations that wait for an answer. ¦ பதிலுக்காகக் காத்திருக்கும் விலைப்புள்ளிகள். ¦ Preventivi in attesa di risposta.
+What stops or waits before an invoice. ¦ பில் வெளியிடும் முன் தடையாக அல்லது காத்திருப்பில் உள்ளவை. ¦ Che cosa blocca o precede una fattura.
+Friendly reminders for open invoices. ¦ செலுத்தப்படாத பில்களுக்கான நட்பான நினைவூட்டல்கள். ¦ Promemoria cordiali per le fatture da pagare.
+Answers for open tickets. ¦ தீராத புகார்களுக்கான பதில்கள். ¦ Risposte per le segnalazioni da risolvere.
+Progress reports for clients. ¦ வாடிக்கையாளர்களுக்கான முன்னேற்ற அறிக்கைகள். ¦ Aggiornamenti sui lavori per i clienti.
+What a client could use next. ¦ வாடிக்கையாளருக்கு அடுத்து பயன்படக்கூடியவை. ¦ Che cosa potrebbe servire ancora a un cliente.
 """
 
     private const val PLAN = """
