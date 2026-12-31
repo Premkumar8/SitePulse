@@ -367,9 +367,9 @@ You are reminded 30, 14, 7 and 1 day before the end. ¦ முடிவதற்
 Active ¦ செயலில் உள்ளது ¦ Attiva
 Each period becomes one draft. You read and issue it yourself. ¦ ஒவ்வொரு காலத்துக்கும் ஒரு வரைவு உருவாகும். நீங்களே படித்து வெளியிடுவீர்கள். ¦ Ogni periodo diventa una bozza. La leggi e la emetti tu.
 Deadline (optional) ¦ கடைசித் தேதி (விருப்பம்) ¦ Scadenza (facoltativa)
-Tasks ¦ பணிகள் ¦ Attività
-New task ¦ புதிய பணி ¦ Nuova attività
-Add task ¦ பணியைச் சேர் ¦ Aggiungi attività
+Tasks ¦ பணிகள் ¦ Compiti
+New task ¦ புதிய பணி ¦ Nuovo compito
+Add task ¦ பணியைச் சேர் ¦ Aggiungi compito
 Show solved tickets ¦ தீர்ந்த புகார்களைக் காட்டு ¦ Mostra segnalazioni risolte
 No tickets here. ¦ இங்கே புகார்கள் இல்லை. ¦ Qui non ci sono segnalazioni.
 What is the problem? ¦ என்ன சிக்கல்? ¦ Qual è il problema?

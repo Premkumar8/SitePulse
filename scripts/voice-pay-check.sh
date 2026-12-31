@@ -26,6 +26,7 @@ say "real websites blocked in this test: $(($(wc -l < /tmp/hosts) - 2)), restaur
 adb install "$APK" >/dev/null; say "app: $(adb shell dumpsys package $APP | grep -m1 -oE 'versionCode=[0-9]+')"
 
 say "--- without a speech app and without a UPI app"
+start 15   # the first start after installing takes longer
 office; tap "Speak English"; sees "This phone has no speech recognition app"
 adb install "$HELPER" >/dev/null
 

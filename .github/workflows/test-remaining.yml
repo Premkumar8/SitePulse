@@ -79,7 +79,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q -r backend/requirements-dev.txt; mkdir guardian; (cd backend && python -m pytest -q) 2>&1 | tail -3 | tee guardian/backend.txt
+      - run: pip install -q -r backend/requirements.txt -r backend/requirements-dev.txt; mkdir guardian; (cd backend && python -m pytest -q) 2>&1 | tail -3 | tee guardian/backend.txt
       - env:
           LIVE_GITHUB_TOKEN: ${{ github.token }}
         run: set -o pipefail; python scripts/live-guardian.py 2>&1 | tee guardian/guardian.txt

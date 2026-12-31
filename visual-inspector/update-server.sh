@@ -39,6 +39,7 @@ if [ $MODE = docker ]; then
   put() { docker cp -q "$1/." "$CONTAINER:$DIR/"; }
   try() { docker cp -q "$1" "$CONTAINER:/tmp/sitepulse-next" && docker exec "$CONTAINER" sh -c "cd /tmp/sitepulse-next && python3 -c 'import inspector.mcp_server'"; }
   restart() { docker restart "$CONTAINER" >/dev/null; }
+  drop() { docker exec -u 0 "$CONTAINER" rm -f "$DIR/$1"; }
 else
   [ -f "$DIR/mcp_server.py" ] || stop "The inspector's files are not in $DIR."
   PYTHON=$(tr '\0' '\n' < "/proc/$PID/cmdline" | head -1)
@@ -47,6 +48,7 @@ else
   put() { cp "$1"/*.py "$DIR/"; }
   try() { (cd "$1" && INSPECTOR_TOKEN=x "$PYTHON" -c 'import inspector.mcp_server'); }
   restart() { systemctl restart "$NAME"; }
+  drop() { rm -f "$DIR/$1"; }
 fi
 say "Found it: $NAME ($MODE), files in $DIR"
 
@@ -102,6 +104,8 @@ mkdir -p "$BACKUP"; cp -a "$WORK/current/." "$BACKUP/"
 say "Backup: $BACKUP"
 undo() {
   echo; echo "PROBLEM: $1. Going back to the previous version."
+  # Files that only the new version has are removed too, so that exactly the previous version remains.
+  for file in "$WORK"/next/inspector/*.py; do name=$(basename "$file"); [ -e "$BACKUP/$name" ] || drop "$name"; done
   put "$BACKUP"; restart
   if wait_for connector_ok; then echo "The previous version is running again."; else echo "The connector still does not answer. Look at the logs of $NAME."; fi
   exit 1

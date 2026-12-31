@@ -1,7 +1,7 @@
 # Milestones
 
 `[x]` implemented and verified, `[~]` in progress, `[!]` blocked by something outside the code, `[ ]` pending.
-"Verified" names the proof. Nothing is ticked because a screen exists. 20 of 30 are ticked.
+"Verified" names the proof. Nothing is ticked because a screen exists. 21 of 30 are ticked.
 
 | # | Milestone | Status |
 |---|---|---|
@@ -9,7 +9,7 @@
 | 2 | Visual inspector | [~] live. A check with a required word passed on the live server on 29 December 2026. The count of products is proven in a separate container with 1 GB of memory, asked by the real backend code on real pages (30 December 2026), but not on the server yet. [!] The server also hosts a restaurant, so the update needs the owner's separate approval |
 | 3 | Self-healing recovery | [x] through `ams-watch.yml`. Direct recovery by the backend stays off on purpose |
 | 4 | Cloud backend | [x] live on Vercel with Neon, phone paired (reported by the owner, 2026-12-27) |
-| 5 | Notifications | [~] closed-app alerts proven on an Android 12 emulator, last with the published APK of build 85 (31 of 31, 30 December 2026). Firebase is configured on production (owner's report, 28 December 2026: validate-only 200, paired config 200, unpaired 401). A real push on the OnePlus 7 is deferred by the owner |
+| 5 | Notifications | [x] closed-app alerts proven on an Android 12 emulator, last with the published APK of build 85 (31 of 31, 30 December 2026). Firebase is configured on production (owner's report, 28 December 2026: validate-only 200, paired config 200, unpaired 401). **Real push on a OnePlus 7 with Android 12**, reported by the owner on 31 December 2026, 13:33 CET: published build 85 (checksum compared), app closed, phone locked. The app recorded "Arrived by itself (instant push)", less than a minute after the backend sent it |
 | 6 | AI agent control center | [x] every sentence of the plan is understood, answers can be read aloud. The AI provider is optional. Local Qwen passed two router checks (owner's report), no cloud AI is configured |
 | 7 | Cloud provider management | [~] Vercel with domains and build logs, GitHub with pull requests, releases and package alerts, Supabase, Oracle. GitHub also tested against the real GitHub, read-only (30 December 2026). The phone watches the public repository of this app every 3 hours without a token. Needs read-only tokens for the other providers |
 | 8 | AI developer agent | [x] works without a key: an open model on GitHub suggested a real change, the tests ran, a wrong approval was refused, the right one created the branch, and the owner opened pull request #2 (29 December 2026). GitHub does not let the workflow open it, so that click stays with the owner. The way through the backend for other repositories is optional and needs a provider and a GitHub token |
@@ -22,19 +22,19 @@
 | 15 | One-tap campaign | [x] English, Tamil, Tanglish, Hindi and Italian |
 | 16 | Leads and quotations | [x] |
 | 17 | Business opportunity agent | [x] ideas compared with your software, your leads and counts of businesses, each reason marked as measured, own data or estimate |
-| 18 | Voice and briefing | [~] English and Tamil commands, reading aloud, briefing with archive and PDF. Speech itself not yet tried on a real phone |
+| 18 | Voice and briefing | [~] English and Tamil commands, reading aloud, briefing with archive and PDF. On a real OnePlus 7 with build 85 (31 December 2026) the owner confirmed that English and Tamil speech is recognised, and the English answer to "what is my profit" was seen on the screen. Open: hearing an answer read aloud, and the exact Tamil answer |
 | 19 | Premium features | [x] all 15 features exist, including time machine, dependency map and demo recording. Before and after pictures were not tried with real pictures |
-| 20 | Production quality | [~] texts in Tamil and Italian reviewed on 29 December 2026, wrong words corrected, not by a native speaker. Merged into `main` on 29 December 2026 after 74 passed checks on an Android emulator (build 70, updated from build 24). Builds of `main` are stable releases. Android part of My business merged on 30 December 2026 (build 85, all three emulator runs green: 74, 56 and 31 checks). Each build checks that the oldest supported Android knows every function. Open: test on the OnePlus 7 |
+| 20 | Production quality | [~] texts in Tamil and Italian reviewed on 29 December 2026, wrong words corrected, not by a native speaker. Merged into `main` on 29 December 2026 after 74 passed checks on an Android emulator (build 70, updated from build 24). Builds of `main` are stable releases. Android part of My business merged on 30 December 2026 (build 85, all three emulator runs green: 74, 56 and 31 checks). Each build checks that the oldest supported Android knows every function. On the OnePlus 7 build 85 starts and kept its pairing and websites (owner, 31 December 2026). Open: the rest of the phone session in TESTING.md and a native speaker |
 | 21 | My Company | [x] editable profile with checks of GSTIN, PAN, IFSC and UPI, empty fields are never printed or invented (unit tests). Logo and signature chosen in Android's own picker and printed in the PDF (emulator). The owner enters the real details |
 | 22 | Clients | [x] leads become clients without losing the enquiry, timeline, contacts, software, websites, balances (unit tests). A document chosen in Android's file picker, shared, and stored encrypted (emulator) |
 | 23 | Invoices and receipts | [x] accepted quotation to numbered PDF invoice and receipt, discounts, optional GST, due dates, sharing, frozen and sealed when issued (3000 random invoices, drawn pages, emulator) |
-| 24 | Payments | [~] UPI code read back by a decoder, part payments, advances, refunds, references, no automatic "paid" (400 random bookings, emulator without a UPI app). Open: a real UPI app reading the code |
+| 24 | Payments | [~] UPI code read back by a decoder, part payments, advances, refunds, references, no automatic "paid" (400 random bookings, emulator without a UPI app). On the OnePlus 7 Android finds an app for UPI links (31 December 2026). Open: a real UPI app reading the code |
 | 25 | Recurring bills | [x] drafts and reminders without duplicates (unit tests). On an emulator with its date moved to January and February: a reminder with the app closed, one draft for each month |
 | 26 | Projects | [x] projects, tasks, deadlines, delivery, progress (unit tests, emulator) |
 | 27 | Support | [x] tickets with client, site, priority and history (unit tests, emulator) |
 | 28 | Business dashboard | [x] revenue, open money, expenses and profit for each period and currency, CSV exports (unit tests, emulator) |
 | 29 | Business helpers | [x] seven helpers write drafts from the records without internet. Drafting with the owner's AI is off by default, shows the exact text first and falls back to the phone's text (unit tests, emulator). A real open model, Gemma 4 12B, improved 15 of 15 drafts for invented customers in three languages and kept every fact (30 December 2026). Gemini itself was not asked |
-| 30 | One workflow | [~] from enquiry to support on one page and by written sentences, each step confirmed (emulator, 41 checks). Open: spoken sentences on a real phone |
+| 30 | One workflow | [~] from enquiry to support on one page and by written sentences, each step confirmed (emulator, 41 checks). Open: a spoken enquiry on a real phone |
 
 ## 1. Website Doctor
 - [x] HTTP, HTTPS, DNS, redirect, expected text, error page, login page and response time checks (unit tests)
