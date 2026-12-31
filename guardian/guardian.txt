@@ -1,0 +1,12 @@
+INFO vercel/next.js 2 production records, newest: failure
+INFO vercel/swr 2 production records, newest: failure
+INFO shadcn-ui/ui 2 production records, newest: success
+PASS the first look is only the starting point
+PASS a healthy page after a real deployment is good ([{'site': 'Practice page', 'at': 1674834765.0, 'deployment': 'github-780121042', 'commit': 'ba6ade7', 'problems': [], 'verdict': 'GOOD'}])
+PASS the same deployment is judged once
+PASS only a problem is reported (nothing)
+PASS the first look is only the starting point
+PASS a page that lost its text after a real deployment is a problem ([{'site': 'Practice page', 'at': 1674834765.0, 'deployment': 'github-780121042', 'commit': 'ba6ade7', 'problems': ['Expected homepage content missing'], 'verdict': 'PROBLEM'}])
+PASS the same deployment is judged once
+PASS only a problem is reported (Practice page: problem after an update)
+INFO real records of shadcn-ui/ui from 2023-01-27T12:02:55Z and 2023-01-27T15:42:45Z
