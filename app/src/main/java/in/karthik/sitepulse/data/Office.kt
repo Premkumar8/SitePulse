@@ -156,7 +156,7 @@ data class ClientProject(
 ) { val progress: Int? get() = if (tasks.isEmpty()) null else tasks.count { it.doneAt != null } * 100 / tasks.size }
 
 enum class Priority(val label: String) { URGENT("Urgent"), HIGH("High"), NORMAL("Normal"), LOW("Low") }
-enum class TicketStatus(val label: String, val open: Boolean) { OPEN("Open", true), WAITING("Waiting for the client", true), SOLVED("Solved", false) }
+enum class TicketStatus(val label: String, val open: Boolean) { OPEN("Unsolved", true), WAITING("Waiting for the client", true), SOLVED("Solved", false) }
 data class Ticket(
     val id: String, val number: String, val clientId: String, val title: String, val siteUrl: String = "", val priority: Priority = Priority.NORMAL, val status: TicketStatus = TicketStatus.OPEN,
     val history: List<Entry> = emptyList(), val createdAt: Long = 0,

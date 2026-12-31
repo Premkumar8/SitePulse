@@ -51,7 +51,7 @@ internal fun InvoiceRow(o: Office, i: Invoice) = Panel(onClick = { o.open("invoi
 
 @Composable
 internal fun InvoicesPage(o: Office) {
-    val filters = listOf<Pair<String, (Invoice) -> Boolean>>("All" to { true }, "Drafts" to { !it.issued }, "Open" to { o.state.due(it) > 0 }, "Overdue" to { o.state.overdue(it, o.today) }, "Paid" to { it.valid && o.state.due(it) <= 0 })
+    val filters = listOf<Pair<String, (Invoice) -> Boolean>>("All" to { true }, "Drafts" to { !it.issued }, "Unpaid" to { o.state.due(it) > 0 }, "Overdue" to { o.state.overdue(it, o.today) }, "Paid" to { it.valid && o.state.due(it) <= 0 })
     var filter by remember { mutableStateOf("All") }
     FormPage("Invoices", o.back) {
         Button(onClick = { o.open("newinvoice") }) { Text(tr("New invoice")) }

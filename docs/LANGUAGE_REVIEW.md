@@ -50,3 +50,33 @@ For someone who speaks the language well. It takes about 10 minutes. Only the mo
 | Time machine | கால இயந்திரம் | Macchina del tempo |
 | Reports | அறிக்கைகள் | Rapporti |
 | Read aloud | வாசித்துக் காட்டு | Leggi ad alta voce |
+
+## My business (new, 31 December 2026)
+
+Written without a native speaker. Words about money and tax matter most.
+
+| English | Tamil | Italian |
+|---|---|---|
+| Clients | வாடிக்கையாளர்கள் | Clienti |
+| Invoices | பில்கள் | Fatture |
+| Issue invoice | பில்லை வெளியிடு | Emetti fattura |
+| Record payment | பணம் பெற்றதைப் பதிவு செய் | Registra pagamento |
+| Did you receive this money? | இந்தப் பணம் வந்ததா? | Hai ricevuto questi soldi? |
+| Use the advance | முன்பணத்தைப் பயன்படுத்து | Usa l'acconto |
+| Unpaid | செலுத்தப்படாதவை | Da pagare |
+| Overdue | தவணை தாண்டியவை | Scadute |
+| Recurring bill | தொடர் பில் | Fattura ricorrente |
+| Days to pay | பணம் செலுத்த நாட்கள் | Giorni per pagare |
+| Payment terms | பணம் செலுத்தும் விதிமுறைகள் | Condizioni di pagamento |
+| Ticket | புகார் | Segnalazione |
+| Unsolved | தீராதது | Da risolvere |
+| Waiting for the client | வாடிக்கையாளருக்காகக் காத்திருக்கிறது | In attesa del cliente |
+| Collections | நிலுவை வசூல் | Solleciti |
+| Pay by UPI | UPI மூலம் செலுத்த | Paga con UPI |
+| Seen on the bank statement or counted in the cash box | வங்கி அறிக்கையில் பார்த்தேன் அல்லது பணப்பெட்டியில் எண்ணினேன் | Visto sull'estratto conto o contato in cassa |
+| Send this text to your AI? | இந்த உரையை உங்கள் AI-க்கு அனுப்பவா? | Inviare questo testo alla tua AI? |
+| Bank and UPI. Never enter a PIN or password here. | வங்கியும் UPI-யும். PIN அல்லது கடவுச்சொல்லை இங்கே ஒருபோதும் எழுதாதீர்கள். | Banca e UPI. Non inserire mai PIN o password qui. |
+| GST needs your GSTIN under My company. Without a registration you may not charge GST. | GST-க்கு என் நிறுவனம் பகுதியில் உங்கள் GSTIN தேவை. பதிவு இல்லாமல் GST வசூலிக்கக் கூடாது. | Per la GST serve il tuo GSTIN in La mia azienda. Senza registrazione non puoi addebitare la GST. |
+| A draft has no number. You see the finished page before you issue it. | வரைவுக்கு எண் கிடையாது. வெளியிடும் முன் முழுப் பக்கத்தையும் பார்க்கலாம். | Una bozza non ha numero. Vedi la pagina finita prima di emetterla. |
+| The invoice stays open until you record the payment yourself. | பணம் வந்ததை நீங்களே பதிவு செய்யும் வரை பில் நிலுவையில் இருக்கும். | La fattura resta aperta finché non registri tu il pagamento. |
+| Records money that you have given back yourself. The app sends no money. | நீங்களே திரும்பக் கொடுத்த பணத்தைப் பதிவு செய்யும். செயலி பணம் அனுப்பாது. | Registra il denaro che hai restituito tu. L'app non invia denaro. |

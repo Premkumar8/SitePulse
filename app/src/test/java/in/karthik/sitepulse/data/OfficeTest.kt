@@ -226,7 +226,7 @@ class OfficeTest {
         assertTrue(store.saveProject(p.copy(status = ProjectStatus.DELIVERED)).deliveredAt != null)
         val t = store.openTicket(c.id, "Menu is empty", "Since this morning", "https://shop.example/", Priority.URGENT)
         val done = store.updateTicket(t.id, TicketStatus.SOLVED, Priority.URGENT, "Fixed the list")
-        assertEquals("T-001", t.number); assertEquals(listOf("Since this morning", "Open → Solved", "Fixed the list"), done.history.map { it.text })
+        assertEquals("T-001", t.number); assertEquals(listOf("Since this morning", "Unsolved → Solved", "Fixed the list"), done.history.map { it.text })
         assertEquals("T-002", store.openTicket(c.id, "Next", "", "", Priority.LOW).number)
     }
 

@@ -317,6 +317,167 @@ Enquiry ¦ விசாரணை ¦ Richiesta
 Quotation ¦ விலைப்புள்ளி ¦ Preventivo
 Delivery ¦ ஒப்படைப்பு ¦ Consegna
 Next ¦ அடுத்து ¦ Prossimo passo
+Your leads cannot be opened on this phone. Nothing was deleted. Restore a backup under More > Backup. ¦ உங்கள் விசாரணைகளை இந்தத் தொலைபேசியில் திறக்க முடியவில்லை. எதுவும் நீக்கப்படவில்லை. மேலும் > காப்புப்பிரதி பகுதியில் காப்புப்பிரதியை மீட்டெடுங்கள். ¦ I tuoi contatti non si possono aprire su questo telefono. Non è stato eliminato nulla. Ripristina un backup in Altro > Backup.
+Choose a password with at least 8 characters. The backup contains clients, invoices and bank details. ¦ குறைந்தது 8 எழுத்துகள் கொண்ட கடவுச்சொல்லைத் தேர்ந்தெடுங்கள். காப்புப்பிரதியில் வாடிக்கையாளர்கள், பில்கள், வங்கி விவரங்கள் உள்ளன. ¦ Scegli una password di almeno 8 caratteri. Il backup contiene clienti, fatture e dati bancari.
+No invoices here. ¦ இங்கே பில்கள் இல்லை. ¦ Qui non ci sono fatture.
+Discount in % (optional) ¦ தள்ளுபடி % (விருப்பம்) ¦ Sconto in % (facoltativo)
+HSN or SAC code (optional) ¦ HSN அல்லது SAC குறியீடு (விருப்பம்) ¦ Codice HSN o SAC (facoltativo)
+Edit draft ¦ வரைவைத் திருத்து ¦ Modifica bozza
+Tax ¦ வரி ¦ Imposta
+GST needs your GSTIN under My company. Without a registration you may not charge GST. ¦ GST-க்கு என் நிறுவனம் பகுதியில் உங்கள் GSTIN தேவை. பதிவு இல்லாமல் GST வசூலிக்கக் கூடாது. ¦ Per la GST serve il tuo GSTIN in La mia azienda. Senza registrazione non puoi addebitare la GST.
+Same state: CGST and SGST. Other state: IGST. Ask your accountant if you are not sure. ¦ ஒரே மாநிலம்: CGST, SGST. வேறு மாநிலம்: IGST. உறுதியாகத் தெரியாவிட்டால் உங்கள் கணக்காளரிடம் கேளுங்கள். ¦ Stesso Stato: CGST e SGST. Altro Stato: IGST. Se non sei sicuro, chiedi al commercialista.
+Discount on everything, as an amount (optional) ¦ மொத்தத்தில் தள்ளுபடித் தொகை (விருப்பம்) ¦ Sconto sul totale, come importo (facoltativo)
+Round to whole units ¦ முழுத் தொகையாக மாற்று ¦ Arrotonda all'unità
+Days to pay ¦ பணம் செலுத்த நாட்கள் ¦ Giorni per pagare
+Note on the invoice (optional) ¦ பில்லில் குறிப்பு (விருப்பம்) ¦ Nota sulla fattura (facoltativa)
+Payment terms ¦ பணம் செலுத்தும் விதிமுறைகள் ¦ Condizioni di pagamento
+A draft has no number. You see the finished page before you issue it. ¦ வரைவுக்கு எண் கிடையாது. வெளியிடும் முன் முழுப் பக்கத்தையும் பார்க்கலாம். ¦ Una bozza non ha numero. Vedi la pagina finita prima di emetterla.
+This invoice does not exist. ¦ இந்தப் பில் இல்லை. ¦ Questa fattura non esiste.
+This document was changed after it was issued, or cannot be shown. Restore it from a backup. ¦ இந்த ஆவணம் வெளியிட்ட பிறகு மாற்றப்பட்டது, அல்லது காட்ட முடியவில்லை. காப்புப்பிரதியிலிருந்து மீட்டெடுங்கள். ¦ Questo documento è stato modificato dopo l'emissione o non si può mostrare. Ripristinalo da un backup.
+Delete draft ¦ வரைவை நீக்கு ¦ Elimina bozza
+Pay by UPI ¦ UPI மூலம் செலுத்த ¦ Paga con UPI
+Hide code ¦ குறியீட்டை மறை ¦ Nascondi codice
+Show code ¦ குறியீட்டைக் காட்டு ¦ Mostra codice
+Open UPI app ¦ UPI செயலியைத் திற ¦ Apri app UPI
+The invoice stays open until you record the payment yourself. ¦ பணம் வந்ததை நீங்களே பதிவு செய்யும் வரை பில் நிலுவையில் இருக்கும். ¦ La fattura resta aperta finché non registri tu il pagamento.
+Use the advance ¦ முன்பணத்தைப் பயன்படுத்து ¦ Usa l'acconto
+Cancel this invoice? ¦ இந்தப் பில்லை ரத்து செய்யவா? ¦ Annullare questa fattura?
+Reason ¦ காரணம் ¦ Motivo
+Only those not compared with the bank or cash box ¦ வங்கி அல்லது பணப்பெட்டியுடன் ஒப்பிடாதவை மட்டும் ¦ Solo quelli non confrontati con banca o cassa
+No payments here. ¦ இங்கே பணப் பதிவுகள் இல்லை. ¦ Qui non ci sono pagamenti.
+For which invoice? Without one, it is an advance. ¦ எந்தப் பில்லுக்கு? பில் இல்லையென்றால் அது முன்பணம். ¦ Per quale fattura? Senza fattura è un acconto.
+Reference, such as the UTR number ¦ குறிப்பு எண், எடுத்துக்காட்டாக UTR எண் ¦ Riferimento, per esempio il numero UTR
+Date ¦ தேதி ¦ Data
+This payment does not exist. ¦ இந்தப் பணப் பதிவு இல்லை. ¦ Questo pagamento non esiste.
+Seen on the bank statement or counted in the cash box ¦ வங்கி அறிக்கையில் பார்த்தேன் அல்லது பணப்பெட்டியில் எண்ணினேன் ¦ Visto sull'estratto conto o contato in cassa
+Recorded by mistake ¦ தவறுதலாகப் பதிவானது ¦ Registrato per errore
+Records money that you have given back yourself. The app sends no money. ¦ நீங்களே திரும்பக் கொடுத்த பணத்தைப் பதிவு செய்யும். செயலி பணம் அனுப்பாது. ¦ Registra il denaro che hai restituito tu. L'app non invia denaro.
+Reference ¦ குறிப்பு எண் ¦ Riferimento
+No expenses yet. ¦ இன்னும் செலவுகள் இல்லை. ¦ Ancora nessuna spesa.
+Expense ¦ செலவு ¦ Spesa
+Project (optional) ¦ திட்டம் (விருப்பம்) ¦ Progetto (facoltativo)
+New recurring bill ¦ புதிய தொடர் பில் ¦ Nuova fattura ricorrente
+Nothing recurring yet. Use it for maintenance, hosting and subscriptions. ¦ இன்னும் தொடர் பில்கள் இல்லை. பராமரிப்பு, ஹோஸ்டிங், சந்தாக்களுக்குப் பயன்படுத்துங்கள். ¦ Ancora niente di ricorrente. Usalo per manutenzione, hosting e abbonamenti.
+Stopped ¦ நிறுத்தப்பட்டது ¦ Fermata
+Recurring bill ¦ தொடர் பில் ¦ Fattura ricorrente
+Title ¦ தலைப்பு ¦ Titolo
+First bill ¦ முதல் பில் ¦ Prima fattura
+Contract ends (optional) ¦ ஒப்பந்தம் முடியும் தேதி (விருப்பம்) ¦ Fine del contratto (facoltativa)
+You are reminded 30, 14, 7 and 1 day before the end. ¦ முடிவதற்கு 30, 14, 7, 1 நாட்களுக்கு முன் நினைவூட்டப்படும். ¦ Ricevi un promemoria 30, 14, 7 e 1 giorno prima della fine.
+Active ¦ செயலில் உள்ளது ¦ Attiva
+Each period becomes one draft. You read and issue it yourself. ¦ ஒவ்வொரு காலத்துக்கும் ஒரு வரைவு உருவாகும். நீங்களே படித்து வெளியிடுவீர்கள். ¦ Ogni periodo diventa una bozza. La leggi e la emetti tu.
+Deadline (optional) ¦ கடைசித் தேதி (விருப்பம்) ¦ Scadenza (facoltativa)
+Tasks ¦ பணிகள் ¦ Attività
+New task ¦ புதிய பணி ¦ Nuova attività
+Add task ¦ பணியைச் சேர் ¦ Aggiungi attività
+Show solved tickets ¦ தீர்ந்த புகார்களைக் காட்டு ¦ Mostra segnalazioni risolte
+No tickets here. ¦ இங்கே புகார்கள் இல்லை. ¦ Qui non ci sono segnalazioni.
+What is the problem? ¦ என்ன சிக்கல்? ¦ Qual è il problema?
+Details ¦ விவரங்கள் ¦ Dettagli
+Website (optional) ¦ இணையதளம் (விருப்பம்) ¦ Sito (facoltativo)
+Ticket ¦ புகார் ¦ Segnalazione
+This ticket does not exist. ¦ இந்தப் புகார் இல்லை. ¦ Questa segnalazione non esiste.
+Please check ¦ சரிபார்க்கவும் ¦ Controlla
+There is no client yet. Add one first. ¦ இன்னும் வாடிக்கையாளர் இல்லை. முதலில் ஒருவரைச் சேர்க்கவும். ¦ Non c'è ancora nessun cliente. Aggiungine uno.
+Add your bank or UPI details, logo and terms under My company. They are printed on invoices. ¦ என் நிறுவனம் பகுதியில் வங்கி அல்லது UPI விவரங்கள், லோகோ, விதிமுறைகளைச் சேர்க்கவும். அவை பில்களில் அச்சிடப்படும். ¦ Aggiungi dati bancari o UPI, logo e condizioni in La mia azienda. Vengono stampati sulle fatture.
+Stored encrypted on this phone only. Save a backup under More > Backup. ¦ இந்தத் தொலைபேசியில் மட்டும் மறைகுறியாக்கிச் சேமிக்கப்பட்டது. மேலும் > காப்புப்பிரதி பகுதியில் காப்புப்பிரதி எடுங்கள். ¦ Salvato cifrato solo su questo telefono. Salva un backup in Altro > Backup.
+There are no invoices, payments or expenses yet. ¦ இன்னும் பில்கள், பணப் பதிவுகள், செலவுகள் இல்லை. ¦ Non ci sono ancora fatture, pagamenti o spese.
+Nothing in the last 12 months. ¦ கடந்த 12 மாதங்களில் எதுவும் இல்லை. ¦ Niente negli ultimi 12 mesi.
+Export invoices ¦ பில்களை ஏற்றுமதி செய் ¦ Esporta fatture
+Export payments ¦ பணப் பதிவுகளை ஏற்றுமதி செய் ¦ Esporta pagamenti
+Export expenses ¦ செலவுகளை ஏற்றுமதி செய் ¦ Esporta spese
+The tables contain names of clients. Share them only with people who may see them. Profit is invoiced money without tax minus expenses, before income tax. ¦ அட்டவணைகளில் வாடிக்கையாளர் பெயர்கள் உள்ளன. பார்க்க அனுமதி உள்ளவர்களுடன் மட்டும் பகிருங்கள். லாபம் என்பது வரி இல்லாத பில் தொகையிலிருந்து செலவுகளைக் கழித்தது, வருமான வரிக்கு முன். ¦ Le tabelle contengono nomi di clienti. Condividile solo con chi può vederli. L'utile è il fatturato senza imposta meno le spese, prima delle imposte sul reddito.
+Quotations without an answer ¦ பதில் வராத விலைப்புள்ளிகள் ¦ Preventivi senza risposta
+Nothing here yet. Begin with a new enquiry. ¦ இன்னும் எதுவும் இல்லை. புதிய விசாரணையுடன் தொடங்குங்கள். ¦ Ancora niente. Comincia con una nuova richiesta.
+Everything is running. ¦ எல்லாம் சீராக நடக்கிறது. ¦ Procede tutto bene.
+They read your records on this phone and write drafts. They never send, issue or book anything. ¦ இவை இந்தத் தொலைபேசியில் உள்ள உங்கள் பதிவுகளைப் படித்து வரைவுகளை எழுதும். எதையும் அனுப்பவோ, வெளியிடவோ, பதிவு செய்யவோ மாட்டா. ¦ Leggono i tuoi dati su questo telefono e scrivono bozze. Non inviano, emettono o registrano mai nulla.
+Allow drafting with my AI ¦ என் AI மூலம் வரைவு எழுத அனுமதி ¦ Consenti bozze con la mia AI
+Before each request you see the exact text that is sent. Nothing is sent to customers. ¦ ஒவ்வொரு முறையும் அனுப்பப்படும் உரையை முன்பே பார்ப்பீர்கள். வாடிக்கையாளர்களுக்கு எதுவும் அனுப்பப்படாது. ¦ Prima di ogni richiesta vedi il testo esatto che viene inviato. Ai clienti non viene inviato nulla.
+Off. All drafts are written on this phone without internet. ¦ அணைக்கப்பட்டுள்ளது. எல்லா வரைவுகளும் இணையம் இல்லாமல் இந்தத் தொலைபேசியிலேயே எழுதப்படும். ¦ Spento. Tutte le bozze sono scritte su questo telefono senza internet.
+Nothing to do here at the moment. ¦ இப்போது இங்கே செய்ய எதுவும் இல்லை. ¦ Al momento qui non c'è niente da fare.
+Message ¦ செய்தி ¦ Messaggio
+Open ¦ திற ¦ Apri
+Search ¦ தேடு ¦ Cerca
+No clients here. ¦ இங்கே வாடிக்கையாளர்கள் இல்லை. ¦ Qui non ci sono clienti.
+Show current clients ¦ தற்போதைய வாடிக்கையாளர்களைக் காட்டு ¦ Mostra clienti attuali
+Show hidden clients ¦ மறைக்கப்பட்ட வாடிக்கையாளர்களைக் காட்டு ¦ Mostra clienti nascosti
+Leads that are not clients yet ¦ இன்னும் வாடிக்கையாளர் ஆகாத விசாரணைகள் ¦ Contatti non ancora clienti
+make a client ¦ வாடிக்கையாளராக்கு ¦ rendi cliente
+Nothing open ¦ நிலுவை இல்லை ¦ Niente in sospeso
+New client ¦ புதிய வாடிக்கையாளர் ¦ Nuovo cliente
+Edit client ¦ வாடிக்கையாளரைத் திருத்து ¦ Modifica cliente
+Name of the person ¦ நபரின் பெயர் ¦ Nome della persona
+GSTIN of the client (optional) ¦ வாடிக்கையாளரின் GSTIN (விருப்பம்) ¦ GSTIN del cliente (facoltativo)
+Currency ¦ நாணயம் ¦ Valuta
+This client does not exist. ¦ இந்த வாடிக்கையாளர் இல்லை. ¦ Questo cliente non esiste.
+Contacts ¦ தொடர்புகள் ¦ Referenti
+Add contact ¦ தொடர்பைச் சேர் ¦ Aggiungi referente
+Role ¦ பொறுப்பு ¦ Ruolo
+Phone ¦ தொலைபேசி ¦ Telefono
+Software and websites ¦ மென்பொருளும் தளங்களும் ¦ Software e siti
+Monitored websites of this client ¦ கண்காணிக்கப்படும் இவரது தளங்கள் ¦ Siti sorvegliati di questo cliente
+Documents ¦ ஆவணங்கள் ¦ Documenti
+Add document ¦ ஆவணத்தைச் சேர் ¦ Aggiungi documento
+Encrypted on this phone, at most 5 MB each. ¦ இந்தத் தொலைபேசியில் மறைகுறியாக்கப்படும், ஒவ்வொன்றும் அதிகபட்சம் 5 MB. ¦ Cifrati su questo telefono, al massimo 5 MB ciascuno.
+Save note ¦ குறிப்பைச் சேமி ¦ Salva nota
+Show this client again ¦ இந்த வாடிக்கையாளரை மீண்டும் காட்டு ¦ Mostra di nuovo questo cliente
+Remove client ¦ வாடிக்கையாளரை நீக்கு ¦ Rimuovi cliente
+Choose picture ¦ படத்தைத் தேர்ந்தெடு ¦ Scegli immagine
+Empty fields are not printed. Issued invoices keep the details they were issued with. ¦ காலியான புலங்கள் அச்சிடப்படாது. வெளியிட்ட பில்களில் அப்போதைய விவரங்களே இருக்கும். ¦ I campi vuoti non vengono stampati. Le fatture emesse mantengono i dati di allora.
+GSTIN (only if you are registered) ¦ GSTIN (பதிவு செய்திருந்தால் மட்டும்) ¦ GSTIN (solo se sei registrato)
+Bank and UPI. Never enter a PIN or password here. ¦ வங்கியும் UPI-யும். PIN அல்லது கடவுச்சொல்லை இங்கே ஒருபோதும் எழுதாதீர்கள். ¦ Banca e UPI. Non inserire mai PIN o password qui.
+Account name ¦ கணக்கின் பெயர் ¦ Intestatario del conto
+Account number or IBAN ¦ கணக்கு எண் அல்லது IBAN ¦ Numero di conto o IBAN
+Bank ¦ வங்கி ¦ Banca
+Name for UPI (empty: business name) ¦ UPI-க்கான பெயர் (காலி: நிறுவனத்தின் பெயர்) ¦ Nome per UPI (vuoto: nome dell'azienda)
+Links ¦ இணைப்புகள் ¦ Link
+WhatsApp number ¦ WhatsApp எண் ¦ Numero WhatsApp
+Start of the invoice number ¦ பில் எண்ணின் தொடக்கம் ¦ Inizio del numero di fattura
+Send this text to your AI? ¦ இந்த உரையை உங்கள் AI-க்கு அனுப்பவா? ¦ Inviare questo testo alla tua AI?
+Drafts ¦ வரைவுகள் ¦ Bozze
+Unpaid ¦ செலுத்தப்படாதவை ¦ Da pagare
+Overdue ¦ தவணை தாண்டியவை ¦ Scadute
+Paid ¦ செலுத்தப்பட்டவை ¦ Pagate
+This month ¦ இந்த மாதம் ¦ Questo mese
+Last month ¦ கடந்த மாதம் ¦ Mese scorso
+This quarter ¦ இந்தக் காலாண்டு ¦ Questo trimestre
+Business year ¦ வணிக ஆண்டு ¦ Anno contabile
+Clearer ¦ தெளிவாக ¦ Più chiaro
+Friendlier ¦ நட்பாக ¦ Più cordiale
+Firmer ¦ உறுதியாக ¦ Più deciso
+In Tamil ¦ தமிழில் ¦ In tamil
+In Italian ¦ இத்தாலியனில் ¦ In italiano
+Cash ¦ பணமாக ¦ Contanti
+Bank transfer ¦ வங்கிப் பரிமாற்றம் ¦ Bonifico
+Card ¦ அட்டை ¦ Carta
+Low ¦ குறைவு ¦ Bassa
+Normal ¦ சாதாரணம் ¦ Normale
+High ¦ அதிகம் ¦ Alta
+Urgent ¦ அவசரம் ¦ Urgente
+In progress ¦ நடக்கிறது ¦ In corso
+Waiting for the client ¦ வாடிக்கையாளருக்காகக் காத்திருக்கிறது ¦ In attesa del cliente
+Solved ¦ தீர்ந்தது ¦ Risolta
+Planned ¦ திட்டமிட்டது ¦ Pianificato
+Delivered ¦ ஒப்படைக்கப்பட்டது ¦ Consegnato
+Every month ¦ ஒவ்வொரு மாதமும் ¦ Ogni mese
+Every year ¦ ஒவ்வொரு ஆண்டும் ¦ Ogni anno
+Hosting ¦ ஹோஸ்டிங் ¦ Hosting
+Travel ¦ பயணம் ¦ Viaggi
+Equipment ¦ கருவிகள் ¦ Attrezzature
+Office ¦ அலுவலகம் ¦ Ufficio
+Freelancers ¦ ஒப்பந்தப் பணியாளர்கள் ¦ Collaboratori
+Taxes and fees ¦ வரிகளும் கட்டணங்களும் ¦ Tasse e commissioni
+Other ¦ மற்றவை ¦ Altro tipo
+Unsolved ¦ தீராதது ¦ Da risolvere
+Paused ¦ நிறுத்திவைக்கப்பட்டது ¦ In pausa
+Every 3 months ¦ 3 மாதங்களுக்கு ஒருமுறை ¦ Ogni 3 mesi
+Every 6 months ¦ 6 மாதங்களுக்கு ஒருமுறை ¦ Ogni 6 mesi
+No tax ¦ வரி இல்லை ¦ Nessuna imposta
+GST, same state ¦ GST, ஒரே மாநிலம் ¦ GST, stesso Stato
+GST, other state ¦ GST, வேறு மாநிலம் ¦ GST, altro Stato
+Other tax ¦ வேறு வரி ¦ Altra imposta
+Collections ¦ நிலுவை வசூல் ¦ Solleciti
+Growth ¦ வளர்ச்சி ¦ Crescita
 """
 
     private const val PLAN = """

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only for a disposable emulator. It plays the speech recognizer and a UPI app, so that the app's own part can be tested without a voice and without money. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.phoneapps">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="30" />
+    <application android:label="Test phone apps">
+        <activity android:name=".Speech" android:exported="true" android:theme="@android:style/Theme.DeviceDefault">
+            <intent-filter><action android:name="android.speech.action.RECOGNIZE_SPEECH" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+        </activity>
+        <activity android:name=".Pay" android:exported="true" android:theme="@android:style/Theme.DeviceDefault">
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="upi" android:host="pay" /></intent-filter>
+        </activity>
+    </application>
+</manifest>
