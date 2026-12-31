@@ -2,6 +2,7 @@
 
 ## Unreleased (feature/milestones-core)
 ### Fixed
+- Inspector update: going back leaves no new files behind
 - Documents could not be attached to a client on Android 9 to 12
 - Build: the download of the test libraries could wait without end
 - A post that waits at a scheduling service is shown as not published yet. Unknown states are no longer called a failure, which could have led to a second post
@@ -9,6 +10,7 @@
 - The backend asks a busy name service again instead of skipping a check
 - Tamil: wrong words for screenshot, quotation, exact alarm and assistant. Italian: unclear buttons
 ### Changed
+- My business in Tamil and Italian. Clearer words: unpaid instead of open invoices, unsolved instead of open tickets
 - Leads and quotations are now encrypted on the phone. A backup with business data needs a password of at least 8 characters
 - Several drafts are approved one at a time, each with its full text and picture
 ### Added

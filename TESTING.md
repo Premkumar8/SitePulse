@@ -7,6 +7,10 @@
 | Inspector, with a real browser | `cd visual-inspector && TEST_CHROMIUM=/usr/bin/google-chrome python -m pytest -q` | every push |
 | Update from build 24 and a walk through the app on Android 12 | `scripts/device-check.sh OLD NEW OUT` | with `[device]` in the commit message |
 | Outage and recovery with the app closed, force stop, restart | `scripts/alert-check.sh APK OUT` | with `[alerts]` in the commit message, about an hour |
+| Speech and UPI with simulated phone apps | `scripts/voice-pay-check.sh APK HELPER OUT`, helper from `scripts/test-phone-apps/build.sh` | on a test-only branch |
+| Practice of the inspector update and of going back | `scripts/inspector-update-rehearsal.sh OUT` | on a test-only branch |
+| Guardian with real public deployment records, read-only | `scripts/live-guardian.py` | on a test-only branch |
+| Business pages in Tamil and Italian | `scripts/language-check.sh APK OUT` | on a test-only branch |
 | Business part: update from build 75, enquiry to support, encryption, restore on an empty phone | `scripts/office-check.sh OLD NEW OUT` | with `[office]` in the commit message |
 
 CI writes results to the branches `ci-report` (tests and build) and `ci-device` (emulator report and screenshots).
