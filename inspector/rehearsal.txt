@@ -1,0 +1,61 @@
+--- 1. check only
+    1. Finding the inspector
+    - Found it: practice-inspector (docker), files in /app/inspector
+    2. Checking the server
+    - Available memory: 14479 MB
+    - Restaurant menu: working
+    - Connector for Claude: working
+    3. Preparing the new version
+    - Version 32b81a0 is ready and loads correctly
+    
+    Everything is fine. Nothing was changed yet. To update, run the same command with --apply at the end.
+PASS the check finishes and changes nothing
+--- 2. the simulated restaurant already has a problem
+    1. Finding the inspector
+    - Found it: practice-inspector (docker), files in /app/inspector
+    2. Checking the server
+    - Available memory: 14394 MB
+    
+    STOPPED: The restaurant's menu does not answer right now. Solve that first.
+    Nothing was changed.
+PASS the update refuses to start and changes nothing
+--- 3. the simulated restaurant fails during the update
+    1. Finding the inspector
+    - Found it: practice-inspector (docker), files in /app/inspector
+    2. Checking the server
+    - Available memory: 14366 MB
+    - Restaurant menu: working
+    - Connector for Claude: working
+    3. Preparing the new version
+    - Version 32b81a0 is ready and loads correctly
+    4. Updating
+    - Backup: /var/backups/sitepulse-inspector-20261231-125127
+    - Connector for Claude: working
+    
+    PROBLEM: The restaurant's menu stopped answering. Going back to the previous version.
+    The previous version is running again.
+PASS the update goes back by itself
+PASS the old files are back, byte for byte
+--- 4. a normal update
+    1. Finding the inspector
+    - Found it: practice-inspector (docker), files in /app/inspector
+    2. Checking the server
+    - Available memory: 14494 MB
+    - Restaurant menu: working
+    - Connector for Claude: working
+    3. Preparing the new version
+    - Version 32b81a0 is ready and loads correctly
+    4. Updating
+    - Backup: /var/backups/sitepulse-inspector-20261231-125225
+    - Connector for Claude: working
+    - Restaurant menu: working
+    - Real screenshot received through /api/inspect
+    - The image is updated too
+    
+    DONE. The inspector now returns real screenshots.
+PASS the update finishes
+PASS the token is never printed
+PASS the list of allowed websites is unchanged
+PASS after the update products are counted on a real page (FAIL 20 products visible, at least 90 expected; 1 error(s) logged; 1 request(s) failed or returned an error)
+PASS it still works after a restart
+INFO memory: 52.75MiB / 1GiB, stopped for lack of memory: false

@@ -1,0 +1,21 @@
+INFO vercel/next.js 2 production records, newest: failure
+INFO vercel/swr 2 production records, newest: failure
+INFO shadcn-ui/ui 2 production records, newest: success
+PASS the first look is only the starting point
+PASS a healthy page after a real deployment is good ([{'site': 'Practice page', 'at': 1674834765.0, 'deployment': 'github-780121042', 'commit': 'ba6ade7', 'problems': [], 'verdict': 'GOOD'}])
+PASS the same deployment is judged once
+PASS only a problem is reported (nothing)
+PASS the first look is only the starting point
+Traceback (most recent call last):
+  File "/home/runner/work/SitePulse/SitePulse/scripts/live-guardian.py", line 65, in <module>
+    guardian.run()
+  File "/home/runner/work/SitePulse/SitePulse/backend/sitepulse/cloud.py", line 184, in run
+    results.insert(0, self._judge(site, latest))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/SitePulse/SitePulse/backend/sitepulse/cloud.py", line 197, in _judge
+    after = self._monitor.check(site)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/SitePulse/SitePulse/backend/sitepulse/monitor.py", line 66, in check
+    self.recovery.consider(site, incident, report.backend_down(profile))
+    ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'consider'

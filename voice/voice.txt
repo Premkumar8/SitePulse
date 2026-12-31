@@ -1,0 +1,36 @@
+real websites blocked in this test: 16, restaurant: PING amuthasurabirestaurant.in (127.0.0.1) 56(84) bytes of data.
+app: versionCode=85
+--- without a speech app and without a UPI app
+PASS shows "This phone has no speech recognition app"
+--- company and a client
+PASS shows "New enquiry from Kumar about a website"
+PASS English is asked for
+PASS a spoken sentence waits, nothing runs by itself
+PASS shows "Kumar"
+--- a spoken invoice, issued by hand
+PASS shows "1180.5"
+PASS shows "INV-"
+invoice: INV-2627-001
+--- the simulated UPI app claims success
+PASS shows "SIMULATED UPI APP"
+PASS the UPI ID arrives
+PASS the exact amount arrives
+PASS the currency arrives
+PASS the invoice number arrives
+PASS shows "Whether money arrived is shown only by your bank"
+PASS shows "Open, open"
+PASS a claimed success books nothing
+--- a spoken payment in Tamil
+PASS Tamil is asked for
+PASS shows "பணம் வந்தது"
+PASS shows "text="500"
+PASS shows "No payments here."
+--- the assistant's microphone
+PASS shows "Payment of 700 received from Kumar in cash"
+PASS the assistant waits for Send
+PASS shows "I prepared the payment"
+PASS shows "No payments here."
+PASS a cancelled recording changes nothing
+--- the UPI app is gone again
+PASS shows "There is no UPI app on this phone"
+PASS no crash in the system log
