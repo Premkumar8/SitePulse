@@ -1,0 +1,38 @@
+# Test only: no release, no signing key, no deployment. Never merge this branch.
+name: Officina end to end on the signed build
+on:
+  push:
+    branches: ['test/officina-pro']
+permissions:
+  contents: write
+jobs:
+  emulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [demo, work, look]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the signed builds and check them
+        run: |
+          curl -fsSL --retry 3 -o old.apk https://github.com/Premkumar8/SitePulse/releases/download/build-87/app-release.apk; curl -fsSL --retry 3 -o new.apk https://github.com/Premkumar8/SitePulse/releases/download/build-88/app-release.apk
+          printf '%s  old.apk\n%s  new.apk\n' 7e147449d18c129accef6066257d84d6b1c454d469680c74ca6287c164f1ae18 f32f94cea7a50cfb46f03cab9bbc7c339a6a0a2b4d4b56bec1158ec37c1db376 | sha256sum -c
+      - run: |
+          pip install -q pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: ./scripts/officina-check.sh ${{ matrix.part }} new.apk report ${{ matrix.part != 'look' && 'old.apk' || '' }}
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p report; cd report; echo "apk: build-88 f32f94cea7a50cfb46f03cab9bbc7c339a6a0a2b4d4b56bec1158ec37c1db376, commit: $GITHUB_SHA, job: ${{ job.status }}" >> ${{ matrix.part }}.txt; git init -q -b ci-officina-signed-${{ matrix.part }}; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git add .; git commit -qm lab; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-officina-signed-${{ matrix.part }}
