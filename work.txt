@@ -1,0 +1,78 @@
+Android 12, next working day: 04/01/2027
+PASS real websites are blocked on the test phone
+--- data of build 87 survives the update
+PASS shows "Vecchio Cliente"
+PASS shows "80,50"
+PASS update installs over build 87
+PASS shows "€ 80,50"
+PASS shows "Vecchio Cliente"
+PASS shows "Visite (1)"
+PASS shows "70000 km"
+PASS shows "Lampadina"
+PASS the database of build 87 is kept beside the new one
+--- settings
+PASS shows "Partita IVA non è valida"
+PASS shows "Officina Prova"
+--- customer, vehicle, plate from a picture
+PASS shows "Scrivi il nome"
+PASS shows "Ugo Prova"
+PASS the plate GB120AZ was read from the picture
+PASS shows "GB 120 AZ"
+PASS shows "Scaduto"
+PASS shows "Esiste già"
+--- appointment and conflict
+PASS shows "04/01/2027 10:00"
+PASS shows "AA 000 BB"
+PASS shows "Orario occupato"
+PASS shows "04/01/2027 14:00"
+--- part with barcode
+PASS shows "8000000000019"
+PASS shows "Olio motore"
+--- job card from arrival to paid
+PASS shows "€ 61,00"
+PASS shows "€ 61,00"
+PASS shows "€ 61,00 IVA inclusa"
+PASS shows "Approvato da Ugo Prova"
+PASS shows "erano 90000 km"
+PASS shows "Consegnata al cliente"
+PASS shows "PRO 2"
+PASS shows "Emetti nota di credito"
+PASS shows "Restano da pagare € 61,00"
+PASS shows "€ 20,00"
+PASS shows "€ 41,00"
+PASS shows "Consegnata e pagata."
+PASS shows "€ 141,50"
+PASS shows "Movimenti"
+PASS one part left the stock
+--- signature, quotation, acceptance
+PASS the signature is saved
+PASS shows "€ 99,50"
+PASS shows "PREV 2"
+PASS shows "€ 99,50"
+--- import, and a closed app in the middle of typing
+PASS shows "2 clienti nuovi e 2 veicoli nuovi"
+PASS shows "Rita Inventata"
+PASS half typed text is still there after Android closed the app
+--- what is stored
+stored bytes: 209314
+PASS the database is on the phone
+PASS names, plates, phone numbers and pictures are encrypted
+--- complete backup, a new phone, restore
+PASS shows "Backup salvato e controllato."
+file: Officina-2027-01-01.officina
+PASS the backup file is encrypted
+PASS shows "at least 8 characters"
+PASS shows "Backup saved and checked."
+PASS shows "Benvenuto in Officina"
+PASS shows "password è sbagliata"
+PASS shows "Backup ripristinato."
+PASS shows "€ 141,50"
+PASS the signature came back with the backup
+PASS shows "€ 141,50"
+PASS shows "Ugo Prova"
+--- a reminder while the app is closed
+date on the phone: Tue Feb  2 10:00:09 UTC 2027
+PASS the reminder arrives without opening the app: android.text=String (1 scadenza)
+PASS the reminder names nobody
+PASS no crash in the system log
+apk: build-88 f32f94cea7a50cfb46f03cab9bbc7c339a6a0a2b4d4b56bec1158ec37c1db376, commit: ab8933e9555dbe935bdc279b12f39b0015c5f4e6, job: success
