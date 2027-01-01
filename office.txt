@@ -1,0 +1,70 @@
+Android 12
+PASS shows "Oldlead"
+PASS update installs over the last stable release
+PASS shows "Oldlead"
+--- company
+PASS shows "My business"
+PASS shows "Empty fields are not printed"
+PASS shows "The IFSC is not valid"
+PASS a signature from the phone's pictures is shown
+PASS a logo from the phone's pictures is shown
+--- enquiry, quotation, client, invoice
+PASS shows "Kumar"
+PASS the quotation is offered as a PDF
+PASS shows "not issued and not sent"
+PASS shows "Issue invoice"
+PASS shows "can no longer be changed"
+PASS shows "INV-"
+PASS the invoice is offered as a PDF
+PASS after the UPI app nothing is booked by itself
+PASS shows "Open, open"
+--- payment
+PASS shows "Did you receive this money?"
+PASS shows "RCP-"
+PASS the receipt is offered as a PDF
+PASS shows "Paid"
+--- support and project
+PASS shows "New ticket"
+PASS shows "T-001"
+PASS shows "100% done"
+PASS shows "T-001"
+PASS shows "Off. All drafts are written on this phone"
+PASS shows "Send this text to your AI?"
+PASS the preview names nobody
+PASS shows "Your draft works without it"
+PASS shows "testcontract.txt"
+PASS the client's document can be shared
+PASS shows "Profit"
+--- a restart keeps everything, and the files on the phone are not readable
+PASS shows "Paid"
+PASS the shared invoice is a real PDF: INV-2627-001.pdf
+PASS logo, signature and payment code are in the PDF (3 pictures)
+PASS the client's document is encrypted
+PASS the stored files were found
+PASS names, numbers and invoices are encrypted
+--- backup, a new phone, restore
+PASS shows "at least 8 characters"
+PASS shows "Backup saved and checked."
+file: site-pulse-backup-2027-01-01.json
+PASS the backup file is encrypted
+PASS the phone is empty now
+PASS shows "The password is wrong"
+PASS shows "INV-"
+PASS shows "Paid"
+PASS shows "Oldlead"
+--- GitHub without a token
+PASS shows "Site Pulse is watched automatically"
+--- a maintenance bill comes due while the app is closed
+PASS shows "Maintenance"
+PASS the app is closed
+date on the phone: Tue Feb  2 10:00:07 UTC 2027
+PASS a reminder arrived without opening the app
+PASS the reminder names nobody
+PASS shows "Draft"
+PASS exactly one draft for the first month
+PASS another run adds no second draft
+date on the phone: Tue Mar  2 10:00:06 UTC 2027
+PASS the next month adds one draft
+PASS no crash in the system log
+commit: 103ef8c55775b4df232df34b36626d2fdadd9b87
+status: success
