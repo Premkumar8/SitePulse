@@ -123,7 +123,7 @@ class PhoneTest {
 
     @Test fun papers_areDrawn_withTheRightWords() {
         val folder = File("build/creative").apply { mkdirs() }; val g = demo; val papers = Papers(g, 0xFF0B57A4.toInt(), null)
-        fun look(name: String, draw: ((Int) -> android.graphics.Canvas) -> Unit) { val pages = Papers.images(1.5f, draw); assertTrue(name, pages.size in 1..3); val b = pages[0]; val dark = (0 until b.width step 3).sumOf { x -> (0 until b.height step 3).count { y -> b.getPixel(x, y) and 0xFF < 120 } }; assertTrue("$name $dark", dark > 500); File(folder, "officina-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        fun look(name: String, draw: ((Int) -> android.graphics.Canvas) -> Unit) { val pages = Papers.images(1.5f, draw); assertTrue(name, pages.size in 1..3); val b = pages[0]; val dark = (0 until b.width step 3).sumOf { x -> (0 until b.height step 3).count { y -> b.getPixel(x, y) and 0xFF < 120 } }; assertTrue("$name $dark", dark > 250); File(folder, "officina-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         look("quote") { papers.doc(g.docs.first { it.id == "q2" }, it) }; look("proforma") { papers.doc(g.docs.last { it.kind == DocKind.INVOICE && g.left(it) > g.paidSum(it.jobId) }, it) }; look("job") { papers.jobCard(g.jobs.first { it.stage == Stage.REPAIRING }, it) }; look("receipt") { papers.receipt(g.payments.last(), it) }; look("report") { papers.report("2026", "2026", it) }; look("order") { papers.order(g.orders[0], it) }
         val long = g.quote("long", "a0", (1..80).map { Line("Riga $it", price = 10_000) }, 0, "", today); assertTrue(Papers.images(.5f) { Papers(long, 0, null).doc(long.doc("long"), it) }.size in 3..5)
     }

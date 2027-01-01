@@ -48,26 +48,31 @@ fun BoardPage(d: Desk) {
 }
 
 @Composable
-private fun Steps(d: Desk, j: Job) = Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+private fun Steps(d: Desk, j: Job) {
+    // The step of today is always in view.
+    val scroll = rememberScrollState(); val step = with(androidx.compose.ui.platform.LocalDensity.current) { 86.dp.toPx() }
+    LaunchedEffect(j.stage) { scroll.animateScrollTo((maxOf(0, j.stage.ordinal - 1) * step).toInt()) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
     (Stage.BOOKED..Stage.PAID).let { r -> Stage.entries.filter { it in r } }.forEach { s ->
         val done = j.stage != Stage.CANCELLED && s <= j.stage; val c = if (done) stageColor(s) else MaterialTheme.colorScheme.outlineVariant
         if (s != Stage.BOOKED) Box(Modifier.width(14.dp).height(3.dp).background(c))
         Column(Modifier.width(72.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(if (s == j.stage) 36.dp else 28.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) { Icon(stageIcon(s), null, Modifier.size(if (s == j.stage) 20.dp else 16.dp), tint = if (done) MaterialTheme.colorScheme.background else soft) }
             Text(s.name(d.italian), fontSize = 11.sp, lineHeight = 13.sp, textAlign = TextAlign.Center, color = if (s == j.stage) MaterialTheme.colorScheme.onSurface else soft, fontWeight = if (s == j.stage) FontWeight.Bold else null, maxLines = 2) }
     }
+    }
 }
 
 @Composable
 fun JobPage(d: Desk, j: Job) {
     val g = d.garage; val a = g.car(j.carId); val c = g.owner(a); val total = g.total(j); val due = g.due(j); val paid = g.paidSum(j.id); val invoice = g.activeInvoice(j.id)
-    var cancel by remember { mutableStateOf(false) }; var approve by remember { mutableStateOf(false) }; var pay by remember { mutableStateOf<Int?>(null) }; var sign by remember { mutableStateOf(false) }
+    var cancel by remember { mutableStateOf(false) }; var approve by remember { mutableStateOf(false) }; var pay by remember { mutableStateOf<Int?>(null) }; var sign by remember { mutableStateOf(false) }; var plan by remember { mutableStateOf(false) }
     var diagnosis by rememberSaveable(j.diagnosis) { mutableStateOf(j.diagnosis) }; var notes by rememberSaveable(j.mechanicNote) { mutableStateOf(j.mechanicNote) }; var issue by rememberSaveable(j.issue) { mutableStateOf(j.issue) }
     val dirty = diagnosis.trim() != j.diagnosis || notes.trim() != j.mechanicNote || issue.trim() != j.issue
     fun keepText(): Boolean = !dirty || d.save { it.saveJob(it.job(j.id).copy(diagnosis = diagnosis, mechanicNote = notes, issue = issue), LocalDateTime.now()) }
     fun move(s: Stage) { if (keepText()) d.save { it.move(j.id, s, LocalDateTime.now()) } }
     Sheet {
         item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { PlateTag(a.plate, Modifier.clickable { d.go("car/${a.id}") }, big = true); Column(Modifier.weight(1f).clickable { d.go("client/${c.id}") }) { Strong(c.name); Small(a.name) } } }
-        item { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip(j.work.name(d.italian), MaterialTheme.colorScheme.primary, workIcon(j.work)); if (j.urgent) Chip(d.t("Urgente", "Urgent"), bad); if (j.mechanic.isNotEmpty()) Chip(g.mechanic(j.mechanic), soft, Icons.Filled.Person); Chip(if (j.stage.done) d.t("Pronto il ", "Ready on ") + Texts.day(j.readyOn) else d.t("Pronto verso ", "Ready around ") + Texts.moment(j.expected), soft, Icons.Filled.Schedule) } }
+        item { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip(j.work.name(d.italian), MaterialTheme.colorScheme.primary, workIcon(j.work)); if (j.urgent) Chip(d.t("Urgente", "Urgent"), bad); if (j.mechanic.isNotEmpty()) Chip(g.mechanic(j.mechanic), soft, Icons.Filled.Person); Chip(if (j.stage.done) d.t("Pronto il ", "Ready on ") + Texts.day(j.readyOn) else d.t("Pronto verso ", "Ready around ") + Texts.moment(j.expected), soft, Icons.Filled.Schedule) }; if (j.stage < Stage.READY) TextButton({ plan = true }) { Text(d.t("Meccanico e consegna prevista", "Mechanic and expected time")) } }
         if (j.stage == Stage.CANCELLED) item { Tile { Strong(d.t("Appuntamento annullato", "Cancelled appointment")); Small(Texts.moment(j.starts)) } } else item { Tile {
             Steps(d, j)
             val m = Modifier.fillMaxWidth()
@@ -112,6 +117,10 @@ fun JobPage(d: Desk, j: Job) {
     if (cancel) Ask(d.t("Annullare?", "Cancel?"), d.t("Il posto torna libero. Il cliente non viene avvisato dall'app.", "The place becomes free. The app does not inform the customer."), d.t("Sì, annulla", "Yes, cancel"), "No", true, { cancel = false }) { cancel = false; d.save { it.cancel(j.id, LocalDateTime.now()) } }
     if (approve) { var who by remembered(c.name); var how by remembered(d.t("Di persona", "In person")); Ask(d.t("Approvazione del cliente", "Customer's approval"), d.t("Importo approvato: ${d.euro(total.gross)} IVA inclusa.", "Approved amount: ${d.euro(total.gross)} including IVA."), d.t("Registra", "Record"), d.t("Chiudi", "Close"), close = { approve = false }, content = { Field(d.t("Chi ha approvato", "Who approved"), who) { who = it }; Choices(listOf(d.t("Di persona", "In person"), d.t("Telefono", "Phone"), "WhatsApp"), how, { it }) { how = it } }) { if (d.save { it.approve(j.id, who, how, LocalDateTime.now()).move(j.id, Stage.REPAIRING, LocalDateTime.now()) }) approve = false } }
     pay?.let { n -> if (n >= 0) { val p = g.payments[n]; Ask(p.number.ifEmpty { d.t("Pagamento", "Payment") }, "${Texts.day(p.on)} • ${p.method.name(d.italian)} • ${d.euro(p.cents)}", d.t("Ricevuta PDF", "Receipt PDF"), d.t("Chiudi", "Close"), close = { pay = null }) { pay = null; d.share("${p.number.replace(Regex("[ /]"), "-").ifEmpty { "Ricevuta" }}.pdf", "application/pdf", Papers.pdf { d.papers().receipt(p, it) }) } } else PayDialog(d, j, n == -2) { pay = null } }
+    if (plan) { var day by remembered(Texts.day(j.expected)); var time by remembered(j.expected.drop(11).take(5)); var mechanic by remembered(j.mechanic); val ms = g.settings.mechanics.filter { it.active || it.id == j.mechanic }
+        Ask(d.t("Consegna prevista", "Expected time"), "", d.t("Salva", "Save"), d.t("Chiudi", "Close"), close = { plan = false }, content = { DateField(d.t("Giorno", "Day"), day) { day = it }; TimeField(d.t("Ora", "Time"), time) { time = it }; if (ms.isNotEmpty()) Choices(listOf("") + ms.map { it.id }, mechanic, { if (it.isEmpty()) d.t("Da assegnare", "Not assigned") else g.mechanic(it) }) { mechanic = it } }) {
+            val at = runCatching { LocalDateTime.parse(Texts.typed(day).orEmpty() + "T" + time.trim().padStart(5, '0')) }.getOrNull()
+            if (at == null || at < j.from) d.say(d.t("Scegli un momento dopo l'arrivo.", "Choose a time after the arrival.")) else if (d.save { it.saveJob(it.job(j.id).copy(promised = "$at", mechanic = mechanic), LocalDateTime.now()) }) plan = false } }
     if (sign) AlertDialog({ sign = false }, { TextButton({ sign = false }) { Text(d.t("Chiudi", "Close")) } }, title = { Text(d.t("Firma qui", "Sign here")) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Small(d.t("${a.title}, totale ${d.euro(total.gross)}", "${a.title}, total ${d.euro(total.gross)}")); SignaturePad(d.t("Cancella", "Clear"), d.t("Salva firma", "Save signature")) { b -> d.keep(b)?.let { n -> if (d.save { it.saveJob(it.job(j.id).copy(signature = n), LocalDateTime.now()) }) sign = false } } } })
 }
 

@@ -58,6 +58,7 @@ if [ "$PART" = demo ]; then
 say "--- demo workshop"
 workshop; tap "Altro"; tap "Officina demo"; tap "Avvia la demo"; sleep 12; sees "Autofficina Demo Levante"; sees "DEMO • dati inventati"; sees "Incassato oggi"; shot 10-dashboard; find_text "Programma di oggi"; shot 11-dashboard-2; find_text "Ultimi 6 mesi"; shot 12-dashboard-3
 missing "Vecchio"; top; tap "Gestisci"; tap "Giro guidato"; sleep 2; sees "1/8"; shot 13-tour; for n in 2 3 4 5 6 7 8; do tap "Avanti"; sleep 2; sees "$n/8"; shot "13-tour-$n"; done; tap "Fine"; sleep 2; sees "La tua officina, in tasca"; shot 14-slide-1; tap "Avanti ›"; shot 14-slide-2; tap "Avanti ›"; tap "Avanti ›"; tap "Avanti ›"; shot 14-slide-5
+workshop; tap "Gestisci"; tap "Simula il promemoria del mattino"; sleep 1; sees "scadenz"; shot 14-reminder; tap "OK"
 workshop; tap "Agenda"; sleep 1; shot 15-day; tap "Settimana"; shot 16-week; tap "Mese"; shot 17-month
 tap "Lavori"; shot 18-board; has "Mario Bianchi"; tap "Mario Bianchi"; sleep 1; sees "In riparazione"; shot 19-job; find_text "Totale"; shot 20-job-amounts; find_text 'text="Scheda in PDF"'; tap "Scheda in PDF"; sleep 3; shot 21-job-pdf; tap "Condividi PDF"; sees "qui non viene inviato"; tap "OK"
 workshop; tap "Altro"; tap "Preventivi e documenti"; sleep 1; sees "PREV"; shot 22-documents; find_text "PREV"; adb shell input tap 400 900; sleep 3; shot 23-document
@@ -134,7 +135,7 @@ say "--- English, light and dark, small screen, large text"
 workshop; tap "Altro"; tap "La mia officina"; tap "English"; sleep 2; sees "My workshop"; tap "Dark"; sleep 2; shot 70-dark-settings; back; tap "Today"; sees "Received today"; shot 71-dark-home; tap "Jobs"; shot 72-dark-jobs; workshop; tap "More"; tap "My workshop"; tap "Light"; sleep 2; back; tap "Today"; shot 73-light-home
 tap() { local at; at=$(spot2 "text=\"$1\""); [ -n "$at" ] || { fail "finds \"$1\" to tap"; return; }; adb shell input tap $at; sleep 2; }
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; adb shell am force-stop $APP; start 6; shot 74-small-sitepulse; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 2
-for _ in 1 2 3 4 5 6; do dump | grep -qF 'text="Officina"' && break; adb shell input swipe 360 1000 360 500 300; sleep 1; done; tap "Officina"; sleep 4; sees "Received today"; shot 75-small-home; tap "Calendar"; shot 76-small-calendar; tap "Customers"; shot 77-small-customers; adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+for _ in 1 2 3 4 5 6; do dump | grep -qF 'text="Officina"' && break; adb shell input swipe 360 850 360 350 300; sleep 1; done; tap "Officina"; sleep 4; sees "Received today"; shot 75-small-home; tap "Calendar"; shot 76-small-calendar; tap "Customers"; shot 77-small-customers; adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
 fi
 if adb logcat -d | grep -A3 "FATAL EXCEPTION" | grep -q "$APP"; then fail "no crash in the system log"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80 >> "$REPORT"; else pass "no crash in the system log"; fi
 exit $FAILED

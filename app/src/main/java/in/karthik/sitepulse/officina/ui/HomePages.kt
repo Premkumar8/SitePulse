@@ -75,7 +75,7 @@ fun HomePage(d: Desk) {
             { m -> Stat(Icons.Filled.Event, "${jobs.size}", d.t("Appuntamenti oggi", "Appointments today"), stageColor(Stage.BOOKED), m) { d.start("calendar") } }, { m -> Stat(Icons.Filled.CarRepair, "${inside.size}", d.t("Auto in officina", "Cars in the workshop"), stageColor(Stage.REPAIRING), m) { d.start("board") } },
             { m -> Stat(Icons.Filled.Warning, "${late.size}", d.t("Scadenze passate", "Overdue"), bad, m) { d.go("dues/late") } }, { m -> Stat(Icons.Filled.Schedule, "${soon.size}", d.t("In scadenza", "Coming up"), warn, m) { d.go("dues/soon") } },
             { m -> Stat(Icons.Filled.Paid, d.euro(unpaid.sumOf(g::due)), d.t("Da incassare (${unpaid.size})", "Unpaid (${unpaid.size})"), if (unpaid.isEmpty()) good else bad, m) { d.go("unpaid") } }, { m -> Stat(Icons.Filled.HourglassTop, "${g.pendingReplies(d.today)}", d.t("In attesa di risposta", "Awaiting a reply"), warn, m) { d.go("ideas") } },
-            { m -> Stat(Icons.Filled.Garage, if (cap.open == 0) d.t("Chiuso", "Closed") else "${cap.free / 60} h ${cap.free % 60}", d.t("Tempo libero oggi", "Free time today"), good, m) { d.go("book/new") } }, { m -> Stat(Icons.Filled.Favorite, "${g.returning()}", d.t("Clienti tornati", "Returning customers"), good, m) { d.start("clients") } })
+            { m -> Stat(Icons.Filled.Garage, if (cap.open == 0) d.t("Chiuso", "Closed") else hours(cap.free), d.t("Tempo libero oggi", "Free time today"), good, m) { d.go("book/new") } }, { m -> Stat(Icons.Filled.Favorite, "${g.returning()}", d.t("Clienti tornati", "Returning customers"), good, m) { d.start("clients") } })
         cells.chunked(2).forEach { row -> item { Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { c -> c(Modifier.weight(1f).fillMaxHeight()) } } } }
         if (jobs.isNotEmpty()) { item { Head(d.t("Programma di oggi", "Today's schedule"), action = d.t("Agenda", "Calendar")) { d.start("calendar") } }; items(jobs.take(6), key = { j -> j.id }) { j -> JobTile(d, j, false) } }
         if (ideas.isNotEmpty()) { item { Head(d.t("Da fare", "To do"), action = d.t("Tutti (${ideas.size})", "All (${ideas.size})")) { d.go("ideas") } }; items(ideas.take(3), key = { i -> i.key }) { i -> IdeaTile(d, i) } }
@@ -148,7 +148,7 @@ fun CalendarPage(d: Desk) {
 }
 
 @Composable
-private fun Load(d: Desk, day: LocalDate) { val c = d.garage.capacity(day); if (c.open > 0) { LinearProgressIndicator({ (c.booked.toFloat() / c.open).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = if (c.booked >= c.open) bad else MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant); Small(d.t("Occupato ${c.booked / 60} h ${c.booked % 60} su ${c.open / 60} h", "Booked ${c.booked / 60} h ${c.booked % 60} of ${c.open / 60} h")) } else Small(d.t("Chiuso", "Closed")) }
+private fun Load(d: Desk, day: LocalDate) { val c = d.garage.capacity(day); if (c.open == 0) Small(d.t("Chiuso", "Closed")) else if (day >= d.today) { Meter(c.booked.toFloat() / c.open, if (c.booked >= c.open) bad else MaterialTheme.colorScheme.primary); Small(d.t("Occupato ${hours(c.booked)} su ${hours(c.open)}", "Booked ${hours(c.booked)} of ${hours(c.open)}")) } }
 
 /** Chooses a car by typing a name or plate. */
 @Composable

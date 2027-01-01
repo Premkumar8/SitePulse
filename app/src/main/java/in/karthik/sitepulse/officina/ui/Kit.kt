@@ -169,6 +169,10 @@ fun <T> Choices(items: List<T>, selected: T?, name: (T) -> String, modifier: Mod
 fun Ask(title: String, text: String, yes: String, no: String, danger: Boolean = false, close: () -> Unit, content: (@Composable ColumnScope.() -> Unit)? = null, done: () -> Unit) = AlertDialog(close, confirmButton = { TextButton(done) { Text(yes, color = if (danger) bad else MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) } }, dismissButton = { TextButton(close) { Text(no) } }, title = { Text(title) },
     text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { if (text.isNotEmpty()) Text(text); content?.invoke(this) } })
 
+@Composable
+fun Meter(part: Float, color: Color = MaterialTheme.colorScheme.primary) = Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) { Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(color)) }
+fun hours(minutes: Int) = "${minutes / 60} h" + if (minutes % 60 == 0) "" else " ${minutes % 60}"
+
 /** Two bars for each month. The labels and the amounts below are text, so nobody depends on the colours. */
 @Composable
 fun Bars(values: List<Triple<String, Long, Long>>, first: String, second: String, modifier: Modifier = Modifier, selected: Int = values.lastIndex, pick: (Int) -> Unit = {}) {
