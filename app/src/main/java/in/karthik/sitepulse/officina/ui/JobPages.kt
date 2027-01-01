@@ -153,6 +153,7 @@ fun FinishForm(d: Desk, j: Job) {
 private class Draft(line: Line, italian: Boolean) { var text by mutableStateOf(line.text); var qty by mutableStateOf(Texts.amount(line.qty, true).replace(".", "")); var price by mutableStateOf(if (line.price == 0L) "" else Texts.field(line.price)); var vat by mutableStateOf(line.vat); val part = line.part; val partId = line.partId; var cost by mutableStateOf(if (line.cost == 0L) "" else Texts.field(line.cost))
     fun line(): Line? { return Line(text.trim(), Texts.qty(qty) ?: return null, Texts.price(price.ifEmpty { "0" }) ?: return null, vat, part, partId, Texts.price(cost.ifEmpty { "0" }) ?: return null) } }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LineEditor(d: Desk, drafts: androidx.compose.runtime.snapshots.SnapshotStateList<Draft>, discount: String, setDiscount: (String) -> Unit) {
     val g = d.garage; val s = g.settings; val vat = if (s.flatTax) 0 else s.vat; var words by remembered(""); var catalogue by remember { mutableStateOf(false) }; var quick by remember { mutableStateOf(false) }
@@ -165,7 +166,7 @@ private fun LineEditor(d: Desk, drafts: androidx.compose.runtime.snapshots.Snaps
             if (x.part && x.partId.isEmpty()) Field(d.t("Costo d'acquisto (per il margine)", "Purchase price (for the margin)"), x.cost, keys = KeyboardType.Decimal, max = 12) { x.cost = it }
             x.line()?.let { l -> Pair2(d.t("Importo", "Amount"), d.euro(Money.net(l, 0))) } ?: Small(d.t("Controlla quantità e prezzo", "Check quantity and price"), bad)
         } } }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip({ drafts += Draft(Line(d.t("Manodopera", "Labour"), 1_000, s.rate, vat), d.italian) }, { Text(d.t("+ Manodopera", "+ Labour")) }); AssistChip({ catalogue = !catalogue }, { Text(d.t("+ Dal magazzino", "+ From stock")) }); AssistChip({ drafts += Draft(Line("", 1_000, 0, vat, true), d.italian) }, { Text(d.t("+ Altro ricambio", "+ Other part")) }); AssistChip({ quick = true }, { Text(d.t("+ Importo IVA inclusa", "+ Amount with IVA")) })
         }
         if (catalogue) { Field(d.t("Cerca ricambio", "Search part"), words) { words = it }; g.parts.filter { Texts.fold(it.name).contains(Texts.fold(words)) || it.code.contains(words) }.take(6).forEach { p -> Tile(onClick = { drafts += Draft(Line(p.name, 1_000, p.sell, if (s.flatTax) 0 else p.vat, true, p.id, p.buy), d.italian); catalogue = false; words = "" }) { Pair2(p.name, Texts.unit(p.sell, d.italian)); Small(d.t("Disponibili ", "In stock ") + Texts.amount(g.stock(p.id), d.italian)) } } }

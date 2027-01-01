@@ -6,10 +6,10 @@ PART=$1 NEW=$2 OUT=$3 OLD=${4:-} APP=in.karthik.sitepulse FAILED=0
 mkdir -p "$OUT"; REPORT=$OUT/$PART.txt; : > "$REPORT"
 # shellcheck source=device-lib.sh
 . "$(dirname "$0")/device-lib.sh"
-fail() { say "FAIL $1"; FAILED=1; N=$((${N:-0} + 1)); [ "$N" -le 12 ] && { shot "fail-$PART-$N"; dump | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -40 | tr '\n' ' ' > "$OUT/fail-$PART-$N.txt"; }; }
+fail() { say "FAIL $1"; FAILED=1; N=$((${N:-0} + 1)); [ "$N" -le 12 ] && { shot "fail-$PART-$N"; dump | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -40 | tr '\n' ' ' > "$OUT/fail-$PART-$N.txt"; }; [ "$N" -lt 12 ] || { say "STOPPED after 12 failures, because the rest would only follow from them"; exit 1; }; }
 spot() { # the centre of the last place with $1 that is neither under the top bar nor under the system buttons; moves the page a little if needed
-  local i l; for i in 1 2 3 4; do l=$(dump | tr '>' '\n' | grep -F "$1" | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | awk '{x=($1+$3)/2; y=($2+$4)/2; if (y>270 && y<2130 && $4-$2>25) a=int(x)" "int(y); else b=y} END {if (a) print a; else if (b) print "off", int(b)}')
-    case "$l" in off*) if [ "${l#off }" -lt 1000 ]; then adb shell input swipe 540 900 540 1400 300; else adb shell input swipe 540 1500 540 1000 300; fi; sleep 1;; *) echo "$l"; return;; esac; done; }
+  local i l; for i in 1 2 3 4 5 6; do l=$(dump | tr '>' '\n' | grep -F "$1" | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | awk '{x=($1+$3)/2; y=($2+$4)/2; if (y>270 && y<2130 && $4-$2>25) a=int(x)" "int(y); else b=y} END {if (a) print a; else if (b) print "off", int(b)}')
+    case "$l" in off*) if [ "${l#off }" -lt 1000 ]; then adb shell input swipe 540 1000 540 1300 400; else adb shell input swipe 540 1500 540 1200 400; fi; sleep 1;; *) echo "$l"; return;; esac; done; }
 tap() { dump | grep -qF "text=\"$1\"" || find_text "text=\"$1\""; local at; at=$(spot "text=\"$1\""); [ -n "$at" ] || { fail "finds \"$1\" to tap"; return; }
   # shellcheck disable=SC2086
   adb shell input tap $at; sleep 2; }
@@ -26,7 +26,7 @@ has() { find_text "$1"; sees "$1"; }
 missing() { if dump | grep -qF "$1"; then fail "does not show \"$1\""; else pass "does not show \"$1\""; fi; }
 day() { adb shell "date -d @$(($(adb shell date +%s | tr -d '\r') + $1 * 86400)) +${2:-%d/%m/%Y}" | tr -d '\r'; }
 clear_field() { adb shell input keyevent MOVE_END; for _ in $(seq "$1"); do adb shell input keyevent DEL; done; }
-pick() { local i b; for i in 1 2 3 4 5 6; do sleep 2; dump | grep -qF "$1" && break; done; b=$(dump | tr '>' '\n' | grep -F "$1" | head -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p'); [ -n "$b" ] || { fail "the picker of Android offers $1"; back; return; }
+pick() { local i b; for i in 1 2 3 4 5 6; do sleep 2; dump | grep -qF "$1" && break; done; b=$(dump | tr '>' '\n' | grep -F "$1" | grep -vF 'content-desc="Preview' | head -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p'); [ -n "$b" ] || { fail "the picker of Android offers $1"; back; return; }
   # shellcheck disable=SC2086
   set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 5; }
 # The next day on which the workshop is open all day.
@@ -96,7 +96,7 @@ openjob() { workshop; tap "Clienti"; tap "$1"; sleep 1; find_text 'text="Visite'
 openjob "Ugo Prova" "$(day $W) 10:00"; tap "L'auto è arrivata"; sleep 2; tap "Inizia ispezione"; sleep 2; find_text 'text="Diagnosi"'; fill "Diagnosi" "Filtro%ssporco"; tap "Salva note"; sleep 2
 top; find_text 'text="Importi"'; tap "Aggiungi"; sleep 1; tap "+ Manodopera"; sleep 1; find_text 'text="+ Dal magazzino"'; tap "+ Dal magazzino"; tap "Olio motore"; sleep 1; find_text 'text="Totale"'; has "€ 61,00"; shot 48-lines; tap "Salva importi"; sleep 2; has "€ 61,00"
 top; tap "Chiedi approvazione"; sleep 2; tap "Il cliente ha approvato"; sleep 1; sees "€ 61,00 IVA inclusa"; shot 49-approve; tap "Registra"; sleep 2; top; has "Approvato da Ugo Prova"; top; tap "Lavoro finito"; sleep 1; fill "Chilometri oggi" "80000"; tap "Conferma: auto pronta"; sleep 1; sees "erano 90000 km"; tap "OK"; top; tap "80000"; clear_field 5; adb shell input text 91000; sleep 1; back; shot 50-finish; tap "Conferma: auto pronta"; sleep 2
-top; has "Consegnata al cliente"; tap "Crea pro forma"; sleep 3; sees "PRO 2"; has "Documento interno" || true; shot 51-proforma; workshop; tap "Lavori"; tap "Ugo Prova"; sleep 1; tap "Consegnata al cliente"; sleep 2; sees "Restano da pagare € 61,00"
+top; has "Consegnata al cliente"; tap "Crea pro forma"; sleep 3; sees "PRO 2"; has "Emetti nota di credito"; shot 51-proforma; workshop; tap "Lavori"; tap "Ugo Prova"; sleep 1; tap "Consegnata al cliente"; sleep 2; sees "Restano da pagare € 61,00"
 find_text 'text="Registra pagamento"'; tap "Registra pagamento"; sleep 1; tap "61,00"; clear_field 6; adb shell input text "20"; sleep 1; back; tap "Continua"; sleep 1; sees "€ 20,00"; shot 52-pay; tap "Sì, registra"; sleep 2; has "€ 41,00"; find_text 'text="Registra pagamento"'; tap "Registra pagamento"; sleep 1; tap "Carta"; tap "Continua"; tap "Sì, registra"; sleep 2; top; has "Consegnata e pagata."; shot 53-paid
 workshop; TOTAL=$(((BEFORE + 6100) / 100)),$(printf %02d $(((BEFORE + 6100) % 100))); sees "€ $TOTAL"; tap "Altro"; tap "Magazzino"; tap "Olio motore"; sleep 1; has "Movimenti"; find_text "GB120AZ"; if dump | grep -qF 'text="-1"'; then pass "one part left the stock"; else fail "one part left the stock"; fi; shot 54-moves
 
