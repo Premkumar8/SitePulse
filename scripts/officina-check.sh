@@ -61,7 +61,7 @@ missing "Vecchio"; top; tap "Gestisci"; tap "Giro guidato"; sleep 2; sees "1/8";
 workshop; tap "Gestisci"; tap "Simula il promemoria del mattino"; sleep 1; sees "scadenz"; shot 14-reminder; tap "OK"
 workshop; tap "Agenda"; sleep 1; shot 15-day; tap "Settimana"; shot 16-week; tap "Mese"; shot 17-month
 tap "Lavori"; shot 18-board; has "Mario Bianchi"; tap "Mario Bianchi"; sleep 1; sees "In riparazione"; shot 19-job; find_text "Totale"; shot 20-job-amounts; find_text 'text="Scheda in PDF"'; tap "Scheda in PDF"; sleep 3; shot 21-job-pdf; tap "Condividi PDF"; sees "qui non viene inviato"; tap "OK"
-workshop; tap "Altro"; tap "Preventivi e documenti"; sleep 1; sees "PREV"; shot 22-documents; find_text "PREV"; adb shell input tap 400 900; sleep 3; shot 23-document
+workshop; tap "Altro"; tap "Preventivi e documenti"; sleep 1; sees "PREV"; shot 22-documents; tap "$(dump | grep -oE "PREV 20[0-9]{2}/[0-9]{4}" | head -1)"; sleep 3; sees "Il cliente ha accettato"; find_text "content-desc=\"Anteprima\""; shot 23-document
 workshop; tap "Altro"; tap "Conti"; sleep 1; has "Risultato"; shot 24-money; find_text "Cosa dicono i tuoi dati"; shot 25-insights
 workshop; tap "Altro"; tap "Magazzino"; sleep 1; sees "Da riordinare"; shot 26-stock; tap "Ordini"; sees "ORD"; shot 27-orders
 workshop; tap "Altro"; tap "Clienti da seguire"; sleep 1; sees "Prepara messaggio"; shot 28-ideas; tap "Prepara messaggio"; sleep 1; sees "Buongiorno"; shot 29-message; tap "Apri in WhatsApp"; sleep 1; sees "solo simulato"; tap "OK"
@@ -73,7 +73,7 @@ workshop; tap "Gestisci"; tap "Ricomincia da capo"; sleep 12; sees "Autofficina 
 fi
 if [ "$PART" = work ]; then
 say "--- settings"
-workshop; tap "Altro"; tap "La mia officina"; fill "Nome dell'officina" "Officina%sProva"; fill "Partita IVA" "12345678901"; tap "Salva impostazioni"; sleep 1; sees "Partita IVA non è valida"; tap "OK"; top; find_text 'text="12345678901"'; tap "12345678901"; clear_field 1; adb shell input text 3; sleep 1; back
+workshop; tap "Altro"; tap "La mia officina"; fill "Nome dell'officina" "Officina%sProva"; fill "Partita IVA" "12345678901"; tap "Salva impostazioni"; sleep 1; sees "Partita IVA non è valida"; tap "OK"; top; find_text 'text="IBAN"'; tap "12345678901"; clear_field 1; adb shell input text 3; sleep 1; back
 find_text 'text="Meccanici"'; tap "Aggiungi"; fill "Nome" "Luca"; shot 40-settings; tap "Salva impostazioni"; sleep 2; tap "Oggi"; sees "Officina Prova"
 
 say "--- customer, vehicle, plate from a picture"
