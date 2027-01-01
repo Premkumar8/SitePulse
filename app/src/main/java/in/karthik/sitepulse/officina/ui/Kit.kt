@@ -42,6 +42,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -105,7 +106,7 @@ fun PlateTag(plate: String, modifier: Modifier = Modifier, big: Boolean = false)
     Row(modifier.height(h).clip(shape).background(Color.White).border(1.dp, Color(0xFF9AA5AE), shape), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(if (big) 12.dp else 7.dp).fillMaxHeight().background(Color(0xFF1B3F94)))
         val shown = if (Regex("[A-Z]{2}[0-9]{3}[A-Z]{2}").matches(plate)) "${plate.take(2)} ${plate.substring(2, 5)} ${plate.takeLast(2)}" else plate
-        Text(shown, Modifier.padding(horizontal = if (big) 12.dp else 6.dp).semantics { contentDescription = plate }, color = Color(0xFF15181B), fontFamily = Narrow, fontWeight = FontWeight.Bold, fontSize = if (big) 24.sp else 14.sp, letterSpacing = 1.sp, maxLines = 1)
+        Text(shown, Modifier.padding(horizontal = if (big) 12.dp else 6.dp).semantics { contentDescription = plate }, color = Color(0xFF15181B), fontFamily = Narrow, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 24.dp else 14.dp).toSp() }, letterSpacing = with(LocalDensity.current) { 1.dp.toSp() }, maxLines = 1)
         Box(Modifier.width(if (big) 12.dp else 7.dp).fillMaxHeight().background(Color(0xFF1B3F94)))
     }
 }

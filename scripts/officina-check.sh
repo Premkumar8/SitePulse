@@ -8,7 +8,7 @@ mkdir -p "$OUT"; REPORT=$OUT/$PART.txt; : > "$REPORT"
 . "$(dirname "$0")/device-lib.sh"
 fail() { say "FAIL $1"; FAILED=1; N=$((${N:-0} + 1)); [ "$N" -le 12 ] && { shot "fail-$PART-$N"; dump | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -40 | tr '\n' ' ' > "$OUT/fail-$PART-$N.txt"; }; }
 spot() { # the centre of the last place with $1 that is neither under the top bar nor under the system buttons; moves the page a little if needed
-  local i l; for i in 1 2 3 4; do l=$(dump | tr '>' '\n' | grep -F "$1" | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | awk '{x=($1+$3)/2; y=($2+$4)/2; if (y>330 && y<2130 && $4-$2>25) a=int(x)" "int(y); else b=y} END {if (a) print a; else if (b) print "off", int(b)}')
+  local i l; for i in 1 2 3 4; do l=$(dump | tr '>' '\n' | grep -F "$1" | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | awk '{x=($1+$3)/2; y=($2+$4)/2; if (y>270 && y<2130 && $4-$2>25) a=int(x)" "int(y); else b=y} END {if (a) print a; else if (b) print "off", int(b)}')
     case "$l" in off*) if [ "${l#off }" -lt 1000 ]; then adb shell input swipe 540 900 540 1400 300; else adb shell input swipe 540 1500 540 1000 300; fi; sleep 1;; *) echo "$l"; return;; esac; done; }
 tap() { dump | grep -qF "text=\"$1\"" || find_text "text=\"$1\""; local at; at=$(spot "text=\"$1\""); [ -n "$at" ] || { fail "finds \"$1\" to tap"; return; }
   # shellcheck disable=SC2086

@@ -198,7 +198,7 @@ private fun Frame(d: Desk, nav: List<String>) {
         bottomBar = {
             if (main) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 listOf(Triple("home", d.t("Oggi", "Today"), Icons.Filled.Speed), Triple("calendar", d.t("Agenda", "Calendar"), Icons.Filled.CalendarMonth), Triple("board", d.t("Lavori", "Jobs"), Icons.Filled.CarRepair), Triple("clients", d.t("Clienti", "Customers"), Icons.Filled.Groups), Triple("more", d.t("Altro", "More"), Icons.Filled.Apps)).forEach { (p, name, icon) ->
-                    NavigationBarItem(page == p, { d.start(p) }, { Icon(icon, null) }, label = { Text(name, maxLines = 1, softWrap = false, fontSize = 12.sp) })
+                    NavigationBarItem(page == p, { d.start(p) }, { Icon(icon, null) }, label = { val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale; Text(name, maxLines = 1, softWrap = false, fontSize = (12f * minOf(scale, 1.1f) / scale).sp, letterSpacing = 0.sp) })
                 }
             }
         },
