@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The workshop from the first customer to the paid bill on an emulator, with invented people. With BUILD_87 it starts from that version.
-# Usage: officina-check.sh NEW_APK OUTPUT_DIR [BUILD_87_APK]     (needs an emulator image that allows adb root)
+# Usage: officina-check.sh PART NEW_APK OUTPUT_DIR [BUILD_87_APK]     PART is demo, work or look.     (needs an emulator image that allows adb root)
 set -u
-NEW=$1 OUT=$2 OLD=${3:-} APP=in.karthik.sitepulse FAILED=0
-mkdir -p "$OUT"; REPORT=$OUT/officina.txt; : > "$REPORT"
+PART=$1 NEW=$2 OUT=$3 OLD=${4:-} APP=in.karthik.sitepulse FAILED=0
+mkdir -p "$OUT"; REPORT=$OUT/$PART.txt; : > "$REPORT"
 # shellcheck source=device-lib.sh
 . "$(dirname "$0")/device-lib.sh"
-fail() { say "FAIL $1"; FAILED=1; N=$((${N:-0} + 1)); [ "$N" -le 12 ] && { shot "fail-$N"; dump | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -40 | tr '\n' ' ' > "$OUT/fail-$N.txt"; }; }
+fail() { say "FAIL $1"; FAILED=1; N=$((${N:-0} + 1)); [ "$N" -le 12 ] && { shot "fail-$PART-$N"; dump | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -40 | tr '\n' ' ' > "$OUT/fail-$PART-$N.txt"; }; }
 back() { adb shell input keyevent BACK; sleep 1; }
 top() { for _ in 1 2 3 4; do adb shell input swipe 540 700 540 1900 120; done; sleep 1; }
 fill() { tap "$1"; adb shell input text "$2"; sleep 1; back; }
@@ -49,6 +49,7 @@ if [ -n "$OLD" ]; then
   BEFORE=8050
 else adb install "$NEW" >/dev/null; start 8; BEFORE=0; fi
 
+if [ "$PART" = demo ]; then
 say "--- demo workshop"
 workshop; tap "Altro"; tap "Officina demo"; tap "Avvia la demo"; sleep 12; sees "Autofficina Demo Levante"; sees "DEMO • dati inventati"; sees "Incassato oggi"; shot 10-dashboard; find_text "Programma di oggi"; shot 11-dashboard-2; find_text "Ultimi 6 mesi"; shot 12-dashboard-3
 missing "Vecchio"; top; tap "Gestisci"; tap "Giro guidato"; sleep 2; sees "1/8"; shot 13-tour; for n in 2 3 4 5 6 7 8; do tap "Avanti"; sleep 2; sees "$n/8"; shot "13-tour-$n"; done; tap "Fine"; sleep 2; sees "La tua officina, in tasca"; shot 14-slide-1; tap "Avanti ›"; shot 14-slide-2; tap "Avanti ›"; tap "Avanti ›"; tap "Avanti ›"; shot 14-slide-5
@@ -63,6 +64,8 @@ ask "Quanto%sho%sguadagnato%squesto%smese"; sees "Incassato questo mese"; shot 3
 ask "Prepara%sun%spreventivo%sper%sil%scambio%solio"; sees "Apri preventivo"; tap "Apri preventivo"; sleep 1; has "Cambio olio"; shot 32-quote-form
 workshop; tap "Gestisci"; tap "Ricomincia da capo"; sleep 12; sees "Autofficina Demo Levante"; tap "Gestisci"; tap "Esci dalla demo"; sleep 4; missing "DEMO"; tap "Clienti"; missing "Mario Bianchi"; [ -z "$OLD" ] || sees "Vecchio Cliente"
 
+fi
+if [ "$PART" = work ]; then
 say "--- settings"
 workshop; tap "Altro"; tap "La mia officina"; fill "Nome dell'officina" "Officina%sProva"; fill "Partita IVA" "12345678901"; tap "Salva impostazioni"; sleep 1; sees "Partita IVA non è valida"; tap "OK"; top; find_text 'text="12345678901"'; tap "12345678901"; clear_field 1; adb shell input text 3; sleep 1; back
 find_text 'text="Meccanici"'; tap "Aggiungi"; fill "Nome" "Luca"; shot 40-settings; tap "Salva impostazioni"; sleep 2; tap "Oggi"; sees "Officina Prova"
@@ -119,9 +122,13 @@ adb shell input keyevent HOME; sleep 2; adb shell am kill $APP; sleep 2; adb she
 NOTES=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep -A60 "pkg=$APP"); LINE=$(grep -oE "android.text=String \([^)]*(scadenz|ricamb|promemoria)[^)]*\)" <<<"$NOTES" | head -1); if [ -n "$LINE" ]; then pass "the reminder arrives without opening the app: $LINE"; else fail "the reminder arrives without opening the app"; fi
 if grep -qE "Ugo|Ada|GB120AZ|Prova" <<<"$NOTES"; then fail "the reminder names nobody"; else pass "the reminder names nobody"; fi
 
+fi
+if [ "$PART" = look ]; then
+workshop; tap "Altro"; tap "Officina demo"; tap "Avvia la demo"; sleep 15
 say "--- English, light and dark, small screen, large text"
 workshop; tap "Altro"; tap "La mia officina"; tap "English"; sleep 2; sees "My workshop"; tap "Dark"; sleep 2; shot 70-dark-settings; back; tap "Today"; sees "Received today"; shot 71-dark-home; tap "Jobs"; shot 72-dark-jobs; workshop; tap "More"; tap "My workshop"; tap "Light"; sleep 2; back; tap "Today"; shot 73-light-home
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; adb shell am force-stop $APP; start 6; shot 74-small-sitepulse; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 2
 for _ in 1 2 3 4 5 6; do dump | grep -qF 'text="Officina"' && break; adb shell input swipe 360 1000 360 500 300; sleep 1; done; tap "Officina"; sleep 4; sees "Received today"; shot 75-small-home; tap "Calendar"; shot 76-small-calendar; tap "Customers"; shot 77-small-customers; adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+fi
 if adb logcat -d | grep -A3 "FATAL EXCEPTION" | grep -q "$APP"; then fail "no crash in the system log"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80 >> "$REPORT"; else pass "no crash in the system log"; fi
 exit $FAILED

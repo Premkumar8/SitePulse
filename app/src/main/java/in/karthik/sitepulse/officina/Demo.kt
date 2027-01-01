@@ -37,17 +37,17 @@ object Demo {
         val issues = mapOf(Work.REPAIR to "Rumore dall'avantreno sulle buche", Work.DIAGNOSIS to "Spia motore accesa", Work.BRAKES to "Freni che fischiano", Work.BATTERY to "Al mattino fatica a partire")
         fun used(j: Job) = j.lines.filter { it.partId.isNotEmpty() }.forEach { moves += Move("mj${moves.size}", it.partId, -it.qty, "${j.readyOn}T17:00", Why.JOB, j.id) }
 
-        // A year of finished work: two or three cars on most working days of each fourth day.
+        // A year of finished work: one to three cars on every working day.
         var n = 0
         for (back in 364 downTo 1) {
-            val day = today.minusDays(back.toLong()); if (day.dayOfWeek.value == 7 || back % 3 != 0 && r.nextInt(5) != 0) continue
-            repeat(1 + r.nextInt(2)) { k ->
+            val day = today.minusDays(back.toLong()); if (day.dayOfWeek.value == 7) continue
+            repeat(if (day.dayOfWeek.value == 6) 1 else 1 + r.nextInt(3)) { k ->
                 // Some customers have not come for a long time, so the retention page has something to show.
-                val i = (n * 7 + k * 3) % 20; n++
+                val i = r.nextInt(20); n++
                 if (owner(i) in setOf(9, 11, 13) && back < 200) return@repeat
-                val w = works[(n * 3 + i) % works.size]; val id = "j${jobs.size}"
-                val late = back < 45 && jobs.size % 14 == 0
-                val j = Job(id, "a$i", w, "${day.atTime(9 + k * 3, 0)}", w.minutes.coerceAtLeast(15), if (late) Stage.DELIVERED else Stage.PAID, issues[w].orEmpty(), if (w == Work.REPAIR) "Gioco ai tiranti, sostituiti e registrati" else "", mechanic = mechanics[n % 3].id, km = cars[i].km - back * 30L, lines = lines(w), readyOn = "$day", deliveredOn = "$day")
+                val w = works[r.nextInt(works.size)]; val id = "j${jobs.size}"
+                val late = back in 6..60 && jobs.size % 16 == 0
+                val j = Job(id, "a$i", w, "${day.atTime(if (day.dayOfWeek.value == 6) 9 else 9 + k * 3, 0)}", w.minutes.coerceAtLeast(15), if (late) Stage.DELIVERED else Stage.PAID, issues[w].orEmpty(), if (w == Work.REPAIR) "Gioco ai tiranti, sostituiti e registrati" else "", mechanic = mechanics[n % 3].id, km = cars[i].km - back * 30L, lines = lines(w), readyOn = "$day", deliveredOn = "$day")
                 jobs += j; used(j)
                 val total = Money.totals(j.lines).gross
                 docs += Doc("d${docs.size}", DocKind.INVOICE, day.year, seq("PRO", day.year), "$day", "c${owner(i)}", "a$i", id, j.lines, until = "${day.plusDays(if (late) 5 else 30)}", customer = clients[owner(i)].let { it.name + "\n" + it.address }, car = cars[i].title, company = Garage(settings = settings).company(), note = settings.invoiceNote)
@@ -56,8 +56,8 @@ object Demo {
             }
         }
         for (m in 12 downTo 0) { val d = today.minusMonths(m.toLong()).withDayOfMonth(1); if (d < today || m > 0) {
-            expenses += Expense("e${expenses.size}", "$d", 95_000, 17_131, Spend.RENT, "Affitto officina", "", Method.BANK, "$d"); expenses += Expense("e${expenses.size}", "$d", 21_000L + m * 700, 3_787, Spend.ENERGY, "Energia elettrica", "", Method.BANK, if (m == 0) "" else "$d")
-            expenses += Expense("e${expenses.size}", "$d", 78_000L + m % 4 * 9_000, 14_066, Spend.PARTS, "Ricambi", "s1", Method.BANK, if (m == 0) "" else "$d") } }
+            expenses += Expense("e${expenses.size}", "$d", 95_000, 17_131, Spend.RENT, "Affitto officina", "", Method.BANK, "$d"); expenses += Expense("e${expenses.size}", "$d", 260_000, 0, Spend.WAGES, "Stipendi", "", Method.BANK, "$d"); expenses += Expense("e${expenses.size}", "$d", 21_000L + m * 700, 3_787, Spend.ENERGY, "Energia elettrica", "", Method.BANK, if (m == 0) "" else "$d")
+            expenses += Expense("e${expenses.size}", "$d", 178_000L + m % 4 * 9_000, 32_098, Spend.PARTS, "Ricambi", "s1", Method.BANK, if (m == 0) "" else "$d") } }
         // What is on the shelf today decides the opening stock.
         parts.forEachIndexed { i, p -> moves.add(i, Move("ms$i", p.id, (PARTS[i][5] as Long) * 1_000 - moves.filter { it.partId == p.id }.sumOf { it.qty }, "${today.minusMonths(13)}T08:00", Why.START)) }
 
