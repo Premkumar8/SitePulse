@@ -1,0 +1,62 @@
+# Test only: no release, no signing key, no deployment. This branch must not be merged, because it deliberately has no other workflow.
+name: Test the garage end to end
+
+on:
+  push:
+    branches: ['test/officina-android']
+
+permissions:
+  contents: read
+
+env:
+  BASE: https://github.com/Premkumar8/SitePulse/releases/download
+  OLD_SHA256: 81370b31d039860d542b86f2606195921ea0e85aa96c4efc8fb36e0081fec313
+  NEW_BUILD: build-87
+  NEW_SHA256: 7e147449d18c129accef6066257d84d6b1c454d469680c74ca6287c164f1ae18
+
+jobs:
+  garage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Get the signed builds and check them
+        run: |
+          curl -fsSL --retry 3 -o old.apk "$BASE/build-86/app-release.apk"; curl -fsSL --retry 3 -o new.apk "$BASE/$NEW_BUILD/app-release.apk"
+          printf '%s  old.apk\n%s  new.apk\n' "$OLD_SHA256" "$NEW_SHA256" | sha256sum -c
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: ./scripts/garage-check.sh old.apk new.apk garage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: garage, path: garage }
+
+  record:
+    needs: [garage]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: report }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd report
+          { echo "commit: $GITHUB_SHA"; echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; echo "apk: $NEW_BUILD $NEW_SHA256"; echo "garage: ${{ needs.garage.result }}"; } | tee result.txt
+          git init -q -b ci-garage
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Garage end to end"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-garage
