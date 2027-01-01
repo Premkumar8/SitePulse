@@ -142,7 +142,7 @@ fun FinishForm(d: Desk, j: Job) {
 
 /** One line while it is being typed. */
 private class Draft(line: Line, italian: Boolean) { var text by mutableStateOf(line.text); var qty by mutableStateOf(Texts.amount(line.qty, true).replace(".", "")); var price by mutableStateOf(if (line.price == 0L) "" else Texts.field(line.price)); var vat by mutableStateOf(line.vat); val part = line.part; val partId = line.partId; var cost by mutableStateOf(if (line.cost == 0L) "" else Texts.field(line.cost))
-    fun line(): Line? = Line(text.trim(), Texts.qty(qty) ?: return null, Texts.price(price.ifEmpty { "0" }) ?: return null, vat, part, partId, Texts.price(cost.ifEmpty { "0" }) ?: return null) }
+    fun line(): Line? { return Line(text.trim(), Texts.qty(qty) ?: return null, Texts.price(price.ifEmpty { "0" }) ?: return null, vat, part, partId, Texts.price(cost.ifEmpty { "0" }) ?: return null) } }
 
 @Composable
 private fun LineEditor(d: Desk, drafts: androidx.compose.runtime.snapshots.SnapshotStateList<Draft>, discount: String, setDiscount: (String) -> Unit) {
@@ -205,7 +205,8 @@ fun DocsPage(d: Desk) { var kind by rememberSaveable { mutableStateOf<DocKind?>(
 @Composable
 fun DocPage(d: Desk, x: Doc) {
     val g = d.garage; val pages = remember(x, g) { Papers.images { d.papers().doc(x, it) } }; var accept by remember { mutableStateOf(false) }; var credit by remember { mutableStateOf(false) }; var official by remembered(x.official); val file = "${x.number.replace(Regex("[ /]"), "-")}.pdf"; val a = g.cars.firstOrNull { it.id == x.carId }
-    fun pdf() = Papers.pdf { d.papers().doc(x, it) }; fun sent() { if (!x.sent && !d.demo) d.save { it.sentDoc(x.id) } }
+    fun pdf() = Papers.pdf { d.papers().doc(x, it) }
+    fun sent() { if (!x.sent && !d.demo) d.save { it.sentDoc(x.id) } }
     Sheet {
         item { DocTile(d, x) }
         if (x.kind == DocKind.QUOTE && x.state == DocState.OPEN) item { Button({ accept = true }, Modifier.fillMaxWidth()) { Text(d.t("Il cliente ha accettato", "The customer accepted")) }; Row { TextButton({ d.go("draft/${Mail.QUOTE}/${x.clientId}/${x.carId}//${x.id}") }) { Text(d.t("Chiedi risposta su WhatsApp", "Ask for an answer on WhatsApp")) }; TextButton({ d.save { it.rejectQuote(x.id) } }) { Text(d.t("Rifiutato", "Rejected"), color = bad) } } }

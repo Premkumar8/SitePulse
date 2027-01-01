@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import `in`.karthik.sitepulse.officina.*
+import `in`.karthik.sitepulse.officina.Retention
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth

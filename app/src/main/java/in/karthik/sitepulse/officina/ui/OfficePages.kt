@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import `in`.karthik.sitepulse.officina.*
+import `in`.karthik.sitepulse.officina.Retention
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -100,8 +101,11 @@ fun IdeasPage(d: Desk) { val ideas = Retention.ideas(d.garage, d.now); var mail 
 /** draft/mail/client/car/job/doc/work. The text can be changed, and nothing leaves the phone before the person sends it in WhatsApp. */
 @Composable
 fun DraftPage(d: Desk, p: List<String>) {
-    val g = d.garage; fun x(n: Int) = p.getOrElse(n) { "" }; val c = g.clients.firstOrNull { it.id == x(2) } ?: return; val car = g.cars.firstOrNull { it.id == x(3) }; val job = g.jobs.firstOrNull { it.id == x(4) }; val doc = g.docs.firstOrNull { it.id == x(5) }; val work = Work.entries.firstOrNull { it.name == x(6) }
-    var mail by rememberSaveable { mutableStateOf(Mail.entries.firstOrNull { it.name == x(1) } ?: if (job == null) Mail.FEEDBACK else Mail.READY) }; fun make() = try { Templates.write(mail, g, c, car, job, doc, work) } catch (e: Refused) { "" }; var text by rememberSaveable(mail) { mutableStateOf(make()) }; val why = try { Templates.write(mail, g, c, car, job, doc, work); null } catch (e: Refused) { e }; val id = rememberSaveable { Texts.id() }; var opened by rememberedFlag(false)
+    val g = d.garage; fun x(n: Int) = p.getOrElse(n) { "" }
+    val c = g.clients.firstOrNull { it.id == x(2) } ?: return; val car = g.cars.firstOrNull { it.id == x(3) }; val job = g.jobs.firstOrNull { it.id == x(4) }; val doc = g.docs.firstOrNull { it.id == x(5) }; val work = Work.entries.firstOrNull { it.name == x(6) }
+    var mail by rememberSaveable { mutableStateOf(Mail.entries.firstOrNull { it.name == x(1) } ?: if (job == null) Mail.FEEDBACK else Mail.READY) }; 
+    fun make() = try { Templates.write(mail, g, c, car, job, doc, work) } catch (e: Refused) { "" }
+    var text by rememberSaveable(mail) { mutableStateOf(make()) }; val why = try { Templates.write(mail, g, c, car, job, doc, work); null } catch (e: Refused) { e }; val id = rememberSaveable { Texts.id() }; var opened by rememberedFlag(false)
     val open = Regex("\\[[^]]+]").containsMatchIn(text)
     Sheet {
         item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Strong(c.name, Modifier.weight(1f)); car?.let { PlateTag(it.plate) } } }
