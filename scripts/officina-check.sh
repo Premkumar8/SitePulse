@@ -137,5 +137,23 @@ tap() { local at; at=$(spot2 "text=\"$1\""); [ -n "$at" ] || { fail "finds \"$1\
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; adb shell am force-stop $APP; start 6; shot 74-small-sitepulse; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 2
 for _ in 1 2 3 4 5 6; do dump | grep -qF 'text="Officina"' && break; adb shell input swipe 360 850 360 350 300; sleep 1; done; tap "Officina"; sleep 4; sees "Received today"; shot 75-small-home; tap "Calendar"; shot 76-small-calendar; tap "Customers"; shot 77-small-customers; adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
 fi
+if [ "$PART" = guard ]; then
+say "--- logo and photo"
+workshop; tap "Altro"; tap "La mia officina"; fill "Nome dell'officina" "Officina%sSicura"; tap "Logo"; pick plate.png; sleep 2; shot 80-logo; sees "Togli logo"; tap "Salva impostazioni"; sleep 2
+workshop; add "Cliente"; fill "Nome e cognome o azienda" "Ivo%sSicuro"; tap "Salva e aggiungi l'auto"; sleep 2; fill "Targa" "DD111EE"; tap "Salva veicolo"; sleep 2; find_text 'text="Aggiungi foto"'; tap "Aggiungi foto"; tap "Galleria"; pick code.png; sleep 3; find_text 'content-desc="Foto del veicolo"'; if dump | grep -qF 'content-desc="Foto del veicolo"'; then pass "the photo is shown"; else fail "the photo is shown"; fi; shot 81-photo
+F=$(adb shell "ls /data/data/$APP/files/garage" | tr -d '\r' | wc -l); if [ "$F" -ge 2 ]; then pass "logo and photo are stored ($F files)"; else fail "logo and photo are stored ($F files)"; fi
+if adb shell "cat /data/data/$APP/files/garage/*" | grep -qaE "PNG|JFIF"; then fail "the pictures are encrypted"; else pass "the pictures are encrypted"; fi
+workshop; add "Auto arrivata ora"; fill "Cliente o targa" "Ivo"; tap "Ivo Sicuro"; tap "Apri scheda lavoro"; sleep 2; find_text 'text="Scheda in PDF"'; tap "Scheda in PDF"; sleep 3; shot 82-pdf-with-logo
+say "--- a damaged database"
+run_jobs() { local j; for j in $(adb shell dumpsys jobscheduler | tr -d '\r' | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ $APP/" | grep -oE "/[0-9]+:" | tr -d '/:' | sort -u); do adb shell cmd jobscheduler run -f $APP "$j" >/dev/null 2>&1; done; sleep 40; }
+adb shell input keyevent HOME; adb shell settings put global auto_time 0; adb shell "date $(date -u -d "+1 day" +%m%d1000%Y)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; sleep 5; run_jobs; C=$(adb shell "ls /data/data/$APP/files/garage-safe" | tr -d '\r' | head -1); if [ -n "$C" ]; then pass "the phone made its own copy: $C"; else fail "the phone made its own copy"; fi
+if adb shell "cat /data/data/$APP/files/garage-safe/*" | grep -qa "Sicuro" || [ -z "$C" ]; then fail "the copy is encrypted"; else pass "the copy is encrypted"; fi
+adb shell am force-stop $APP; adb shell "rm -f /data/data/$APP/databases/garage.db-wal /data/data/$APP/databases/garage.db-shm /data/data/$APP/databases/garage.db-journal; yes broken | dd of=/data/data/$APP/databases/garage.db bs=1024 count=40 conv=notrunc" 2>/dev/null
+workshop; sees "L'archivio non si apre"; shot 83-damaged; tap "$(day 0)"; sleep 1; tap "Ripristina"; sleep 5; sees "Officina Sicura"; tap "Clienti"; sees "Ivo Sicuro"; shot 84-rescued
+if adb shell ls /data/data/$APP/databases/ | grep -q "garage.db.damaged"; then pass "the damaged file is kept"; else fail "the damaged file is kept"; fi
+say "--- lock"
+adb shell locksettings set-pin 1234 >/dev/null; workshop; tap "Altro"; tap "La mia officina"; find_text "Chiedi impronta"; tap "Chiedi impronta o PIN del telefono"; sleep 1; adb shell am force-stop $APP; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 1; adb shell input text 1234; adb shell input keyevent ENTER; sleep 2; start 5; top; tap "Officina"; sleep 4; shot 85-lock; if dump | grep -qF "Ivo Sicuro" || dump | grep -qF "Incassato oggi"; then fail "the workshop stays closed without the PIN"; else pass "the workshop stays closed without the PIN"; fi
+adb shell input text 1234; adb shell input keyevent ENTER; sleep 4; sees "Officina Sicura"; adb shell locksettings clear --old 1234 >/dev/null
+fi
 if adb logcat -d | grep -A3 "FATAL EXCEPTION" | grep -q "$APP"; then fail "no crash in the system log"; adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80 >> "$REPORT"; else pass "no crash in the system log"; fi
 exit $FAILED
