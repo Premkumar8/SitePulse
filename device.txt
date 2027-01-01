@@ -1,0 +1,82 @@
+PASS previous release opens
+PASS update installs over the previous release
+before:     versionCode=24 minSdk=28 targetSdk=35
+after:     versionCode=88 minSdk=28 targetSdk=35
+PASS updated app opens
+PASS shows "Amutha Surabi"
+PASS shows "Domains and certificates"
+PASS shows "Connect the backend"
+PASS shows "Text that must be on the page"
+incidents seen: Incidents|No incidents yet. One opens when a failure is confirmed by two checks.|
+PASS shows "websites are working"
+PASS shows "watchdog last ran"
+PASS shows "Continue there"
+PASS shows "Pause all agents"
+PASS shows the domain panel: Renew before 6 September 2027, in 247 days
+PASS shows "First content visible"
+speed: First content visible: 2.5 s, needs work|This phone's browser did not report when the main content was visible.|Completely loaded after 2.0 s, 19 files|
+PASS shows "Without it: The whole website"
+PASS security check answers: No serious problem visible in this page
+PASS shows "Name, such as Dinner menu opens"
+PASS runs a visitor test: Passed 1 Jan 22:56, 0 s
+market research: OpenStreetMap did not answer
+PASS explains that OpenStreetMap did not answer
+PASS shows "Connect your system"
+PASS shows "Address of the dashboard"
+PASS shows "What to do next"
+PASS shows "Planned posts need your cloud backend"
+PASS shows "too few to compare channels"
+PASS shows "Research a city"
+PASS shows "of 100"
+PASS shows "Restaurant QR Menu Software"
+PASS shows "Planned, not in any advertisement"
+PASS shows "Share PNG"
+PASS shows "Where you post"
+PASS shows "Let somebody who speaks"
+PASS shows "Prepare campaign"
+PASS shows "Design a poster for this"
+PASS shows "The customer allowed me to use their name"
+PASS shows "slides, written from your software"
+PASS makes a video: Video ready: 30 s, 720×1280, 11095 KB, without sound.
+PASS shows "Share PDF"
+PASS shows "News, one per line"
+PASS shows "Phone with country code"
+PASS shows "Database compute this month"
+PASS shows "Everything works without AI"
+PASS shows "Background checks"
+PASS shows "Schedule: active"
+PASS shows "All sites"
+PASS shows "Break the menu"
+PASS shows "Restaurant menu unavailable"
+PASS shows "What helped: The free database"
+PASS shows "Do this first"
+PASS demo hides real websites
+PASS shows "also notifications that appear"
+PASS nothing is recorded without consent
+PASS recording shows its notification
+PASS records the guided demo: Recording ready: 22 seconds, 1.4 MB
+PASS offers to share the recording
+PASS the recording is a real MP4
+PASS leaving the app ends the recording
+PASS shows "Recording ready"
+PASS shows "Record this demo"
+PASS shows "websites are working"
+PASS shows "From the checks of this phone"
+PASS shows "Save a backup"
+PASS shows "Quiet hours"
+PASS explains GitHub's hourly limit
+PASS shows "Pairing code"
+PASS a background job is registered with Android
+PASS background check ran
+PASS shows "மேலும்"
+PASS shows "அனைத்தையும் சரிபார்"
+PASS shows "Controlla tutto"
+PASS shows "Language"
+PASS shows "Keep history for"
+PASS works with large text
+PASS Android offers the home screen widget
+widget:   [8] provider ProviderId{user:0, app:10105, cmp:ComponentInfo{in.karthik.sitepulse/in.karthik.sitepulse.work.StatusWidget}}
+PASS opens again after being closed
+PASS no crash in the system log
+commit: 103ef8c55775b4df232df34b36626d2fdadd9b87
+status: success
