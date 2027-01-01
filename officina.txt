@@ -1,0 +1,99 @@
+Android 12, next working day: 04/01/2027
+PASS real websites are blocked on the test phone
+--- demo workshop
+PASS shows "Autofficina Demo Levante"
+PASS shows "DEMO • dati inventati"
+PASS shows "Incassato oggi"
+PASS does not show "Vecchio"
+PASS shows "1/8"
+PASS shows "2/8"
+PASS shows "3/8"
+PASS shows "4/8"
+PASS shows "5/8"
+PASS shows "6/8"
+PASS shows "7/8"
+PASS shows "8/8"
+PASS shows "La tua officina, in tasca"
+FAIL shows "Mario Bianchi"
+FAIL shows "In riparazione"
+PASS shows "qui non viene inviato"
+PASS shows "PREV"
+PASS shows "Risultato"
+PASS shows "Da riordinare"
+PASS shows "ORD"
+PASS shows "Prepara messaggio"
+FAIL shows "Buongiorno"
+FAIL finds "Apri in WhatsApp" to tap
+FAIL shows "solo simulato"
+FAIL finds "OK" to tap
+PASS shows "Incassato questo mese"
+PASS shows "appuntament"
+PASS shows "da incassare"
+PASS shows "Apri preventivo"
+PASS shows "Cambio olio"
+PASS shows "Autofficina Demo Levante"
+PASS does not show "DEMO"
+PASS does not show "Mario Bianchi"
+--- settings
+PASS shows "Partita IVA non è valida"
+FAIL finds "Oggi" to tap
+FAIL shows "Officina Prova"
+--- customer, vehicle, plate from a picture
+FAIL finds "Aggiungi" to tap
+FAIL finds "Cliente" to tap
+FAIL finds "Telefono, per esempio +39 333…" to tap
+FAIL finds "Salva e aggiungi l'auto" to tap
+FAIL shows "Scrivi il nome"
+FAIL finds "OK" to tap
+FAIL finds "Nome e cognome o azienda" to tap
+FAIL finds "333" to tap
+FAIL finds "Promemoria di scadenze" to tap
+FAIL finds "Salva e aggiungi l'auto" to tap
+FAIL shows "Ugo Prova"
+FAIL finds "Leggi targa" to tap
+FAIL finds "Galleria" to tap
+FAIL the picker of Android offers plate.png
+FAIL the plate GB120AZ was read from the picture
+FAIL finds "Marca" to tap
+FAIL finds "Modello" to tap
+FAIL finds "Chilometri" to tap
+FAIL finds "Tagliando" to tap
+FAIL finds "Revisione" to tap
+FAIL finds "Salva veicolo" to tap
+FAIL shows "GB 120 AZ"
+FAIL shows "Scaduto"
+FAIL finds "Cliente" to tap
+FAIL finds "Nome e cognome o azienda" to tap
+FAIL finds "Salva e aggiungi l'auto" to tap
+FAIL shows "Esiste già"
+FAIL finds "OK" to tap
+--- appointment and conflict
+FAIL finds "Appuntamento" to tap
+FAIL finds "Cliente o targa" to tap
+FAIL finds "Ugo Prova" to tap
+FAIL finds "Tagliando" to tap
+FAIL finds "Giorno" to tap
+FAIL finds "Ora" to tap
+FAIL finds "Salva appuntamento" to tap
+FAIL shows "04/01/2027 10:00"
+FAIL finds "Cliente" to tap
+FAIL finds "Nome e cognome o azienda" to tap
+FAIL finds "Salva e aggiungi l'auto" to tap
+FAIL finds "Targa" to tap
+FAIL finds "Salva veicolo" to tap
+FAIL shows "AA 000 BB"
+FAIL finds "Appuntamento" to tap
+FAIL finds "Cliente o targa" to tap
+FAIL finds "Ada Esempio" to tap
+FAIL finds "Cambio olio" to tap
+FAIL finds "Giorno" to tap
+FAIL finds "Ora" to tap
+FAIL finds "Salva appuntamento" to tap
+FAIL shows "Orario occupato"
+FAIL finds "OK" to tap
+FAIL finds "11:00" to tap
+FAIL finds "Salva appuntamento" to tap
+FAIL shows "04/01/2027 14:00"
+--- part with barcode
+PASS shows "8000000000019"
+commit: b38a29208dd8d9e6c2fdac6455f3ad584b5bc263, job: cancelled
