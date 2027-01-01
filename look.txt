@@ -1,0 +1,8 @@
+Android 12, next working day: 04/01/2027
+PASS real websites are blocked on the test phone
+--- English, light and dark, small screen, large text
+PASS shows "My workshop"
+PASS shows "Received today"
+PASS shows "Received today"
+PASS no crash in the system log
+commit: 9662549a668d29ede85c99da72443956d2240be5, job: success
