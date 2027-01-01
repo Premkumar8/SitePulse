@@ -30,6 +30,7 @@ object OfficeVault {
         when (name) {
             Backup.OFFICE -> secret(context).let { kv -> prefs(context).dump().keys.associateWith { kv.get(it)!! } }
             Backup.OFFICE_FILES -> files(context).dump()
+            Backup.GARAGE -> GarageVault.dump(context)
             "sales" -> sales(context).let { kv -> PrefsKeyValueStore(context, name).dump().keys.filter { it != SealedStore.MARK }.mapNotNull { k -> kv.get(k)?.let { k to it } }.toMap().also { if (kv.broken) throw OfficeRefused("The leads cannot be opened on this phone, so a backup would be incomplete.") } }
             else -> PrefsKeyValueStore(context, name).dump()
         }
@@ -44,13 +45,15 @@ object OfficeVault {
             val lost = here - numbers(OfficeJson.read(business.getValue("state")))
             if (lost.isNotEmpty()) throw OfficeRefused("This phone has ${lost.size} issued documents that are not in the file, such as ${lost.sorted().last()}. Save a backup of them first. Tap Replace again to give them up.")
         }
-        val plain = stores.filterKeys { it != Backup.OFFICE && it != Backup.OFFICE_FILES }.all { (name, values) ->
+        val plain = stores.filterKeys { it != Backup.OFFICE && it != Backup.OFFICE_FILES && it != Backup.GARAGE }.all { (name, values) ->
             PrefsKeyValueStore(context, name).replaceAll(if (name == "sales") values.mapValues { VaultCrypto.encrypt(it.value) } + (SealedStore.MARK to "1") else values)
         }
         synchronized(this) { sealed = null }
         if (business != null) files(context).replaceAll(stores[Backup.OFFICE_FILES].orEmpty())
         val office = business?.let { values -> prefs(context).replaceAll(values.mapValues { VaultCrypto.encrypt(it.value) }) } ?: true
-        return plain && office
+        // Like the business data: a file without a garage leaves the garage alone.
+        val garage = stores[Backup.GARAGE]?.get("data")?.let { GarageVault.restore(context, it) } ?: true
+        return plain && office && garage
     }
 
     /** Drafts of recurring bills and reminders. Issues nothing, sends nothing. */

@@ -101,6 +101,14 @@ object Notifier {
         deliver(context, alert, alert.id.hashCode(), CHANNEL_BUSINESS)
     }
 
+    /** Only how many. No names, plates or phone numbers on the locked screen. */
+    fun showGarage(context: Context, count: Int, key: String, italian: Boolean) {
+        val title = if (italian) "Promemoria Officina: $count novità" else "Promemoria Officina: $count new"
+        val text = if (italian) "Scadenze o appuntamenti di oggi. Apri Marketing > Promemoria Officina." else "Due dates or appointments today. Open Marketing > Promemoria Officina."
+        val alert = Alert("garage-$key", System.currentTimeMillis(), "INFO", title, text, "Business")
+        deliver(context, alert, "garage".hashCode(), CHANNEL_BUSINESS)
+    }
+
     fun showRenewal(context: Context, r: Renewal) {
         val time = when { r.days < 0 -> "has expired"; r.days == 0L -> "expires today"; r.days == 1L -> "expires tomorrow"; else -> "expires in ${r.days} days" }
         val advice = if (r.kind == RenewalStore.DOMAIN) "Renew it at the company where you bought the domain. The website stops working without it."

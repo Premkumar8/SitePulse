@@ -34,7 +34,7 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         LiveWatchService.keep(applicationContext)
         SalesStore(`in`.karthik.sitepulse.work.OfficeVault.sales(applicationContext)).takeReminders(System.currentTimeMillis())
             .forEach { Notifier.showFollowUp(applicationContext, it) }
-        withContext(Dispatchers.IO) { OfficeVault.daily(applicationContext) }
+        withContext(Dispatchers.IO) { OfficeVault.daily(applicationContext); GarageVault.daily(applicationContext) }
         withContext(Dispatchers.IO) { RenewalCheck.run(applicationContext, store) }
         withContext(Dispatchers.IO) { watchRepository(agents) }
         RetentionStore(PrefsKeyValueStore(applicationContext, "agents")).apply(store, AlertStore(PrefsKeyValueStore(applicationContext, "alerts")), agents, System.currentTimeMillis())

@@ -20,8 +20,11 @@ object Backup {
     const val OFFICE = "office"
     const val OFFICE_FILES = "office_files"
 
+    /** Customers, cars and jobs of the garage. */
+    const val GARAGE = "garage"
+
     /** Names of the stores in a backup. */
-    val STORES = listOf("sitepulse", "alerts", "agents", "marketing", "sales", "renewals", "speed", "quotas", "business", "journeys", "campaign_results", "research", OFFICE, OFFICE_FILES)
+    val STORES = listOf("sitepulse", "alerts", "agents", "marketing", "sales", "renewals", "speed", "quotas", "business", "journeys", "campaign_results", "research", OFFICE, OFFICE_FILES, GARAGE)
     private const val FORMAT = "site-pulse-backup"
     private const val ROUNDS = 210_000
 
@@ -91,6 +94,7 @@ object Backup {
             }
         } catch (e: OfficeRefused) { throw Unreadable("The invoices in this file are damaged. ${e.message}") }
         stores[OFFICE_FILES]?.forEach { (name, value) -> require(Regex("[a-z0-9-]{1,80}").matches(name)); Base64.getDecoder().decode(value) }
+        try { stores[GARAGE]?.get("data")?.let(Garage::read) } catch (e: GarageRefused) { throw Unreadable(e.en) }
         AlertStore(kv("alerts")).all()
         AgentStore(kv("agents")).runs()
     }

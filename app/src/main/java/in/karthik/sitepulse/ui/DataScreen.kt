@@ -39,7 +39,7 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf<String?>(null) }
-    val business = remember { `in`.karthik.sitepulse.work.OfficeVault.used(context) }
+    val business = remember { `in`.karthik.sitepulse.work.OfficeVault.used(context) || `in`.karthik.sitepulse.work.GarageVault.filled(context) }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -79,13 +79,13 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
     }
 
     FormPage("Backup", onClose) {
-        BodyText("Contains websites, checks, results, incidents, leads, quotations, clients, invoices, documents, campaigns and settings.")
+        BodyText("Contains websites, checks, results, incidents, leads, quotations, clients, invoices, documents, garage customers and cars, campaigns and settings.")
         Caption("Saved logins and the backend connection are not included. They are locked to this phone. After a restore on a new phone, enter the logins again and pair the backend again.")
         Panel {
             PanelTitle("Save a backup")
             BodyText(last?.let { "Last backup ${formatTime(it)}" } ?: "No backup yet", if (last == null) Palette.Amber else Palette.Body)
             PasswordField("Password (recommended)", password) { password = it }
-            if (business && password.length < 8) BodyText("Choose a password with at least 8 characters. The backup contains clients, invoices and bank details.", Palette.Amber)
+            if (business && password.length < 8) BodyText("Choose a password with at least 8 characters. The backup contains data of your customers.", Palette.Amber)
             else if (password.isEmpty()) Caption("Without a password, everybody who gets the file can read your leads.")
             else Caption("Nobody can open the file without this password. It cannot be recovered.")
             Button(enabled = !busy && (!business || password.length >= 8), onClick = { save.launch("site-pulse-backup-${LocalDate.now()}.json") }) { Text(tr(if (busy) "Working…" else "Save backup")) }
