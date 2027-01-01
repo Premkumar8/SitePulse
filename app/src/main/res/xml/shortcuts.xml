@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="officina" android:enabled="true" android:icon="@drawable/ic_officina" android:shortcutShortLabel="@string/officina_shortcut">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="in.karthik.sitepulse" android:targetClass="in.karthik.sitepulse.officina.ui.OfficinaActivity" />
+    </shortcut>
+</shortcuts>

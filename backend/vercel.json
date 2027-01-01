@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app.py": { "maxDuration": 300, "excludeFiles": "{tests/**,Dockerfile,compose.yml}" }
+  },
+  "schedules": {
+    "monitor": { "schedule": "*/15 * * * *", "path": "/internal/tick", "requestMethod": "GET" }
+  }
+}

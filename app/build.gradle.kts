@@ -10,6 +10,12 @@ android {
     namespace = "in.karthik.sitepulse"
     compileSdk = 36
 
+    // Functions that older Android versions lack compile without a warning and fail only on the phone.
+    lint {
+        checkOnly += "NewApi"
+        abortOnError = true
+    }
+
     defaultConfig {
         applicationId = "in.karthik.sitepulse"
         minSdk = 28
@@ -42,6 +48,10 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
+    }
 }
 
 dependencies {
@@ -52,10 +62,26 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
+    // biometric 1.1.0 brings an old fragment library that crashes on permission requests.
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Instant push. Inactive until a Firebase project is connected.
+    implementation("com.google.firebase:firebase-messaging:24.1.0")
+    // QR codes on advertisements.
+    implementation("com.google.zxing:core:3.5.3")
+    // Reads number plates on the phone itself. The model is inside the app, so no picture leaves the phone.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("org.json:json:20240303")
+    // Runs Android's real drawing code in the advertisement and PDF tests.
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
 }
