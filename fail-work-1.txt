@@ -1,0 +1,1 @@
+text="Lingua e aspetto" text="Italiano" text="English" text="Come il telefono" text="Chiaro" text="Scuro" text="Colore dell'officina" text="Dati dell'officina" text="Officina Prova" text="Nome dell'officina" text="Logo" text="Indirizzo" text="Telefono" text="WhatsApp" text="12345678901" text="La mia officina" 
