@@ -129,12 +129,12 @@ class PhoneTest {
     }
 
     @Test fun barcodes_areRead() {
-        val m = com.google.zxing.MultiFormatWriter().encode("8000000000017", com.google.zxing.BarcodeFormat.EAN_13, 500, 200); val b = Bitmap.createBitmap(600, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }
-        for (x in 0 until m.width) for (y in 0 until m.height) if (m[x, y]) b.setPixel(x + 50, y + 50, 0xFF000000.toInt()); assertEquals("8000000000017", Scan.barcode(b)); assertNull(Scan.barcode(Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)))
+        val m = com.google.zxing.MultiFormatWriter().encode("8000000000019", com.google.zxing.BarcodeFormat.EAN_13, 500, 200); val b = Bitmap.createBitmap(600, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }
+        for (x in 0 until m.width) for (y in 0 until m.height) if (m[x, y]) b.setPixel(x + 50, y + 50, 0xFF000000.toInt()); assertEquals("8000000000019", Scan.barcode(b)); assertNull(Scan.barcode(Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)))
     }
 
     @Test fun reminderText_namesNobody() {
-        val t = Reminders.text(demo.notices(now), true); assertTrue(t, "appuntament" in t && "scadenz" in t && "pagament" in t); demo.clients.forEach { assertFalse(it.name in t) }; assertEquals("1 appointment today", Reminders.text(listOf("j|2027-01-04T10:00"), false)); assertEquals("1 reminder to send, 2 parts to reorder", Reminders.text(listOf("remind|j|2027-01-04T10:00", "low|1", "low|2"), false)); assertEquals("1 due date", Reminders.text(listOf("a|SERVICE|2027-01-04/0"), false))
+        val t = Reminders.text(demo.notices(now), true); assertTrue(t, "promemoria" in t && "scadenz" in t && "pagament" in t); demo.clients.forEach { assertFalse(it.name in t) }; assertEquals("1 appointment today", Reminders.text(listOf("j|2027-01-04T10:00"), false)); assertEquals("1 reminder to send, 2 parts to reorder", Reminders.text(listOf("remind|j|2027-01-04T10:00", "low|1", "low|2"), false)); assertEquals("1 due date", Reminders.text(listOf("a|SERVICE|2027-01-04/0"), false))
     }
 
     @Test fun largeWorkshop_opensFast() = db().use { d ->
