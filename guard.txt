@@ -1,0 +1,19 @@
+Android 12, next working day: 04/01/2027
+PASS real websites are blocked on the test phone
+--- logo and photo
+PASS shows "Togli logo"
+PASS the photo is shown
+PASS logo and photo are stored (2 files)
+PASS the pictures are encrypted
+--- a damaged database
+PASS the phone made its own copy: 2027-01-02
+PASS the copy is encrypted
+PASS shows "L'archivio non si apre"
+PASS shows "Officina Sicura"
+PASS shows "Ivo Sicuro"
+PASS the damaged file is kept
+--- lock
+PASS the workshop stays closed without the PIN
+PASS shows "Officina Sicura"
+PASS no crash in the system log
+apk: build-88 f32f94cea7a50cfb46f03cab9bbc7c339a6a0a2b4d4b56bec1158ec37c1db376, commit: 6236168fdbf20b80d84b8b28a0997dc65f0373a1, job: success
