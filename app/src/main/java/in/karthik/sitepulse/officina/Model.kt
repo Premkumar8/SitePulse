@@ -116,6 +116,9 @@ object Texts {
     fun plate(text: String) = text.uppercase().filter { it.isLetterOrDigit() }
     fun date(text: String): LocalDate? = try { LocalDate.parse(text) } catch (e: DateTimeParseException) { null }
 
+    /** Reads 4/1/2027, 04.01.27 and 2027-01-04. Empty stays empty, anything else is null. */
+    fun typed(text: String): String? = text.trim().let { t -> if (t.isEmpty()) "" else date(t)?.toString() ?: Regex("([0-3]?[0-9])[/. -]([01]?[0-9])[/. -]([0-9]{4}|[0-9]{2})").matchEntire(t)?.let { m -> val (d, mo, y) = m.destructured; runCatching { LocalDate.of(if (y.length == 2) 2000 + y.toInt() else y.toInt(), mo.toInt(), d.toInt()).toString() }.getOrNull() } }
+
     /** Reads 85, 85,50, 85.50 and 1.234,50. Refuses 1.234, because it could mean two things. */
     fun cents(text: String): Long? = text.trim().removePrefix("€").trim().let { t -> when { PLAIN.matches(t) -> t.replace(',', '.'); GROUPED.matches(t) -> t.replace(".", "").replace(',', '.'); else -> null } }?.toBigDecimal()?.movePointRight(2)?.longValueExact()
     /** Up to four decimals, for prices of one piece. */

@@ -2,4 +2,5 @@
 <resources>
     <string name="widget_check">Check now</string>
     <string name="widget_description">How many of your websites work</string>
+    <string name="officina_shortcut">Officina</string>
 </resources>

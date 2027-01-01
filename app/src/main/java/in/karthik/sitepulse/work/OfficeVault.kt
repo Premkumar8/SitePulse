@@ -11,6 +11,9 @@ import `in`.karthik.sitepulse.data.PrefsKeyValueStore
 import `in`.karthik.sitepulse.data.SecretKeyValueStore
 import `in`.karthik.sitepulse.data.SealedStore
 import `in`.karthik.sitepulse.data.VaultCrypto
+import `in`.karthik.sitepulse.officina.Refused
+import `in`.karthik.sitepulse.officina.Store
+import `in`.karthik.sitepulse.officina.Workshop
 import java.io.File
 
 /** Where the business data lives on this phone. The key is in the phone's keystore and never leaves it. */
@@ -30,7 +33,7 @@ object OfficeVault {
         when (name) {
             Backup.OFFICE -> secret(context).let { kv -> prefs(context).dump().keys.associateWith { kv.get(it)!! } }
             Backup.OFFICE_FILES -> files(context).dump()
-            Backup.GARAGE -> GarageVault.dump(context)
+            Backup.GARAGE -> try { Workshop.dump(context) } catch (e: Refused) { throw OfficeRefused(e.en) }
             "sales" -> sales(context).let { kv -> PrefsKeyValueStore(context, name).dump().keys.filter { it != SealedStore.MARK }.mapNotNull { k -> kv.get(k)?.let { k to it } }.toMap().also { if (kv.broken) throw OfficeRefused("The leads cannot be opened on this phone, so a backup would be incomplete.") } }
             else -> PrefsKeyValueStore(context, name).dump()
         }
@@ -52,7 +55,7 @@ object OfficeVault {
         if (business != null) files(context).replaceAll(stores[Backup.OFFICE_FILES].orEmpty())
         val office = business?.let { values -> prefs(context).replaceAll(values.mapValues { VaultCrypto.encrypt(it.value) }) } ?: true
         // Like the business data: a file without a garage leaves the garage alone.
-        val garage = stores[Backup.GARAGE]?.get("data")?.let { GarageVault.restore(context, it) } ?: true
+        val garage = stores[Backup.GARAGE]?.get("data")?.let { runCatching { Workshop.restore(context, Store.read(it)) }.isSuccess } ?: true
         return plain && office && garage
     }
 

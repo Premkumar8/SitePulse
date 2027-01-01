@@ -73,6 +73,8 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging:24.1.0")
     // QR codes on advertisements.
     implementation("com.google.zxing:core:3.5.3")
+    // Reads number plates on the phone itself. The model is inside the app, so no picture leaves the phone.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     testImplementation("junit:junit:4.13.2")

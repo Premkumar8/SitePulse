@@ -57,6 +57,11 @@ class RepoWatchTest {
         assertEquals(emptyList<RepoNews>(), watch.look(now, 80) { throw BackendException("limit") })
         assertEquals("limit", watch.problem)
         assertEquals(good, watch.lastLook)
+        assertEquals(now, watch.problemAt)
+        assertFalse(watch.due(now + 60_000))
+        assertTrue("after a failure it looks again soon", watch.due(now + RepoWatch.AGAIN))
+        watch.answered()
+        assertNull("an answer elsewhere ends the old warning", watch.problem)
         assertEquals(listOf("a build failed"), look(listOf(run("failure", 2))))
         assertNull(watch.problem)
     }

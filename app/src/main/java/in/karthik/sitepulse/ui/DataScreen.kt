@@ -39,7 +39,7 @@ fun DataScreen(onRestored: () -> Unit, onClose: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf<String?>(null) }
-    val business = remember { `in`.karthik.sitepulse.work.OfficeVault.used(context) || `in`.karthik.sitepulse.work.GarageVault.filled(context) }
+    val business = remember { `in`.karthik.sitepulse.work.OfficeVault.used(context) || `in`.karthik.sitepulse.officina.Workshop.filled(context) }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {

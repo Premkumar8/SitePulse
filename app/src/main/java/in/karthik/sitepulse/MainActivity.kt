@@ -551,6 +551,7 @@ class MainActivity : FragmentActivity() {
                         BodyText(if (open == 0) "Incidents: none open" else "Incidents: $open open", if (open == 0) Palette.Body else Palette.Coral)
                     }
                     Panel(onClick = { marketingStart = "office:home"; businessAsked = true }) { BodyText("My business") }
+                    Panel(onClick = { startActivity(Intent(this@MainActivity, `in`.karthik.sitepulse.officina.ui.OfficinaActivity::class.java)) }) { BodyText("Officina") }
                     Panel(onClick = { healthOpen = true }) { BodyText("Business health") }
                     Caption("All sites")
                 }

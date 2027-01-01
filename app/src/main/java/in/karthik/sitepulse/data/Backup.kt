@@ -94,7 +94,7 @@ object Backup {
             }
         } catch (e: OfficeRefused) { throw Unreadable("The invoices in this file are damaged. ${e.message}") }
         stores[OFFICE_FILES]?.forEach { (name, value) -> require(Regex("[a-z0-9-]{1,80}").matches(name)); Base64.getDecoder().decode(value) }
-        try { stores[GARAGE]?.get("data")?.let(Garage::read) } catch (e: GarageRefused) { throw Unreadable(e.en) }
+        try { stores[GARAGE]?.get("data")?.let(`in`.karthik.sitepulse.officina.Store::read) } catch (e: `in`.karthik.sitepulse.officina.Refused) { throw Unreadable(e.en) }
         AlertStore(kv("alerts")).all()
         AgentStore(kv("agents")).runs()
     }

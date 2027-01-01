@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A car seen from the side, drawn for this app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#0B57A4" android:pathData="M24,0 A24,24 0 1,1 23.9,0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M10,28 L10,24 L15,23 L19,16 L30,16 L35,23 L39,24.5 L39,30 L10,30 Z" />
+    <path android:fillColor="#0B57A4" android:pathData="M18.5,22.5 L21,18 L24,18 L24,22.5 Z M26,18 L29,18 L32,22.5 L26,22.5 Z" />
+    <path android:fillColor="#FFFFFF" android:strokeColor="#0B57A4" android:strokeWidth="2" android:pathData="M17,26 A4,4 0 1,1 16.9,26 Z M32,26 A4,4 0 1,1 31.9,26 Z" />
+</vector>

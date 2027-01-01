@@ -28,7 +28,13 @@ class RepoWatch(private val kv: KeyValueStore) {
     val lastLook: Long? get() = kv.get("looked")?.toLongOrNull()
     val problem: String? get() = kv.get("problem")
 
-    fun due(now: Long): Boolean = now - (kv.get("tried")?.toLongOrNull() ?: 0L) !in 0 until EVERY
+    val problemAt: Long? get() = kv.get("tried")?.toLongOrNull()?.takeIf { problem != null }
+
+    /** After a failure the next look comes sooner, because most failures are a short loss of the connection. */
+    fun due(now: Long): Boolean = now - (kv.get("tried")?.toLongOrNull() ?: 0L) !in 0 until if (problem == null) EVERY else AGAIN
+
+    /** GitHub answered somewhere else in the app, so an older failure is over. */
+    fun answered() = kv.put("problem", null)
 
     /** [read] asks GitHub. If it fails, the reason is kept for the page and nothing is reported. */
     fun look(now: Long, installed: Int, read: () -> Seen): List<RepoNews> {
@@ -73,6 +79,7 @@ class RepoWatch(private val kv: KeyValueStore) {
     companion object {
         /** Three requests every three hours, far below GitHub's 60 an hour. */
         const val EVERY = 3 * 3_600_000L
+        const val AGAIN = 20 * 60_000L
         private const val MOST = 60
     }
 }

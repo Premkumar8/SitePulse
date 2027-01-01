@@ -37,7 +37,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+        <!-- The workshop has its own full screen and uses nothing of the other pages. -->
+        <activity
+            android:name=".officina.ui.OfficinaActivity"
+            android:exported="false"
+            android:label="Officina"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.Officina"
+            android:windowSoftInputMode="adjustResize" />
         <receiver android:name=".work.AlertAlarmReceiver" android:exported="false" />
         <receiver android:name=".work.RestartReceiver" android:exported="false">
             <intent-filter>

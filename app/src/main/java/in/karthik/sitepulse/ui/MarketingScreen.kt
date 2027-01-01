@@ -77,7 +77,6 @@ private sealed interface Page {
     data class Show(val campaignId: String) : Page
     data class Design(val product: Product?) : Page
     data object MyCompany : Page
-    data object Garage : Page
     data object Leads : Page
     data class Business(val start: String) : Page
     data object Opportunities : Page
@@ -104,7 +103,6 @@ fun MarketingScreen(marketing: MarketingStore, sales: SalesStore, sites: SiteSto
 
     when (val now = page) {
         Page.Home -> MarketingHome(marketing, sales, version) { page = it }
-        Page.Garage -> GarageScreen(home)
         is Page.EditProduct -> ProductEditor(now.product, onCancel = home, onDelete = {
             marketing.saveProducts(marketing.products().filter { it.id != now.product?.id })
             home()
@@ -177,7 +175,7 @@ private fun MarketingHome(marketing: MarketingStore, sales: SalesStore, version:
             }
         }
         item {
-            Panel(onClick = { onOpen(Page.Garage) }) {
+            Panel(onClick = { context.startActivity(android.content.Intent(context, `in`.karthik.sitepulse.officina.ui.OfficinaActivity::class.java)) }) {
                 PanelTitle("Promemoria Officina")
                 Caption("Garage • Service reminders, bookings and income")
             }

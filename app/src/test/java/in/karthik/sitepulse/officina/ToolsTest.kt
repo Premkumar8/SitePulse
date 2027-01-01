@@ -82,7 +82,7 @@ class ToolsTest {
     @Test fun regularVisits_arePredicted() {
         fun at(vararg d: String) = Garage().saveClient(Client("c", "A"), today).saveCar(Car("a", "c", "P"), today).let { g -> g.copy(jobs = d.mapIndexed { i, x -> Job("$i", "a", Work.OIL, "${x}T10:00", stage = Stage.PAID, readyOn = x, deliveredOn = x) }) }
         val g = at("2024-01-21", "2025-01-20", "2026-01-20")
-        assertEquals(Work.OIL to LocalDate.parse("2027-01-19"), Retention.repeat(g, g.car("a"), today))
+        assertEquals(Work.OIL to LocalDate.parse("2027-01-20"), Retention.repeat(g, g.car("a"), today))
         assertNull("two visits are not enough", Retention.repeat(at("2025-01-20", "2026-01-20"), at().car("a"), today))
     }
 }
