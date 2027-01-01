@@ -21,4 +21,5 @@ Use the **demo workshop** for everything that is not marked otherwise. Never cle
 | 15 | Long press on the Site Pulse icon | Shortcut "Officina" |
 | 16 | Leave the app closed until the next morning | One notification without names, if something is due |
 | 17 | Altro > Backup > Salva backup to a folder | "Backup salvato e controllato" |
-| 18 | Esci dalla demo | Real data as before |
+| 18 | La mia officina (in the demo) > Logo, choose a picture, save, open a quotation | Logo is on the PDF |
+| 19 | Esci dalla demo | Real data as before |
