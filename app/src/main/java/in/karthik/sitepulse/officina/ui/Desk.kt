@@ -185,7 +185,7 @@ private val MAIN = listOf("home", "calendar", "board", "clients", "more")
 private fun Frame(d: Desk, nav: List<String>) {
     val page = nav.last(); val main = page in MAIN; val holder = rememberSaveableStateHolder(); var menu by remember { mutableStateOf(false) }
     BackHandler(nav.size > 1) { d.back() }
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Column {
                 TopAppBar({ Column { Text(title(d, page), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge); if (page == "home") Small(Texts.long(d.today, d.italian).replaceFirstChar { it.uppercase() }) } },
@@ -203,9 +203,9 @@ private fun Frame(d: Desk, nav: List<String>) {
             }
         },
         floatingActionButton = {
-            if (main && page != "more") Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (main && page != "more" && Tour.step.intValue < 0) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (menu) listOf(Triple("book", d.t("Appuntamento", "Appointment"), Icons.Filled.Event), Triple("walkin", d.t("Auto arrivata ora", "Car arrived now"), Icons.Filled.Login), Triple("car", d.t("Veicolo", "Vehicle"), Icons.Filled.DirectionsCar), Triple("client", d.t("Cliente", "Customer"), Icons.Filled.PersonAdd)).forEach { (p, name, icon) ->
-                    ExtendedFloatingActionButton({ Text(name) }, { Icon(icon, null) }, { menu = false; d.go("$p/new") }, containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface)
+                    ExtendedFloatingActionButton({ Text(name) }, { Icon(icon, name) }, { menu = false; d.go("$p/new") }, containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface)
                 }
                 FloatingActionButton({ menu = !menu }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(if (menu) Icons.Filled.Close else Icons.Filled.Add, d.t("Aggiungi", "Add")) }
             }

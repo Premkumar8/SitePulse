@@ -7,16 +7,21 @@ mkdir -p "$OUT"; REPORT=$OUT/$PART.txt; : > "$REPORT"
 # shellcheck source=device-lib.sh
 . "$(dirname "$0")/device-lib.sh"
 fail() { say "FAIL $1"; FAILED=1; N=$((${N:-0} + 1)); [ "$N" -le 12 ] && { shot "fail-$PART-$N"; dump | tr '>' '\n' | grep -oE 'text="[^"]+"' | head -40 | tr '\n' ' ' > "$OUT/fail-$PART-$N.txt"; }; }
+spot() { # the centre of the last place with $1 that is neither under the top bar nor under the system buttons; moves the page a little if needed
+  local i l; for i in 1 2 3 4; do l=$(dump | tr '>' '\n' | grep -F "$1" | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | awk '{x=($1+$3)/2; y=($2+$4)/2; if (y>330 && y<2130 && $4-$2>25) a=int(x)" "int(y); else b=y} END {if (a) print a; else if (b) print "off", int(b)}')
+    case "$l" in off*) if [ "${l#off }" -lt 1000 ]; then adb shell input swipe 540 900 540 1400 300; else adb shell input swipe 540 1500 540 1000 300; fi; sleep 1;; *) echo "$l"; return;; esac; done; }
+tap() { dump | grep -qF "text=\"$1\"" || find_text "text=\"$1\""; local at; at=$(spot "text=\"$1\""); [ -n "$at" ] || { fail "finds \"$1\" to tap"; return; }
+  # shellcheck disable=SC2086
+  adb shell input tap $at; sleep 2; }
 back() { adb shell input keyevent BACK; sleep 1; }
 top() { for _ in 1 2 3 4; do adb shell input swipe 540 700 540 1900 120; done; sleep 1; }
 fill() { tap "$1"; adb shell input text "$2"; sleep 1; back; }
-desc() { # taps the last element with this description
-  local b; dump | grep -qF "content-desc=\"$1\"" || find_text "content-desc=\"$1\""
-  b=$(dump | tr '>' '\n' | grep -F "content-desc=\"$1\"" | tail -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p'); [ -n "$b" ] || { fail "finds \"$1\" to tap"; return; }
+desc() { dump | grep -qF "content-desc=\"$1\"" || find_text "content-desc=\"$1\""; local at; at=$(spot2 "content-desc=\"$1\""); [ -n "$at" ] || { fail "finds \"$1\" to tap"; return; }
   # shellcheck disable=SC2086
-  set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2; }
+  adb shell input tap $at; sleep 2; }
+spot2() { dump | tr '>' '\n' | grep -F "$1" | tail -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 workshop() { adb shell am force-stop $APP; start 5; top; tap "Officina"; sleep 4; }
-add() { desc "Aggiungi"; tap "$1"; sleep 1; }
+add() { desc "Aggiungi"; desc "$1"; sleep 1; }
 has() { find_text "$1"; sees "$1"; }
 missing() { if dump | grep -qF "$1"; then fail "does not show \"$1\""; else pass "does not show \"$1\""; fi; }
 day() { adb shell "date -d @$(($(adb shell date +%s | tr -d '\r') + $1 * 86400)) +${2:-%d/%m/%Y}" | tr -d '\r'; }
@@ -54,7 +59,7 @@ say "--- demo workshop"
 workshop; tap "Altro"; tap "Officina demo"; tap "Avvia la demo"; sleep 12; sees "Autofficina Demo Levante"; sees "DEMO • dati inventati"; sees "Incassato oggi"; shot 10-dashboard; find_text "Programma di oggi"; shot 11-dashboard-2; find_text "Ultimi 6 mesi"; shot 12-dashboard-3
 missing "Vecchio"; top; tap "Gestisci"; tap "Giro guidato"; sleep 2; sees "1/8"; shot 13-tour; for n in 2 3 4 5 6 7 8; do tap "Avanti"; sleep 2; sees "$n/8"; shot "13-tour-$n"; done; tap "Fine"; sleep 2; sees "La tua officina, in tasca"; shot 14-slide-1; tap "Avanti ›"; shot 14-slide-2; tap "Avanti ›"; tap "Avanti ›"; tap "Avanti ›"; shot 14-slide-5
 workshop; tap "Agenda"; sleep 1; shot 15-day; tap "Settimana"; shot 16-week; tap "Mese"; shot 17-month
-tap "Lavori"; sees "Mario Bianchi"; shot 18-board; tap "Mario Bianchi"; sleep 1; sees "In riparazione"; shot 19-job; find_text "Totale"; shot 20-job-amounts; find_text 'text="Scheda in PDF"'; tap "Scheda in PDF"; sleep 3; shot 21-job-pdf; tap "Condividi PDF"; sees "qui non viene inviato"; tap "OK"
+tap "Lavori"; shot 18-board; has "Mario Bianchi"; tap "Mario Bianchi"; sleep 1; sees "In riparazione"; shot 19-job; find_text "Totale"; shot 20-job-amounts; find_text 'text="Scheda in PDF"'; tap "Scheda in PDF"; sleep 3; shot 21-job-pdf; tap "Condividi PDF"; sees "qui non viene inviato"; tap "OK"
 workshop; tap "Altro"; tap "Preventivi e documenti"; sleep 1; sees "PREV"; shot 22-documents; find_text "PREV"; adb shell input tap 400 900; sleep 3; shot 23-document
 workshop; tap "Altro"; tap "Conti"; sleep 1; has "Risultato"; shot 24-money; find_text "Cosa dicono i tuoi dati"; shot 25-insights
 workshop; tap "Altro"; tap "Magazzino"; sleep 1; sees "Da riordinare"; shot 26-stock; tap "Ordini"; sees "ORD"; shot 27-orders
@@ -127,6 +132,7 @@ if [ "$PART" = look ]; then
 workshop; tap "Altro"; tap "Officina demo"; tap "Avvia la demo"; sleep 15
 say "--- English, light and dark, small screen, large text"
 workshop; tap "Altro"; tap "La mia officina"; tap "English"; sleep 2; sees "My workshop"; tap "Dark"; sleep 2; shot 70-dark-settings; back; tap "Today"; sees "Received today"; shot 71-dark-home; tap "Jobs"; shot 72-dark-jobs; workshop; tap "More"; tap "My workshop"; tap "Light"; sleep 2; back; tap "Today"; shot 73-light-home
+tap() { local at; at=$(spot2 "text=\"$1\""); [ -n "$at" ] || { fail "finds \"$1\" to tap"; return; }; adb shell input tap $at; sleep 2; }
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; adb shell am force-stop $APP; start 6; shot 74-small-sitepulse; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 2
 for _ in 1 2 3 4 5 6; do dump | grep -qF 'text="Officina"' && break; adb shell input swipe 360 1000 360 500 300; sleep 1; done; tap "Officina"; sleep 4; sees "Received today"; shot 75-small-home; tap "Calendar"; shot 76-small-calendar; tap "Customers"; shot 77-small-customers; adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
 fi

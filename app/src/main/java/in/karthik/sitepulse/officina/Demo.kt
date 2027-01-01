@@ -69,6 +69,8 @@ object Demo {
         live(8, Work.BATTERY, Stage.ARRIVED, 14, "Al mattino fatica a partire", "m2")
         live(3, Work.OIL, Stage.READY, 8, "", "m1") { it.copy(readyOn = "$today", diagnosis = "Livelli e luci controllati") }
         used(jobs.last())
+        live(9, Work.DIAGNOSIS, Stage.PAID, 8, "Controllo prima di un viaggio", "m3") { it.copy(readyOn = "$today", deliveredOn = "$today", diagnosis = "Nessun errore in memoria", lines = lines(Work.DIAGNOSIS) + part(7, 1)) }
+        used(jobs.last()); payments += Payment("y${payments.size}", jobs.last().id, Money.totals(jobs.last().lines).gross, Method.CARD, "$today", today.year, seq("RIC", today.year))
         cars = cars.map { if (it.id == "a2") it.copy(km = 72_300) else it }
         var g = Garage(clients, cars, jobs, payments, docs, listOf(Supplier("s1", "Ricambi Esempio Srl", "+390000001001", "ordini@example.com"), Supplier("s2", "Gomme Inventate Snc", "+390000001002")), parts, moves, emptyList(), expenses, settings = settings.copy(counters = counters))
         // The future goes through the real rules, so it can only contain what the app would allow.
