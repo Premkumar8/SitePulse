@@ -1,0 +1,67 @@
+Android 12
+PASS real websites are blocked on the test phone
+--- an entry of build 86
+PASS shows "Vecchio"
+PASS update installs over build 86
+PASS shows "Vecchio"
+PASS shows "ZZ111YY • Punto"
+PASS shows "+390000000001"
+PASS shows "21/01/2027"
+--- a new customer with a car
+PASS shows "Scrivi la targa."
+PASS shows "AB123CD"
+PASS shows "Mario Prova"
+PASS shows "50000 km"
+PASS shows "Scaduti"
+PASS shows "promemoria da inviare"
+PASS shows "3 promemoria da inviare"
+PASS shows "già salvata per Mario Prova"
+--- reminder, appointment, conflict
+PASS shows "Mario Prova"
+PASS does not show "Vecchio"
+PASS shows "WhatsApp non è installato"
+PASS shows "In attesa di risposta"
+PASS shows "02/01/2027 10:00 – 11:00"
+PASS shows "Prenotati"
+PASS shows "Orario occupato"
+PASS shows "11:00 – 12:00"
+PASS shows "Mario Prova"
+PASS shows "Vecchio"
+PASS shows "Posti di lavoro: 1"
+--- the job is done
+PASS shows "erano 50000 km"
+PASS shows "61000 km"
+PASS shows "Tagliando • € 99,50"
+PASS shows "Olio e filtro"
+PASS shows "Più avanti"
+PASS shows "€ 99,50"
+PASS shows "annullato"
+PASS shows "Riparazione • € 15,00"
+PASS shows "€ 114,50"
+--- what is stored
+stored bytes: 53313
+PASS the database file is on the phone
+PASS names, plates and phone numbers are encrypted
+PASS the old list is gone after the move
+--- backup, a new phone, restore
+PASS shows "at least 8 characters"
+PASS shows "Backup saved and checked."
+file: site-pulse-backup-2027-01-01.json
+PASS the backup file is encrypted
+PASS shows "Aggiungi la prima auto"
+PASS does not show "Mario"
+PASS shows "€ 114,50"
+PASS shows "Mario Prova"
+PASS shows "Vecchio"
+PASS shows "61000 km"
+PASS shows "Olio e filtro"
+--- a reminder while the app is closed
+date on the phone: Tue Feb  2 10:00:08 UTC 2027
+PASS the reminder arrives without opening the app: Promemoria Officina: 2 novità
+PASS the reminder names nobody
+PASS shows "Scaduti"
+PASS shows "Overdue"
+PASS shows "Income"
+PASS shows "1 customers, 1 cars"
+PASS does not show "Vecchio"
+PASS no crash in the system log
